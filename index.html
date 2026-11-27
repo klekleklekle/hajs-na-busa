@@ -61856,5 +61856,307 @@ var MARS_DATA = {
 
 })();
 </script>
+<script>
+// ==== MODUL GRAFIKA START ====
+// GRAFIKA (2026-11-28) — kod: grafika/grafika.js, wstawianie: _add_grafika.py (osobny <script> przed </body>)
+//   1. Tor obrazu: cala klatka gry (wszystkie przebiegi: Ziemia, Ksiezyc, planety, HELIOS) rysuje sie do bufora z MSAA x4
+//      w kodowaniu sRGB — three r128 robi wtedy dokladnie to samo co na ekranie (tone mapping ACES + sRGB), wiec wyglad
+//      sie nie zmienia — a na koniec klatki: bloom (jasne piksele, lancuch 5 rozmyc), korekcja kolorow (krzywa S,
+//      nasycenie, cieple swiatla / chlodne cienie), winieta i dithering.
+//   2. Odbicia otoczenia (scene.environment z PMREM nieba) na Ziemi: lakier, szyby, metal blyszcza; matowe materialy
+//      dostaja tylko delikatne swiatlo otoczenia.
+//   3. Budynki: prostopadlosciany bez tekstury (>= 3 x 4 x 3 m) dostaja fasade w skali metrow (pietro 3 m, okno co 3 m):
+//      blok z wielkiej plyty, kamienica albo szklany biurowiec wg koloru; szyby odbijaja niebo, noca czesc okien swieci.
+//      Tekstury z plikow grafika/*.jpg (Gemini), a do czasu ich wczytania — proceduralne.
+(function(){
+  "use strict";
+  if(typeof THREE === "undefined") return;
+  var G = { on: true, rt: null, w: 0, h: 0, wRamce: false, brudny: false, env: null, envNa: false, noc: 0, planeta: false, t: 0, ok: false };
+  window.__grafika = G;
+  function czekaj(){ if(window.renderer && window.scene && window.camera) start(); else setTimeout(czekaj, 300); }
+  setTimeout(czekaj, 300);
+
+  // ---------------- 1. TOR OBRAZU ----------------
+  var KW = null, KS = null, KM = null;                         // pelnoekranowy prostokat
+  function pas(fs, u){
+    return new THREE.ShaderMaterial({ uniforms: u, depthTest: false, depthWrite: false,
+      vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }", fragmentShader: fs });
+  }
+  var BL = [], M_JASNE, M_ROZ, M_WYNIK;
+  function rt(w, h, ms){
+    var o = { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat, type: THREE.UnsignedByteType, encoding: THREE.sRGBEncoding, depthBuffer: !!ms, stencilBuffer: false };
+    var t = (ms && THREE.WebGLMultisampleRenderTarget && renderer.capabilities.isWebGL2) ? new THREE.WebGLMultisampleRenderTarget(w, h, o) : new THREE.WebGLRenderTarget(w, h, o);
+    if(ms && t.samples !== undefined) t.samples = 4;
+    return t;
+  }
+  function rozmiar(){
+    var c = renderer.getDrawingBufferSize(new THREE.Vector2()), w = Math.max(2, c.x|0), h = Math.max(2, c.y|0);
+    if(w === G.w && h === G.h && G.rt) return;
+    G.w = w; G.h = h;
+    if(G.rt) G.rt.dispose(); G.rt = rt(w, h, true);
+    BL.forEach(function(p){ p.a.dispose(); p.b.dispose(); }); BL = [];
+    var bw = w >> 1, bh = h >> 1;
+    for(var i=0;i<5;i++){ BL.push({ a: rt(Math.max(2, bw), Math.max(2, bh), false), b: rt(Math.max(2, bw), Math.max(2, bh), false), w: Math.max(2, bw), h: Math.max(2, bh) }); bw >>= 1; bh >>= 1; }
+  }
+  function budujPasy(){
+    KW = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); KW.frustumCulled = false;
+    KS = new THREE.Scene(); KS.add(KW); KM = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    M_JASNE = pas([
+      "uniform sampler2D t; uniform float uProg; varying vec2 vUv;",
+      "void main(){ vec3 c = texture2D(t, vUv).rgb; float l = dot(c, vec3(0.2126, 0.7152, 0.0722));",
+      "  float k = smoothstep(uProg, uProg + 0.18, l); gl_FragColor = vec4(c*k, 1.0); }"].join("\n"), { t: { value: null }, uProg: { value: 0.84 } });
+    M_ROZ = pas([
+      "uniform sampler2D t; uniform vec2 uKier; varying vec2 vUv;",
+      "void main(){ vec3 s = texture2D(t, vUv).rgb*0.2270270;",
+      "  s += (texture2D(t, vUv + uKier*1.3846154).rgb + texture2D(t, vUv - uKier*1.3846154).rgb)*0.3162162;",
+      "  s += (texture2D(t, vUv + uKier*3.2307692).rgb + texture2D(t, vUv - uKier*3.2307692).rgb)*0.0702703;",
+      "  gl_FragColor = vec4(s, 1.0); }"].join("\n"), { t: { value: null }, uKier: { value: new THREE.Vector2() } });
+    M_WYNIK = pas([
+      "uniform sampler2D t; uniform sampler2D b0; uniform sampler2D b1; uniform sampler2D b2; uniform sampler2D b3; uniform sampler2D b4;",
+      "uniform float uBloom; uniform float uNoc; uniform float uCzas; uniform vec2 uRozm; varying vec2 vUv;",
+      "float szum(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)) + uCzas)*43758.5453); }",
+      "void main(){",
+      "  vec3 c = texture2D(t, vUv).rgb;",
+      "  vec3 bl = texture2D(b0, vUv).rgb*0.32 + texture2D(b1, vUv).rgb*0.26 + texture2D(b2, vUv).rgb*0.2 + texture2D(b3, vUv).rgb*0.14 + texture2D(b4, vUv).rgb*0.08;",
+      "  c += bl*uBloom*(1.0 + 0.8*uNoc);",
+      "  // korekcja kolorow (przestrzen ekranu): krzywa S, nasycenie, ciepłe swiatla / chlodne cienie",
+      "  float l = dot(c, vec3(0.2126, 0.7152, 0.0722));",
+      "  c = mix(vec3(l), c, 1.10);",
+      "  c = mix(c, c*c*(3.0 - 2.0*c), 0.22);",
+      "  c += vec3(0.020, 0.008, -0.012)*smoothstep(0.45, 1.0, l) + vec3(-0.010, 0.004, 0.018)*(1.0 - smoothstep(0.0, 0.35, l));",
+      "  vec2 q = vUv - 0.5; q.x *= uRozm.x/uRozm.y; c *= 1.0 - 0.26*smoothstep(0.35, 0.95, length(q));",
+      "  c += (szum(vUv*uRozm) - 0.5)/255.0;",
+      "  gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0); }"].join("\n"),
+      { t: { value: null }, b0: { value: null }, b1: { value: null }, b2: { value: null }, b3: { value: null }, b4: { value: null },
+        uBloom: { value: 0.45 }, uNoc: { value: 0 }, uCzas: { value: 0 }, uRozm: { value: new THREE.Vector2(1, 1) } });
+  }
+  var sRT, sRender;
+  function pasRys(m, cel){ KW.material = m; sRT.call(renderer, cel); renderer.clear(true, false, false); sRender.call(renderer, KS, KM); }
+  function zlozKlatke(){
+    var ac = renderer.autoClear, tm = renderer.toneMapping, sh = renderer.shadowMap.autoUpdate, xr = renderer.xr && renderer.xr.enabled;
+    renderer.autoClear = false; renderer.toneMapping = THREE.NoToneMapping; renderer.shadowMap.autoUpdate = false;
+    try{
+      M_JASNE.uniforms.t.value = G.rt.texture; pasRys(M_JASNE, BL[0].a);
+      for(var i=0;i<BL.length;i++){
+        var P = BL[i];
+        if(i > 0){ M_ROZ.uniforms.t.value = BL[i-1].a.texture; M_ROZ.uniforms.uKier.value.set(0, 0); pasRys(M_ROZ, P.a); }
+        M_ROZ.uniforms.t.value = P.a.texture; M_ROZ.uniforms.uKier.value.set(1/P.w, 0); pasRys(M_ROZ, P.b);
+        M_ROZ.uniforms.t.value = P.b.texture; M_ROZ.uniforms.uKier.value.set(0, 1/P.h); pasRys(M_ROZ, P.a);
+      }
+      var U = M_WYNIK.uniforms;
+      U.t.value = G.rt.texture; U.b0.value = BL[0].a.texture; U.b1.value = BL[1].a.texture; U.b2.value = BL[2].a.texture; U.b3.value = BL[3].a.texture; U.b4.value = BL[4].a.texture;
+      U.uNoc.value = G.noc; U.uCzas.value = (G.t += 0.37) % 100; U.uRozm.value.set(G.w, G.h);
+      pasRys(M_WYNIK, null);
+    } finally { renderer.autoClear = ac; renderer.toneMapping = tm; renderer.shadowMap.autoUpdate = sh; }
+  }
+  function start(){
+    if(G.ok) return; G.ok = true;
+    var r = window.renderer;
+    sRT = r.setRenderTarget; sRender = r.render;
+    budujPasy();
+    // null (ekran) w trakcie klatki gry = bufor gry; wszystko inne bez zmian (mapy cieni, tekstury, kafle)
+    r.setRenderTarget = function(t, a, b){ if((t === null || t === undefined) && G.wRamce) t = G.rt; return sRT.call(this, t, a, b); };
+    r.render = function(s, c){ if(G.wRamce) G.brudny = true; return sRender.call(this, s, c); };
+    var raf = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = function(cb){
+      return raf(function(ts){
+        var moje = false;
+        if(G.on){ try{ rozmiar(); G.wRamce = true; G.brudny = false; sRT.call(r, G.rt); moje = true; }catch(e0){ G.on = false; console.warn("grafika: tor obrazu wylaczony", e0); } }
+        try{ cb(ts); }
+        finally{
+          if(moje){ G.wRamce = false; sRT.call(r, null); if(G.brudny){ try{ zlozKlatke(); }catch(e1){ G.on = false; console.warn("grafika: skladanie", e1); } } }
+        }
+      });
+    };
+    setInterval(stan, 500);
+    setInterval(materialy, 4000);
+    setTimeout(materialy, 1500);
+  }
+
+  // ---------------- 2. ODBICIA OTOCZENIA ----------------
+  // niebo jako obraz rownoprostokatny -> PMREM (fromScene dawal w tej wersji zepsute najrozmytsze poziomy: szorstkie
+  // materialy wychodzily czarne)
+  function zbudujEnv(){
+    var W = 512, H = 256, cv = document.createElement("canvas"); cv.width = W; cv.height = H; var g = cv.getContext("2d");
+    var gr = g.createLinearGradient(0, 0, 0, H);
+    gr.addColorStop(0, "#2c5aa8"); gr.addColorStop(0.30, "#6f9ad6"); gr.addColorStop(0.47, "#d4e4f4"); gr.addColorStop(0.5, "#9a9a92"); gr.addColorStop(0.6, "#5e5a52"); gr.addColorStop(1, "#2e2a25");
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    var rg = g.createRadialGradient(W*0.62, H*0.22, 2, W*0.62, H*0.22, 46); rg.addColorStop(0, "rgba(255,250,235,1)"); rg.addColorStop(1, "rgba(255,250,235,0)"); g.fillStyle = rg; g.fillRect(0, 0, W, H);
+    for(var i=0;i<40;i++){ var x = Math.random()*W, h = 6 + Math.random()*22; g.fillStyle = "rgba(70,72,78," + (0.5 + Math.random()*0.4) + ")"; g.fillRect(x, H*0.5 - h, 8 + Math.random()*26, h); }   // zabudowa na horyzoncie
+    var tx = new THREE.CanvasTexture(cv); tx.mapping = THREE.EquirectangularReflectionMapping; tx.encoding = THREE.sRGBEncoding;
+    var pm = new THREE.PMREMGenerator(renderer); G.wRamce = false;
+    G.env = pm.fromEquirectangular(tx).texture; pm.dispose(); tx.dispose();
+  }
+  var ZNANE = new WeakSet(), ODB = [];
+  function odbijaj(m, k){ m.envMapIntensity = k; if(ODB.indexOf(m) < 0) ODB.push(m); if(G.envNa && G.env){ m.envMap = G.env; m.needsUpdate = true; } }
+  function stan(){
+    try{
+      if(typeof window.__ev === "function"){
+        G.planeta = !!window.__ev("(typeof MARS!=='undefined'&&MARS.on)||(typeof JOW!=='undefined'&&JOW.on)||(typeof WEN!=='undefined'&&WEN.on)||(typeof STN!=='undefined'&&STN.on)||(typeof PLU!=='undefined'&&PLU.on)||(typeof URN!=='undefined'&&URN.on)||(typeof MRK!=='undefined'&&MRK.on)||(typeof HEL!=='undefined'&&HEL.on)||(typeof moonSceneOn!=='undefined'&&moonSceneOn)||(typeof plane!=='undefined'&&plane&&plane._trueSpace)");
+        var d = +window.__ev("typeof dayTime==='number'?dayTime:0.3");
+        var n = d > 0.88 ? 1 : (d < 0.12 ? 1 - d/0.12 : (d > 0.72 ? (d - 0.72)/0.16 : 0));
+        G.noc = Math.max(0, Math.min(1, n));
+        MOKRO.value = Math.max(0, Math.min(1, +window.__ev("typeof rain==='number'?rain:0") || 0));
+      }
+      if(!G.env) zbudujEnv();
+      // odbicia tylko na materialach blyszczacych (lista ODB): mapa otoczenia na calej scenie (scene.environment)
+      // czernila teren i drzewa (szorstkie materialy z wlasnymi wstawkami shadera biora najrozmytsze poziomy PMREM)
+      var chce = !G.planeta;
+      if(chce !== G.envNa){ G.envNa = chce; for(var k=0;k<ODB.length;k++){ ODB[k].envMap = chce ? G.env : null; ODB[k].needsUpdate = true; } }
+      for(var i=0;i<FAS_MAT.length;i++) FAS_MAT[i].userData.uNoc.value = G.noc;
+    }catch(e){}
+  }
+
+  // ---------------- 3. FASADY ----------------
+  function canvasFas(styl){
+    var S = 512, c = document.createElement("canvas"); c.width = c.height = S; var g = c.getContext("2d");
+    var seed = styl*7 + 3; function rnd(){ seed = (seed*16807) % 2147483647; return seed/2147483647; }
+    // sciana: 4 pietra x 4 okna na kafel 12 x 12 m
+    var sc = styl === 0 ? [168, 162, 150] : (styl === 1 ? [196, 170, 132] : [60, 70, 82]);
+    g.fillStyle = "rgb(" + sc.join(",") + ")"; g.fillRect(0, 0, S, S);
+    for(var k=0;k<9000;k++){ var v = (rnd() - 0.5)*28; g.fillStyle = "rgba(" + (sc[0] + v|0) + "," + (sc[1] + v|0) + "," + (sc[2] + v|0) + ",0.35)"; g.fillRect(rnd()*S, rnd()*S, 2 + rnd()*5, 2 + rnd()*5); }
+    var c4 = S/4;
+    if(styl === 0){ g.strokeStyle = "rgba(70,66,60,0.55)"; g.lineWidth = 3; for(var p=0;p<=4;p++){ g.beginPath(); g.moveTo(0, p*c4); g.lineTo(S, p*c4); g.stroke(); g.beginPath(); g.moveTo(p*c4, 0); g.lineTo(p*c4, S); g.stroke(); } }
+    if(styl === 1){ g.fillStyle = "rgba(120,96,70,0.45)"; for(var p2=0;p2<4;p2++) g.fillRect(0, p2*c4 + c4 - 10, S, 7); }
+    // maska szyb w kanale alfa: rysujemy okna na osobnym canvasie
+    var a = document.createElement("canvas"); a.width = a.height = S; var ga = a.getContext("2d"); ga.fillStyle = "#000"; ga.fillRect(0, 0, S, S);
+    for(var iy=0; iy<4; iy++) for(var ix=0; ix<4; ix++){
+      var x0, y0, w, h;
+      if(styl === 2){ x0 = ix*c4 + 4; y0 = iy*c4 + 6; w = c4 - 8; h = c4 - 18; }
+      else if(styl === 1){ x0 = ix*c4 + c4*0.3; y0 = iy*c4 + c4*0.18; w = c4*0.4; h = c4*0.58; }
+      else { x0 = ix*c4 + c4*0.22; y0 = iy*c4 + c4*0.3; w = c4*0.56; h = c4*0.45; }
+      g.fillStyle = styl === 2 ? "#3a4c5e" : "#f0f0ec"; g.fillRect(x0 - 4, y0 - 4, w + 8, h + 8);     // rama
+      g.fillStyle = "#24323e"; g.fillRect(x0, y0, w, h);                                                // szyba
+      g.fillStyle = "rgba(255,255,255,0.10)"; g.fillRect(x0, y0, w*0.45, h);
+      if(styl !== 2){ g.fillStyle = styl === 0 ? "#e8e8e4" : "#d8c6a6"; g.fillRect(x0 + w/2 - 2, y0, 4, h); g.fillRect(x0 - 6, y0 + h + 4, w + 12, 6); }
+      if(styl === 0 && (ix + iy) % 3 === 0){ g.fillStyle = "rgba(60,60,60,0.9)"; for(var b=0;b<8;b++) g.fillRect(x0 - 6 + b*(w + 12)/8, y0 + h*0.55, 2, h*0.45 + 10); g.fillRect(x0 - 8, y0 + h*0.55, w + 16, 3); }
+      ga.fillStyle = "#fff"; ga.fillRect(x0, y0, w, h);
+    }
+    var id = g.getImageData(0, 0, S, S), md = ga.getImageData(0, 0, S, S).data, d = id.data;
+    for(var q=0;q<d.length;q+=4) d[q+3] = md[q];
+    g.putImageData(id, 0, 0);
+    var t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.encoding = THREE.sRGBEncoding; t.premultiplyAlpha = false;
+    return t;
+  }
+  function canvasDach(){
+    var S = 256, c = document.createElement("canvas"); c.width = c.height = S; var g = c.getContext("2d");
+    g.fillStyle = "#4a4743"; g.fillRect(0, 0, S, S);
+    var seed = 5; function rnd(){ seed = (seed*16807) % 2147483647; return seed/2147483647; }
+    for(var k=0;k<6000;k++){ var v = 50 + rnd()*40|0; g.fillStyle = "rgb(" + v + "," + (v - 2) + "," + (v - 5) + ")"; g.fillRect(rnd()*S, rnd()*S, 2, 2); }
+    var t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.encoding = THREE.sRGBEncoding; return t;
+  }
+  var TEX = null, FAS_MAT = [], MAPA = {};
+  function tekstury(){
+    if(TEX) return TEX;
+    TEX = { fas: [canvasFas(0), canvasFas(1), canvasFas(2)], dach: canvasDach() };
+    // tekstury z Gemini (jesli sa w grafika/): podmiana bez przebudowy materialow
+    ["blok", "kamienica", "biurowiec"].forEach(function(n, i){ zaladujZdjecie("grafika/" + n + ".jpg", "grafika/" + n + "_maska.png", function(t){ TEX.fas[i].image = t.image; TEX.fas[i].needsUpdate = true; }); });
+    zaladujZdjecie("grafika/dach.jpg", null, function(t){ TEX.dach.image = t.image; TEX.dach.needsUpdate = true; });
+    return TEX;
+  }
+  // zdjecie + maska szyb -> jeden obraz RGBA (alfa = szyba)
+  function zaladujZdjecie(url, maska, gotowe){
+    var im = new Image(); im.onload = function(){
+      function zloz(mi){
+        var c = document.createElement("canvas"); c.width = im.width; c.height = im.height; var g = c.getContext("2d"); g.drawImage(im, 0, 0);
+        if(mi){ var a = document.createElement("canvas"); a.width = im.width; a.height = im.height; var ga = a.getContext("2d"); ga.drawImage(mi, 0, 0, im.width, im.height);
+          var id = g.getImageData(0, 0, c.width, c.height), md = ga.getImageData(0, 0, c.width, c.height).data; for(var q=0;q<id.data.length;q+=4) id.data[q+3] = md[q]; g.putImageData(id, 0, 0); }
+        gotowe({ image: c });
+      }
+      if(maska){ var m = new Image(); m.onload = function(){ zloz(m); }; m.onerror = function(){ zloz(null); }; m.src = maska; } else zloz(null);
+    };
+    im.onerror = function(){};
+    im.src = url;
+  }
+  function styl(col){
+    var r = col.r, g = col.g, b = col.b, mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+    if(b > r + 0.06 && b >= g) return 2;                                   // niebieskawe / ciemne = szklo
+    if(mx - mn < 0.08) return mx < 0.25 ? 2 : 0;                           // szarosci = beton (ciemne = szklo)
+    return 1;                                                               // cieple = tynk kamienicy
+  }
+  function fasMaterial(orig){
+    var key = orig.uuid; if(MAPA[key]) return MAPA[key];
+    var T = tekstury(), s = styl(orig.color || new THREE.Color(0.6, 0.6, 0.6));
+    var m = orig.clone();
+    m.userData.uNoc = { value: G.noc };
+    m.onBeforeCompile = function(sh){
+      sh.uniforms.tFas = { value: T.fas[s] }; sh.uniforms.tDach = { value: T.dach }; sh.uniforms.uNoc = m.userData.uNoc;
+      sh.vertexShader = "varying vec3 vOP; varying vec3 vON;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vOP = position; vON = normal;");
+      sh.fragmentShader = "uniform sampler2D tFas; uniform sampler2D tDach; uniform float uNoc; varying vec3 vOP; varying vec3 vON; float gOkno; vec2 gUv;\n" +
+        "float gHash(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1)))*43758.5453); }\n" +
+        sh.fragmentShader
+        .replace("#include <map_fragment>", [
+          "#include <map_fragment>",
+          "  gOkno = 0.0;",
+          "  if(abs(vON.y) > 0.5){ vec3 d = texture2D(tDach, vOP.xz/8.0).rgb; diffuseColor.rgb = d*d*(0.6 + 0.8*diffuseColor.rgb); }",
+          "  else { gUv = vec2(abs(vON.x) > 0.5 ? vOP.z*sign(vON.x) : -vOP.x*sign(vON.z), vOP.y + 0.0)/12.0;",
+          "    vec4 f = texture2D(tFas, gUv); vec3 fl = f.rgb*f.rgb;",            // sRGB -> liniowo (przyblizenie gamma 2)
+          "    gOkno = f.a; diffuseColor.rgb = mix(fl*(0.55 + 0.9*diffuseColor.rgb), fl, gOkno); }"].join("\n"))
+        .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\n  roughnessFactor = mix(roughnessFactor, 0.06, gOkno);")
+        .replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\n  metalnessFactor = mix(metalnessFactor, 0.85, gOkno);")
+        .replace("#include <emissivemap_fragment>", [
+          "#include <emissivemap_fragment>",
+          "  if(gOkno > 0.5){ float lit = step(0.52, gHash(floor(gUv*4.0) + floor(vOP.xz*0.07))); totalEmissiveRadiance += vec3(1.0, 0.74, 0.42)*1.8*lit*uNoc*gOkno; }"].join("\n"));
+    };
+    m.customProgramCacheKey = function(){ return "fasada" + s; };
+    m.needsUpdate = true;
+    MAPA[key] = m; FAS_MAT.push(m); odbijaj(m, 0.4);
+    return m;
+  }
+  // ---------------- 4. ASFALT (wstega drog gry: jeden material 0x24262e, bez UV) ----------------
+  // proceduralnie ze wspolrzednych swiata: kruszywo (~0,15 m), laty i naprawy (~3 m), ciemniejsze koleiny,
+  // mokra nawierzchnia w deszczu (nizsza szorstkosc = odbicia nieba)
+  var ASF = [], MOKRO = { value: 0 };
+  function asfalt(m){
+    m.onBeforeCompile = function(sh){
+      sh.uniforms.uMokro = MOKRO;
+      sh.vertexShader = "varying vec3 vWP;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vWP = (modelMatrix*vec4(position, 1.0)).xyz;");
+      sh.fragmentShader = "uniform float uMokro; varying vec3 vWP; float aGr;\n" +
+        "float aH(vec3 p){ p = fract(p*0.3183099 + 0.1); p *= 17.0; return fract(p.x*p.y*p.z*(p.x + p.y + p.z)); }\n" +
+        "float aN(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.0 - 2.0*f); return mix(mix(mix(aH(i), aH(i+vec3(1,0,0)), f.x), mix(aH(i+vec3(0,1,0)), aH(i+vec3(1,1,0)), f.x), f.y), mix(mix(aH(i+vec3(0,0,1)), aH(i+vec3(1,0,1)), f.x), mix(aH(i+vec3(0,1,1)), aH(i+vec3(1,1,1)), f.x), f.y), f.z); }\n" +
+        sh.fragmentShader
+        .replace("#include <map_fragment>", ["#include <map_fragment>",
+          "  aGr = aN(vWP*6.5)*0.55 + aN(vWP*21.0)*0.45;",
+          "  float lata = smoothstep(0.62, 0.70, aN(vWP*0.33)), kol = aN(vWP*0.09);",
+          "  diffuseColor.rgb *= (0.70 + 0.40*aGr)*mix(1.0, 0.80, lata)*(0.88 + 0.2*kol);",
+          "  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb*0.55, uMokro*0.6);"].join("\n"))
+        .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\n  roughnessFactor = clamp(0.80 + 0.18*aGr - 0.62*uMokro, 0.12, 1.0);");
+    };
+    m.customProgramCacheKey = function(){ return "asfalt"; };
+    m.needsUpdate = true; ASF.push(m);
+    odbijaj(m, 0.1);
+  }
+  var _ws = new THREE.Vector3();
+  function materialy(){
+    try{
+      var n = 0;
+      scene.traverse(function(o){
+        if(!o.isMesh || !o.material || Array.isArray(o.material)) return;
+        var m = o.material;
+        if(!ZNANE.has(m)){
+          ZNANE.add(m);
+          if(m.isMeshStandardMaterial && m.color && m.color.getHex() === 0x24262e && Math.abs(m.roughness - 0.94) < 0.001 && !m.map) asfalt(m);
+          if(m.isMeshStandardMaterial && !m.envMap && !FAS_MAT.includes(m) && (m.metalness > 0.3 || m.roughness < 0.35)) odbijaj(m, 1.0);   // lakier, szklo, metal
+        }
+        if(o.userData._fasada || o.userData._geoBaked === undefined && false) return;
+        if(o.geometry && o.geometry.type === "BoxGeometry" && m.isMeshStandardMaterial && !m.map && !m.transparent && !(m.emissiveIntensity > 0.5 && m.emissive && m.emissive.getHex() > 0)){
+          var p = o.geometry.parameters; o.getWorldScale(_ws);
+          var w = p.width*Math.abs(_ws.x), h = p.height*Math.abs(_ws.y), d = p.depth*Math.abs(_ws.z);
+          if(h >= 4 && w >= 3 && d >= 3 && Math.abs(_ws.x - 1) < 0.01 && Math.abs(_ws.y - 1) < 0.01 && Math.abs(_ws.z - 1) < 0.01){ o.material = fasMaterial(m); o.userData._fasada = 1; n++; }
+        }
+      });
+      // auto gracza: lakier z polyskiem (odbicia nieba i miasta)
+      var co = window.carObj;
+      if(co && !co.userData._lakier){ co.userData._lakier = 1;
+        co.traverse(function(o){ if(!o.isMesh || !o.material || Array.isArray(o.material) || !o.material.isMeshStandardMaterial || o.material.transparent || o.material.map) return;
+          var c = o.material.color; if(!c || c.r + c.g + c.b < 1.6) return;
+          o.material.roughness = Math.min(o.material.roughness, 0.22); o.material.metalness = Math.max(o.material.metalness, 0.35); odbijaj(o.material, 1.3); o.material.needsUpdate = true; });
+      }
+      if(n) G.fasad = (G.fasad || 0) + n;
+    }catch(e){ console.warn("grafika: materialy", e); }
+  }
+})();
+// ==== KONIEC GRAFIKI ====
+</script>
 </body>
 </html>
