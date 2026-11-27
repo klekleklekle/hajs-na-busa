@@ -9436,6 +9436,7 @@ var ROADS_CROSS={"S1G":[[-3.0,125.2],[-6.0,143.9],[-7.8,144.2]],"S7G":[[30.5,137
     }
     setInterval(shiTick, 300);
     window.__shi = SHI;
+    window.__ALLR = ALLR; window.__ALLC = ALLC;                 // BRYLY SWIATA (fizyka/gra_auto.js)
     // fragment shadera kafla: dwa poziomy HD na podkladzie kafla (premnozona alfa: brzeg ladu filtruje sie bez ciemnej obwodki)
     var SHI_GLSL = [
       "uniform sampler2D shiT0; uniform sampler2D shiT1; uniform vec4 shiW0; uniform vec4 shiW1;",
@@ -23891,6 +23892,16 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
           if(dxa*dxa+dza*dza < zasA*zasA){ BA.yb = sr.wys(BA.x, BA.z); if(!BA.zgP){ BA.zgP = []; BA.zgN = []; } BA.Fx = 0; BA.Fz = 0; BA.T = 0; BA.kontakt = 0; auta.push(BA); }
         }
       }
+      // ---- bryly swiata w zasiegu (licza sie w podkrokach auta)
+      var bryly = [];
+      if(sr.bryly){
+        for(var bb=0;bb<sr.bryly.length;bb++){
+          var BB = sr.bryly[bb], dxB = S.p.x - BB.p.x, dyB = S.p.y - BB.p.y, dzB = S.p.z - BB.p.z;
+          var zasB = BB.R + D.promienZarysu + (vlen(S.v) + vlen(BB.v))*dt + 1;
+          if(dxB*dxB + dyB*dyB + dzB*dzB < zasB*zasB){ bryleGrunt(sr, BB); BB.uderzenie = 0; bryly.push(BB); }
+        }
+      }
+      S.brylyBlisko = bryly;
       var rho = isaGestosc(sr.wysM ? sr.wysM(gS.h) : 0);
       S._rhoWzgl = rho/1.225;             // silnik wolnossacy traci moc z wysokoscia
       var lam = sr.lamMu ? sr.lamMu(S.p.x, S.p.z) : 1;
@@ -23899,7 +23910,8 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
       // ---- podkroki
       var n = Math.max(1, Math.ceil(dt/H_KROK)), h = dt/n;
       S.uderzenie = 0;
-      for(var k=0;k<n;k++){ podkrok(S, h, wej, blisko, rho, lam, auta); if(auta.length) krokAut(auta, h, S.grawitacja); }
+      S.uszkPrzyrost = 0;
+      for(var k=0;k<n;k++){ podkrok(S, h, wej, blisko, rho, lam, auta, bryly); if(auta.length) krokAut(auta, h, S.grawitacja); if(bryly.length) krokBryl(bryly, h, S.grawitacja); }
       // przyssawki zassaly sie pierwszy raz na tym ciele: powiadom gre (komunikat)
       if(!S._przysInfo && (S.kola[0].przys || S.kola[1].przys || S.kola[2].przys || S.kola[3].przys)){ S._przysInfo = 1;
         if(typeof FizAuto_naPrzyssawki === "function") try{ FizAuto_naPrzyssawki(S); }catch(ePz){} }
@@ -23986,7 +23998,7 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
     }
 
     var G_ZIEMIA = 9.81, PRZYS_ZASIEG = 0.8, PRZYS_TRZYM = 4.0, PRZYS_TLUM = 30, PRZYS_EXTRA = 0.5;   // przyssawki: docelowy nacisk (ziemski), zasieg nad gruntem [m], max opor odrywania (x brakujace g), tlumienie odrywania [1/s]
-    function podkrok(S, h, wej, blisko, rho, lam, auta){
+    function podkrok(S, h, wej, blisko, rho, lam, auta, bryly){
       var D = S.D, T = D.kolo.opona;
       var up = qrot(S.q, V(0,1,0)), fwd = qrot(S.q, V(0,0,1)), lft = qrot(S.q, V(1,0,0));
       var F = V(0, 0, 0), Tq = V(0,0,0);
@@ -24070,7 +24082,7 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
         // nawierzchni i dociaga kolo wzdluz normalnej gruntu sila, ktora uzupelnia nacisk do ziemskiego
         // (1/4 masy x brakujace g na kolo). Dziala w styku i do PRZYS_ZASIEG nad gruntem (liniowo slabnie),
         // wiec auto nie podskakuje na garbach i ma przyczepnosc pod gore, a ze skoczni normalnie odlatuje.
-        var gBrak = (S.przyssawki === false || (typeof PRZYSSAWKI_ON !== "undefined" && !PRZYSSAWKI_ON)) ? 0 : Math.max(0, G_ZIEMIA - S.grawitacja) + PRZYS_EXTRA*G_ZIEMIA;   // klawisz L (adapter) wylacza
+        var gBrak = !(S.przyssawki !== false && (typeof PRZYSSAWKI_ON !== "undefined" ? PRZYSSAWKI_ON : S.przyssawki === true)) ? 0 : Math.max(0, G_ZIEMIA - S.grawitacja) + PRZYS_EXTRA*G_ZIEMIA;   // klawisz L (adapter) wylacza
         K.przys = 0;
         if(gBrak > 0 && pen > -PRZYS_ZASIEG && n.y > 0.05){
           var wPrz = pen >= 0 ? 1 : 1 + pen/PRZYS_ZASIEG;
@@ -24192,6 +24204,9 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
       // ---- kontakt z innymi autami (zgniot obu stref, tarcie blach, reakcja na drugie auto)
       S.kontaktAuta = 0;
       if(auta && auta.length) kontaktAut(S, F, Tq, auta);
+      // ---- kontakt z brylami swiata (pacholki, slupki, latarnie, bariery, gruz)
+      S.kontaktBryl = 0;
+      if(bryly && bryly.length) kontaktBryl(S, F, Tq, bryly, h);
       if(S.kontaktAuta) S.poZderzeniu = 0.7; else if(S.poZderzeniu > 0) S.poZderzeniu = Math.max(0, S.poZderzeniu - h);
 
       // ---- przewracanie z dachu/boku (jak w GTA V): auto lezace na dachu lub
@@ -24327,6 +24342,7 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
         if(pen > 0){
           var vn = vdot(Vp, n);
           var Fn = Math.max(0, kT*pen - cT*vn);
+          if(Fn > 9.0e4) uszkodz(S, i, pen - 9.0e4/kT);                   // dach / blotnik o ziemie przy dachowaniu
           var Vt = vsub(Vp, vmul(n, vn)), vt = vlen(Vt);
           var Ff = vt > 1e-4 ? vmul(Vt, -muT*Fn*Math.tanh(vt/0.2)/vt) : V(0,0,0);
           var Fc = vadd(vmul(n, Fn), Ff);
@@ -24344,7 +24360,7 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
             var vnb = vdot(Vp, nb);
             var Fel = kB*(penB - zg);
             if(Fel > FyB){ zg = penB - FyB/kB; Fel = FyB; }      // uplastycznienie: zgniot rosnie
-            S.zgniot[i] = zg; S._zgKontakt[i] = 1;
+            S.zgniot[i] = zg; S._zgKontakt[i] = 1; uszkodz(S, i, zg);
             var Fnb = Math.max(0, Fel + (vnb < 0 ? -cB*vnb : 0));
             var Vtb = vsub(Vp, vmul(nb, vnb)), vtb = vlen(Vtb);
             var Ffb = vtb > 1e-4 ? vmul(Vtb, -muB*Fnb*Math.tanh(vtb/0.2)/vtb) : V(0,0,0);
@@ -24418,6 +24434,7 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
           var Vb = V(B.vx + B.w*dz, 0, B.vz - B.w*dx);
           var Vr = vsub(predkoscPunktu(S, P), Vb), vn = vdot(Vr, n);
           var Fc = silaKontaktu(pen, B.zgP, i, vn, Vr, n);
+          if(vn < 0 && pen > FYV/KV) uszkodz(S, i, pen - FYV/KV);
           vaddTo(F, Fc); vaddTo(Tq, vcross(vsub(P, S.p), Fc));
           B.Fx -= Fc.x; B.Fz -= Fc.z; B.T += -dz*Fc.x + dx*Fc.z;
           if(-vn > S.uderzenie) S.uderzenie = -vn;
@@ -24449,6 +24466,248 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
         if(dotk){ S.kontaktAuta = 1; B.kontakt = 1; }
       }
     }
+    // ------------------------------------------------------------------
+    // USZKODZENIA: trwaly zgniot w punktach nadwozia (metry). Rosnie, gdy kontakt
+    // przekracza granice plastycznosci (sciana FyB, auto FYV, przedmiot zakotwiczony,
+    // teren przy dachowaniu) — o tyle, o ile punkt wszedl glebiej niz odksztalcenie
+    // sprezyste. Nie znika: blacharz w grze zeruje S.uszk. Gra rysuje z niego
+    // wgniecenia karoserii, odpryski i slabszy naped (fizyka/gra_auto.js).
+    // ------------------------------------------------------------------
+    var UMAX = 0.55;
+    // zgniot z pracy rozproszonej w kontakcie (energia zderzenia, ktora nie wrocila sprezyscie, idzie w blache):
+    // glebokosc = praca / sila zgniatania konstrukcji przy tym punkcie (FYV ~ 100 kN)
+    function uszkodzPraca(S, i, W){
+      if(!(W > 0)) return;
+      if(!S.uszk) S.uszk = [];
+      var d = W/FYV, u0 = S.uszk[i] || 0, u1 = Math.min(UMAX, u0 + d);
+      if(u1 > u0 + 1e-6){ S.uszkPrzyrost = (S.uszkPrzyrost || 0) + u1 - u0; S.uszk[i] = u1; S.uszkWersja = (S.uszkWersja || 0) + 1; S.uszkOst = i; }
+    }
+    function uszkodz(S, i, d){
+      if(!(d > 0)) return;
+      if(!S.uszk) S.uszk = [];
+      d = Math.min(UMAX, d);
+      if(d > (S.uszk[i] || 0) + 1e-4){ S.uszkPrzyrost = (S.uszkPrzyrost || 0) + d - (S.uszk[i] || 0); S.uszk[i] = d; S.uszkWersja = (S.uszkWersja || 0) + 1; S.uszkOst = i; }
+    }
+
+    // ------------------------------------------------------------------
+    // BRYLY SWIATA: przedmioty przy drogach (slupki, latarnie, pacholki, beczki,
+    // kosze, bariery betonowe) i odpryski auta jako bryly sztywne 6 DOF.
+    // Ksztalt: prostopadloscian albo walec/stozek, kontakt punktowy (naroza i srodki
+    // scian / dwa pierscienie po 10 punktow) z gruntem: sprezyna z ugieciem
+    // statycznym 4 mm, tlumienie 0,6 krytycznego, tarcie Coulomba (tanh). Bryla
+    // zakotwiczona (latarnia, slupek, kosz) stoi jak sciana, dopoki sila od auta
+    // nie przekroczy sily zerwania kotwy (latarnia lamliwa ~40 kN), potem jest wolna.
+    // Bryly w poblizu Priusa licza sie W TYCH SAMYCH podkrokach co auto (1/1200 s),
+    // wiec 4-kilogramowy pacholek odlatuje, a nie zatrzymuje auta jak mur na czas
+    // klatki. Reszta (daleko od auta) idzie przez krokBrylSwiat z wlasnym podkrokiem.
+    // Uspienie: bryla w spoczynku (>= 2 punkty w styku, v < 6 cm/s, w < 0,15 rad/s
+    // przez 0,6 s) nie jest liczona, dopoki czegos nie dotknie.
+    // ------------------------------------------------------------------
+    var BR_UGIECIE = 0.004, BR_ZETA = 0.6, BR_MU_AUTO = 0.4;
+    // zderzak: absorber energii ugina sie ~12 cm przy ~0,4 MN/m, dalej opiera sie podluznica (sztywnosc k)
+    var BR_KZD = 4.0e5, BR_ZD = 0.12, BR_ZD_PL = 0.09;            // ponad 9 cm ugiecia oslona i absorber zostaja zgniecione (zderzaki znosza 4-8 km/h)
+    function silaZderzaka(pen, k, Fy){ var kz = Math.min(k, BR_KZD); return Math.min(Fy, pen < BR_ZD ? kz*pen : kz*BR_ZD + k*(pen - BR_ZD)); }
+    function stworzBryle(o){
+      var B = { p:V(o.x, o.y, o.z), q:qYaw(o.psi || 0), v:V(0,0,0), w:V(0,0,0), m:o.m, mu:(o.mu != null ? o.mu : 0.55),
+                ksztalt:o.ksztalt, spi:(o.spi !== false), spiT:0, F:V(0,0,0), T:V(0,0,0), typ:o.typ || "", nk:0,
+                kotwica:(o.kotwica ? { F:o.kotwica.F, Fmax:0 } : null), zerwana:false, uderzenie:0 };
+      var pk = [], m = o.m, Ix, Iy, Iz;
+      if(o.ksztalt === "box"){
+        var hx = o.hx, hy = o.hy, hz = o.hz;
+        for(var a=-1;a<=1;a+=2) for(var b=-1;b<=1;b+=2) for(var c=-1;c<=1;c+=2) pk.push(V(a*hx, b*hy, c*hz));
+        pk.push(V(0,-hy,0), V(0,hy,0), V(hx,0,0), V(-hx,0,0), V(0,0,hz), V(0,0,-hz));
+        // punkty na krawedziach co <= 0,4 m: dluga bariera czy belka nie przenika miedzy narozami
+        function krawedz(A, Bv){ var L = vlen(vsub(Bv, A)), nn = Math.ceil(L/0.4); for(var q=1;q<nn;q++) pk.push(vadd(A, vmul(vsub(Bv, A), q/nn))); }
+        for(var e1=-1;e1<=1;e1+=2) for(var e2=-1;e2<=1;e2+=2){
+          krawedz(V(-hx, e1*hy, e2*hz), V(hx, e1*hy, e2*hz)); krawedz(V(e1*hx, -hy, e2*hz), V(e1*hx, hy, e2*hz)); krawedz(V(e1*hx, e2*hy, -hz), V(e1*hx, e2*hy, hz));
+        }
+        Ix = m*(hy*hy + hz*hz)/3; Iy = m*(hx*hx + hz*hz)/3; Iz = m*(hx*hx + hy*hy)/3;
+        B.hx = hx; B.hz = hz; B.y0 = -hy; B.y1 = hy; B.r = 0;
+      } else {
+        // walec: r, hy (polowa wysokosci); stozek (pacholek): srodek masy na 1/4 wysokosci nad podstawa
+        var r = o.r, H = 2*o.hy, st = (o.ksztalt === "stozek");
+        var yd = st ? -H/4 : -H/2, yg = st ? 3*H/4 : H/2, rg = st ? r*0.12 : r;
+        for(var k=0;k<10;k++){ var t = k/10*2*Math.PI, c2 = Math.cos(t), s2 = Math.sin(t); pk.push(V(r*c2, yd, r*s2), V(rg*c2, yg, rg*s2)); }
+        // pierscienie posrednie co <= 0,4 m wysokosci (8 punktow): cienki wysoki slup nie przechodzi przez auto
+        var nr = Math.ceil((yg - yd)/0.4);
+        for(var q=1;q<nr;q++){ var tq = q/nr, yq = yd + (yg - yd)*tq, rq = r + (rg - r)*tq; for(var k2=0;k2<8;k2++){ var t2 = (k2 + 0.5)/8*2*Math.PI; pk.push(V(rq*Math.cos(t2), yq, rq*Math.sin(t2))); } }
+        if(st){ Iy = 0.3*m*r*r; Ix = Iz = 0.15*m*r*r + 0.0375*m*H*H; }
+        else { Iy = 0.5*m*r*r; Ix = Iz = m*(3*r*r + H*H)/12; }
+        B.hx = B.hz = r; B.y0 = yd; B.y1 = yg; B.r = r; B.rg = rg;
+      }
+      B.pk = pk; B.I = V(Ix, Iy, Iz);
+      B.R = 0; for(var i=0;i<pk.length;i++) B.R = Math.max(B.R, vlen(pk[i]));
+      var nNos = Math.max(4, Math.round(pk.length/4));               // punkty w styku, gdy bryla lezy (z grubsza jedna sciana)
+      B.kG = m*9.81/(BR_UGIECIE*nNos); B.cG = 2*BR_ZETA*Math.sqrt(B.kG*m/nNos);
+      return B;
+    }
+    // punkt swiata w bryle? -> { pen, n (na zewnatrz bryly, swiat) } albo null
+    function wBryle(B, P){
+      var l = qrotInv(B.q, vsub(P, B.p));
+      if(l.y <= B.y0 || l.y >= B.y1) return null;
+      var nl, pen;
+      if(B.r > 0){
+        var t = (l.y - B.y0)/(B.y1 - B.y0), rr = B.r + (B.rg - B.r)*t, rh = Math.sqrt(l.x*l.x + l.z*l.z);
+        if(rh >= rr) return null;
+        var pr = rr - rh, pd = l.y - B.y0, pg = B.y1 - l.y;
+        pen = Math.min(pr, pd, pg);
+        if(pen === pr) nl = rh > 1e-6 ? V(l.x/rh, 0, l.z/rh) : V(1,0,0); else if(pen === pd) nl = V(0,-1,0); else nl = V(0,1,0);
+      } else {
+        if(Math.abs(l.x) >= B.hx || Math.abs(l.z) >= B.hz) return null;
+        var p0 = B.hx - Math.abs(l.x), p1 = B.hz - Math.abs(l.z), p2 = l.y - B.y0, p3 = B.y1 - l.y;
+        pen = Math.min(p0, p1, p2, p3);
+        if(pen === p0) nl = V(l.x > 0 ? 1 : -1, 0, 0); else if(pen === p1) nl = V(0, 0, l.z > 0 ? 1 : -1); else if(pen === p2) nl = V(0,-1,0); else nl = V(0,1,0);
+      }
+      return { pen:pen, n:qrot(B.q, nl) };
+    }
+    function najblizszyPunkt(D, l){
+      var best = 0, bd = 1e9;
+      for(var i=0;i<D.punkty.length;i++){ var P = D.punkty[i], d = (P.x-l.x)*(P.x-l.x) + (P.y-l.y)*(P.y-l.y) + (P.z-l.z)*(P.z-l.z); if(d < bd){ bd = d; best = i; } }
+      return best;
+    }
+    function predkoscBryly(B, P){ return vadd(B.v, vcross(B.w, vsub(P, B.p))); }
+    function silaNaBryle(B, P, Fc){ vaddTo(B.F, Fc); vaddTo(B.T, vcross(vsub(P, B.p), Fc)); }
+    function obudz(B){ if(B.spi){ B.spi = false; B.spiT = 0; } }
+    // grunt pod bryla (raz na klatke)
+    function bryleGrunt(sr, B){ B.gB = probkujGrunt(sr, B.p.x, B.p.z, B.p.y); B.gN = gruntN(B.gB); }
+
+    // kontakt Prius <-> bryly (w podkroku auta)
+    function kontaktBryl(S, F, Tq, bryly, h){
+      var D = S.D, O = D.obrys;
+      for(var b=0;b<bryly.length;b++){
+        var B = bryly[b], kotw = !!B.kotwica, mR = kotw ? D.masa : Math.min(B.m, D.masa);
+        // granica sily: lekki przedmiot sie ugina / peka przy ~300 g wlasnej masy (pacholek z PVC przy 50 km/h dostaje 100-200 g)
+        var k = kotw ? KV : Math.min(KV, mR*Math.pow(0.35/h, 2)), Fy = kotw ? Math.max(FYV, B.kotwica.F*1.5) : Math.min(FYV, B.m*3000), cc = 2*0.5*Math.sqrt(k*mR);
+        var gniecie = (Fy >= FYV);                                   // auto ustepuje pierwsze (sciana, slup, bariera)
+        cc = 2*0.25*Math.sqrt(Math.min(k, BR_KZD)*mR);              // tlumienie konstrukcji: tez nie wiecej niz jej wytrzymalosc (ponizej)
+        var pl = BR_ZD + (Fy - Math.min(k, BR_KZD)*BR_ZD)/k;         // zaglebienie, przy ktorym blacha zaczyna sie trwale gniesc
+        var dotk = false;
+        // (1) punkty nadwozia Priusa w bryle
+        for(var i=0;i<D.punkty.length;i++){
+          var P = punktSwiat(S, D.punkty[i]);
+          var dx = P.x - B.p.x, dy = P.y - B.p.y, dz = P.z - B.p.z;
+          if(dx*dx + dy*dy + dz*dz > (B.R + 0.05)*(B.R + 0.05)) continue;
+          var c = wBryle(B, P); if(!c) continue;
+          var Vr = vsub(predkoscPunktu(S, P), predkoscBryly(B, P)), vn = vdot(Vr, c.n);
+          var Fel = silaZderzaka(c.pen, k, Fy);
+          var Fn = Math.max(0, Math.min(Fy, Fel - (vn < 0 ? cc*vn : 0.2*cc*vn)));
+          var Vt = vsub(Vr, vmul(c.n, vn)), vt = vlen(Vt);
+          var Fc = vadd(vmul(c.n, Fn), vt > 1e-4 ? vmul(Vt, -BR_MU_AUTO*Fn*Math.tanh(vt/0.2)/vt) : V(0,0,0));
+          vaddTo(F, Fc); vaddTo(Tq, vcross(vsub(P, S.p), Fc));
+          if(kotw){ if(Fn > B.kotwica.Fmax) B.kotwica.Fmax = Fn; }
+          else silaNaBryle(B, P, vmul(Fc, -1));
+          if(gniecie && vn < 0 && Fn > Fel) uszkodzPraca(S, i, (Fn - Fel)*(-vn)*h);
+          if(gniecie && vn < 0) uszkodz(S, i, Fel >= Fy ? c.pen - pl + (BR_ZD - BR_ZD_PL) : c.pen - BR_ZD_PL);
+          if(-vn > S.uderzenie && B.m > 30) S.uderzenie = -vn;
+          if(-vn > B.uderzenie) B.uderzenie = -vn;
+          dotk = true;
+        }
+        // (2) punkty bryly w prostopadloscianie nadwozia
+        for(var j=0;j<B.pk.length;j++){
+          var Pw = vadd(B.p, qrot(B.q, B.pk[j]));
+          var ex = Pw.x - S.p.x, ey = Pw.y - S.p.y, ez = Pw.z - S.p.z;
+          if(ex*ex + ey*ey + ez*ez > D.promienZarysu*D.promienZarysu) continue;
+          var l = vadd(qrotInv(S.q, vsub(Pw, S.p)), D.cg);
+          if(l.x <= O.x0 || l.x >= O.x1 || l.y <= O.y0 || l.y >= O.y1 || l.z <= O.z0 || l.z >= O.z1) continue;
+          var q0 = l.x - O.x0, q1 = O.x1 - l.x, q2 = l.y - O.y0, q3 = O.y1 - l.y, q4 = l.z - O.z0, q5 = O.z1 - l.z;
+          var pe = Math.min(q0, q1, q2, q3, q4, q5), nl;
+          if(pe === q0) nl = V(-1,0,0); else if(pe === q1) nl = V(1,0,0); else if(pe === q2) nl = V(0,-1,0); else if(pe === q3) nl = V(0,1,0); else if(pe === q4) nl = V(0,0,-1); else nl = V(0,0,1);
+          var nW = qrot(S.q, nl);
+          var Vr2 = vsub(predkoscBryly(B, Pw), predkoscPunktu(S, Pw)), vn2 = vdot(Vr2, nW);
+          var Fel2 = silaZderzaka(pe, k, Fy), Fn2 = Math.max(0, Math.min(Fy, Fel2 - (vn2 < 0 ? cc*vn2 : 0.2*cc*vn2)));
+          var Vt2 = vsub(Vr2, vmul(nW, vn2)), vt2 = vlen(Vt2);
+          var Fc2 = vadd(vmul(nW, Fn2), vt2 > 1e-4 ? vmul(Vt2, -BR_MU_AUTO*Fn2*Math.tanh(vt2/0.2)/vt2) : V(0,0,0));
+          if(kotw){ if(Fn2 > B.kotwica.Fmax) B.kotwica.Fmax = Fn2; }
+          else silaNaBryle(B, Pw, Fc2);
+          var Fm = vmul(Fc2, -1); vaddTo(F, Fm); vaddTo(Tq, vcross(vsub(Pw, S.p), Fm));
+          if(gniecie && vn2 < 0 && Fn2 > Fel2) uszkodzPraca(S, najblizszyPunkt(D, l), (Fn2 - Fel2)*(-vn2)*h);
+          if(gniecie && vn2 < 0) uszkodz(S, najblizszyPunkt(D, l), Fel2 >= Fy ? pe - pl + (BR_ZD - BR_ZD_PL) : pe - BR_ZD_PL);   // naroze przedmiotu wgniata najblizszy punkt nadwozia
+          if(-vn2 > B.uderzenie) B.uderzenie = -vn2;
+          dotk = true;
+        }
+        if(dotk){
+          S.kontaktBryl = 1;
+          if(kotw && B.kotwica.Fmax > B.kotwica.F){ B.kotwica = null; B.zerwana = true; }   // kotwa puscila
+          if(!B.kotwica) obudz(B);
+        }
+      }
+    }
+    // kontakt bryla <-> bryla (punkty jednej w drugiej, obie strony)
+    function kontaktDwochBryl(A, B, h){
+      var dx = A.p.x - B.p.x, dy = A.p.y - B.p.y, dz = A.p.z - B.p.z, rs = A.R + B.R;
+      if(dx*dx + dy*dy + dz*dz > rs*rs) return;
+      var mA = A.kotwica ? 1e9 : A.m, mB = B.kotwica ? 1e9 : B.m, mR = mA*mB/(mA + mB);
+      var k = Math.min(KV, mR*Math.pow(0.35/h, 2)), cc = 2*0.5*Math.sqrt(k*mR);
+      for(var s=0;s<2;s++){
+        var X = s ? B : A, Y = s ? A : B;                       // punkty X w bryle Y
+        for(var j=0;j<X.pk.length;j++){
+          var P = vadd(X.p, qrot(X.q, X.pk[j])), c = wBryle(Y, P); if(!c) continue;
+          var Vr = vsub(predkoscBryly(X, P), predkoscBryly(Y, P)), vn = vdot(Vr, c.n);
+          var Fn = Math.max(0, k*c.pen - (vn < 0 ? cc*vn : 0.2*cc*vn));
+          var Vt = vsub(Vr, vmul(c.n, vn)), vt = vlen(Vt);
+          var Fc = vadd(vmul(c.n, Fn), vt > 1e-4 ? vmul(Vt, -0.5*Fn*Math.tanh(vt/0.2)/vt) : V(0,0,0));
+          if(!X.kotwica) silaNaBryle(X, P, Fc);
+          if(!Y.kotwica) silaNaBryle(Y, P, vmul(Fc, -1));
+          if(X.kotwica && Fn > X.kotwica.F){ X.kotwica = null; X.zerwana = true; }
+          if(Y.kotwica && Fn > Y.kotwica.F){ Y.kotwica = null; Y.zerwana = true; }
+          if(!X.kotwica) obudz(X); if(!Y.kotwica) obudz(Y);
+        }
+      }
+    }
+    // jeden podkrok bryl: grunt, wzajemne kontakty, calkowanie (pol-niejawny Euler, rownania Eulera dla obrotu)
+    function krokBryl(bryly, h, g){
+      var i, B;
+      for(i=0;i<bryly.length;i++){ B = bryly[i]; if(B.kotwica || B.spi) continue;
+        for(var j=0;j<bryly.length;j++){ if(j !== i && (j < i || bryly[j].spi || bryly[j].kotwica)) kontaktDwochBryl(B, bryly[j], h); } }
+      for(i=0;i<bryly.length;i++){
+        B = bryly[i];
+        if(B.kotwica || B.spi){ B.F = V(0,0,0); B.T = V(0,0,0); continue; }
+        vaddScaled(B.F, V(0, -g, 0), B.m);
+        var n = B.gN, nk = 0;
+        for(var k=0;k<B.pk.length;k++){
+          var P = vadd(B.p, qrot(B.q, B.pk[k]));
+          var pen = (gruntH(B.gB, P.x, P.z) - P.y)*n.y;
+          if(pen <= 0) continue;
+          nk++;
+          var Vp = predkoscBryly(B, P), vn = vdot(Vp, n);
+          var Fn = Math.max(0, B.kG*pen - B.cG*vn);
+          var Vt = vsub(Vp, vmul(n, vn)), vt = vlen(Vt);
+          var Fc = vadd(vmul(n, Fn), vt > 1e-4 ? vmul(Vt, -B.mu*Fn*Math.tanh(vt/0.05)/vt) : V(0,0,0));
+          silaNaBryle(B, P, Fc);
+          if(B.r > 0) vaddTo(B.T, vmul(B.w, -0.02*Fn*B.r));     // opor toczenia walca / stozka
+        }
+        B.nk = nk;
+        // ruch postepowy i obrotowy (moment w ukladzie bryly: I dw/dt = T - w x (I w))
+        vaddScaled(B.v, B.F, h/B.m);
+        var wb = qrotInv(B.q, B.w), Tb = qrotInv(B.q, B.T), I = B.I;
+        // moment zewnetrzny jawnie, czlon zyroskopowy w x (I w) pol-niejawnie (dwie iteracje punktu stalego):
+        // przy smuklym slupie Iy/Ix ~ 1/1000 jawny Euler rozbiegal sie do NaN
+        var w0 = V(wb.x + Tb.x/I.x*h, wb.y + Tb.y/I.y*h, wb.z + Tb.z/I.z*h), w1 = w0;
+        for(var it=0; it<2; it++){ var Iw = V(I.x*w1.x, I.y*w1.y, I.z*w1.z), gy = vcross(w1, Iw); w1 = V(w0.x - gy.x/I.x*h, w0.y - gy.y/I.y*h, w0.z - gy.z/I.z*h); }
+        var wl = vlen(w1); if(wl > 80) w1 = vmul(w1, 80/wl);          // ~760 obr./min: wiecej nie zrobi zadne uderzenie auta
+        wb = w1;
+        B.w = qrot(B.q, wb);
+        var pPrzed = V(B.p.x, B.p.y, B.p.z), qPrzed = { w:B.q.w, x:B.q.x, y:B.q.y, z:B.q.z };
+        if(nk === 0) vaddScaled(B.v, B.v, -0.0005*h*vlen(B.v));   // opor powietrza (male, zeby gruz nie lecial w nieskonczonosc)
+        vaddScaled(B.p, B.v, h);
+        var wq = { w:0, x:B.w.x, y:B.w.y, z:B.w.z }, dq = qmul(wq, B.q);
+        B.q = qnorm({ w:B.q.w + 0.5*h*dq.w, x:B.q.x + 0.5*h*dq.x, y:B.q.y + 0.5*h*dq.y, z:B.q.z + 0.5*h*dq.z });
+        B.F = V(0,0,0); B.T = V(0,0,0);
+        if(![B.p.x, B.p.y, B.p.z, B.v.x, B.v.y, B.v.z, B.w.x, B.w.y, B.w.z, B.q.w].every(isFinite)){ B.p = pPrzed; B.q = qPrzed; B.v = V(0,0,0); B.w = V(0,0,0); }   // zabezpieczenie
+        if(nk >= 2 && vlen(B.v) < 0.06 && vlen(B.w) < 0.15){ B.spiT += h; if(B.spiT > 0.6){ B.spi = true; B.v = V(0,0,0); B.w = V(0,0,0); } }
+        else B.spiT = 0;
+      }
+    }
+    // bryly z dala od auta: wlasny podkrok (1/600 s), grunt raz na klatke
+    function krokBrylSwiat(bryly, dt, g, sr){
+      var akt = [];
+      for(var i=0;i<bryly.length;i++){ var B = bryly[i]; if(B.spi || B.kotwica) continue; bryleGrunt(sr, B); akt.push(B); }
+      if(!akt.length) return 0;
+      var n = Math.max(1, Math.ceil(dt*600)), h = dt/n;
+      for(var k=0;k<n;k++) krokBryl(akt, h, g);
+      return akt.length;
+    }
+
     // ruch drugiego auta w podkroku: sily zderzenia + opony (model rowerowy:
     // kola tocza sie swobodnie wzdluz, w poprzek trzymaja do granicy tarcia
     // mu*N na kazdej osi, osobno przod i tyl — stad obrot po uderzeniu w bok)
@@ -24487,7 +24746,8 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
       stworz: stworz, klatka: klatka, kurs: kurs, poczatekModelu: poczatekModelu,
       naZiemi: naZiemi, obrocWokolPionu: obrocWokolPionu, mfSily: mfSily,
       napedMoment: napedMoment, isaGestosc: isaGestosc, punktSwiat: punktSwiat,
-      qrot: qrot, qrotInv: qrotInv, qmul: qmul, qnorm: qnorm, qYaw: qYaw, V: V, vlen: vlen, vdot: vdot
+      qrot: qrot, qrotInv: qrotInv, qmul: qmul, qnorm: qnorm, qYaw: qYaw, V: V, vlen: vlen, vdot: vdot,
+      stworzBryle: stworzBryle, krokBrylSwiat: krokBrylSwiat, UMAX: UMAX
     };
   })();
 
@@ -25109,10 +25369,13 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
                           tlum: -Math.log(typeof FRICTION === "number" ? FRICTION : 0.66), skret: (typeof TURN === "number" ? TURN : 2.3),
                           chwyt: (typeof GRIP === "number" ? GRIP : 9), chwytRecz: (typeof DRIFT_GRIP === "number" ? DRIFT_GRIP : 2.2),
                           nitro: (typeof NITRO_MULT === "number" ? NITRO_MULT : 1.9) } };
+    try{ rqWejscie(wej); }catch(eRW){}                    // uszkodzenia: slabszy naped, znoszenie
     var srA = faSrodowisko();
+    srA.bryly = RQ.bryly;                                 // przedmioty przy drogach i gruz (bryly sztywne)
     FizAuto.klatka(FAUTO, dt, wej, srA);
     if(srA.auta && srA.auta.length && typeof pjPoFizyce === "function") pjPoFizyce(srA.auta);
     faOwin();
+    try{ rqPoKlatce(dt, srA); }catch(eRQ){ if(!RQ._blad){ RQ._blad = 1; console.warn("bryly swiata / zniszczenia", eRQ); } }
     try{ faSlady(dt); }catch(eSl){}
     if(nitroOn){ nitroFajkiDrain += dt; if(nitroFajkiDrain > 0.9){ nitroFajkiDrain = 0; fajki = Math.max(0, fajki-1); } }
 
@@ -25232,6 +25495,327 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
     S_przysBtn();
     setInterval(function(){ var m = document.getElementById("muteBtn"); if(m) b.style.display = (m.style.display === "flex") ? "flex" : "none"; }, 300);
   })();
+
+  // ======================================================================
+  // SWIAT REAGUJE + ZNISZCZENIA (2026-11-27) — przedmioty przy drogach jako bryly
+  // sztywne (FizAuto.stworzBryle) i trwale uszkodzenia Priusa (FAUTO.uszk)
+  // ======================================================================
+  // Przedmioty sa w przestrzeni FIZYKI (wysokosci prawdziwej geografii, faWysFiz),
+  // tak jak Prius; rysowane na nawierzchni widocznej (nawierzchniaY) z tym samym
+  // przesunieciem i przechyleniem stoku co auto. Rozstawienie wg polskich norm
+  // tam, gdzie da sie je przeniesc: slupki prowadzace U-1a co 50 m po obu stronach
+  // drog poza miastami, latarnie co 35 m w miastach (slup stalowy 8 m z lamliwa
+  // podstawa ~60 kN), kosze w miastach, roboty drogowe (pacholki U-23 i bariera
+  // betonowa 1,6 t) rzadko. Generowane deterministycznie z odcinkow drog (indeks
+  // siatki 48 jedn.) w promieniu RQ_R od auta, usypiane, zdejmowane po oddaleniu.
+  var RQ = { bryly: [], komorki: {}, idx: null, ribbon: null, cd: 0, gruz: [], dym: [], dymCd: 0, mat: null, geo: null,
+             uszkWer: -1, uszkCd: 0, karoseria: null, zdrowie: 1, komunikat: 0, uszkInfo: 0 };
+  var RQ_R = 170, RQ_KOM = 48, RQ_MAX = 300, RQ_GRUZ_MAX = 70;
+  function rqHash(a, b, c){ var h = Math.sin(a*12.9898 + b*78.233 + c*37.719)*43758.5453; return h - Math.floor(h); }
+  function rqIndeks(){
+    if(RQ.idx) return RQ.idx;
+    var A = (typeof window !== "undefined") ? window.__ALLR : null; if(!A) return null;
+    var idx = {}, n = 0;
+    for(var r=0;r<A.length;r++){
+      var RS = A[r][0]; if(!RS) continue;
+      for(var k in RS){ var sq = RS[k]; if(!sq || sq.length < 2) continue;
+        for(var i=0;i+1<sq.length;i++){
+          var a = sq[i], b = sq[i+1], L = Math.hypot(b[0]-a[0], b[1]-a[1]); if(!(L > 0.5)) continue;
+          var seg = [a[0], a[1], b[0], b[1], L, r*100000 + n++];
+          var cx0 = Math.floor(Math.min(a[0], b[0])/RQ_KOM), cx1 = Math.floor(Math.max(a[0], b[0])/RQ_KOM);
+          var cz0 = Math.floor(Math.min(a[1], b[1])/RQ_KOM), cz1 = Math.floor(Math.max(a[1], b[1])/RQ_KOM);
+          for(var cx=cx0; cx<=cx1; cx++) for(var cz=cz0; cz<=cz1; cz++){ var key = cx + "," + cz; (idx[key] || (idx[key] = [])).push(seg); }
+        } }
+    }
+    RQ.idx = idx;
+    return idx;
+  }
+  // miasta w siatce 32 jedn. (promien zabudowy: duze 26 jedn., male 14 — jak plamy zabudowy na kaflach)
+  function rqWMiescie(x, z){
+    if(!RQ.miasta){
+      var C = (typeof window !== "undefined") ? window.__ALLC : null; if(!C) return false;
+      var M = {};
+      for(var i=0;i<C.length;i++){ var p = C[i].p; if(!p) continue; var r = C[i].s === 2 ? 26 : 14;
+        for(var gx=Math.floor((p[0]-r)/32); gx<=Math.floor((p[0]+r)/32); gx++) for(var gz=Math.floor((p[1]-r)/32); gz<=Math.floor((p[1]+r)/32); gz++){ var k = gx + "," + gz; (M[k] || (M[k] = [])).push([p[0], p[1], r]); } }
+      RQ.miasta = M;
+    }
+    var L = RQ.miasta[Math.floor(x/32) + "," + Math.floor(z/32)]; if(!L) return false;
+    for(var j=0;j<L.length;j++) if(Math.hypot(L[j][0] - x, L[j][1] - z) < L[j][2]) return true;
+    return false;
+  }
+  // polowa szerokosci jezdni w tym miejscu: wstega 3D (nawierzchnia ~0,35 nad terenem) albo malowany pas
+  function rqPolSzer(x, z, nx, nz){
+    var pol = 1.8;
+    for(var d=2; d<=8; d+=1){ var px = x + nx*d, pz = z + nz*d; if(nawierzchniaY(px, pz) - groundY(px, pz) > 0.2) pol = d + 0.5; else break; }
+    return pol;
+  }
+  // ---- wyglad przedmiotow (srodek bryly = srodek masy; podstawa ponizej) ----
+  function rqMaterialy(){
+    if(RQ.mat) return RQ.mat;
+    function M(c, o){ return new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.7, metalness: 0.05 }, o || {})); }
+    RQ.mat = { bialy: M(0xf2f2ee), czarny: M(0x1a1a1a), odbl: M(0xff2a1a, { emissive: 0x801008, emissiveIntensity: 0.6 }), odblB: M(0xffffff, { emissive: 0x666666, emissiveIntensity: 0.5 }),
+      stal: M(0x8a8f96, { roughness: 0.45, metalness: 0.7 }), lampa: M(0xfff1cc, { emissive: 0xffd890, emissiveIntensity: 1.1 }), pomar: M(0xff5a10), beton: M(0xb4b0a6, { roughness: 0.95 }),
+      czerw: M(0xd21f1f), zielony: M(0x2f5d34), niebieski: M(0x1f4e9a, { metalness: 0.4, roughness: 0.5 }), drewno: M(0x9a6b3c, { roughness: 0.9 }),
+      gruzP: M(0x2a2a2c, { roughness: 0.6 }), gruzS: M(0xbcd6e6, { roughness: 0.1, metalness: 0.2, transparent: true, opacity: 0.6 }), gruzL: M(0xe8e8e8, { roughness: 0.3, metalness: 0.6 }) };
+    return RQ.mat;
+  }
+  function rqMesh(typ, B){
+    var m = rqMaterialy(), g = new THREE.Group();
+    function cyl(r1, r2, h, mat, y, seg){ var o = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, seg || 12), mat); o.position.y = y; g.add(o); return o; }
+    function box(w, h, d, mat, x, y, z){ var o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); o.position.set(x || 0, y, z || 0); g.add(o); return o; }
+    if(typ === "slupek"){            // U-1a: bialy, czarna opaska, odblask czerwony
+      var H = 2*B.y1, y0 = B.y0; cyl(0.06, 0.06, H, m.bialy, 0); cyl(0.061, 0.061, 0.25, m.czarny, y0 + H*0.78); box(0.05, 0.16, 0.02, m.odbl, 0, y0 + H*0.86, 0.062);
+    } else if(typ === "latarnia"){
+      cyl(0.065, 0.11, 8, m.stal, 0, 10); var ram = box(1.6, 0.08, 0.08, m.stal, 0.75, 3.95); var gl = box(0.55, 0.12, 0.28, m.lampa, 1.45, 3.88);
+    } else if(typ === "pacholek"){   // U-23: pomaranczowy stozek z bialymi pasami, kwadratowa stopka
+      var yd = B.y0, Hc = B.y1 - B.y0; cyl(0.03, 0.19, Hc, m.pomar, yd + Hc/2, 16); cyl(0.105, 0.135, 0.1, m.bialy, yd + Hc*0.55, 16); cyl(0.07, 0.09, 0.07, m.bialy, yd + Hc*0.75, 16); box(0.4, 0.03, 0.4, m.pomar, 0, yd + 0.015);
+    } else if(typ === "bariera"){
+      box(2*B.hx, 2*B.y1, 2*B.hz, m.beton, 0, 0); box(2*B.hx*0.98, 0.12, 2*B.hz + 0.01, m.czerw, 0, B.y1*0.55);
+    } else if(typ === "kosz"){
+      cyl(B.r, B.r*0.9, 2*B.y1, m.zielony, 0, 14); cyl(B.r*1.05, B.r*1.05, 0.06, m.czarny, B.y1);
+    } else if(typ === "beczka"){
+      cyl(B.r, B.r, 2*B.y1, m.niebieski, 0, 16); cyl(B.r*1.01, B.r*1.01, 0.04, m.czarny, B.y1*0.4); cyl(B.r*1.01, B.r*1.01, 0.04, m.czarny, -B.y1*0.4);
+    } else if(typ === "skrzynka"){
+      box(2*B.hx, 2*B.y1, 2*B.hz, m.drewno, 0, 0);
+    } else {                         // gruz z auta
+      box(2*B.hx, 2*B.y1, 2*B.hz, B.typ === "szklo" ? m.gruzS : (B.typ === "lampa" ? m.gruzL : (B.kolor || m.gruzP)), 0, 0);
+    }
+    g.traverse(function(o){ if(o.isMesh){ o.castShadow = true; o.receiveShadow = true; } });
+    if(typeof geoAttachRender === "function") geoAttachRender(g);
+    scene.add(g);
+    return g;
+  }
+  var RQ_TYPY = {
+    slupek:   { ksztalt:"walec", r:0.06, hy:0.6, m:3, kotwica:3000, mu:0.5 },
+    latarnia: { ksztalt:"walec", r:0.09, hy:4.0, m:150, kotwica:60000, mu:0.5 },
+    pacholek: { ksztalt:"stozek", r:0.19, hy:0.375, m:4, mu:0.6 },
+    bariera:  { ksztalt:"box", hx:1.0, hy:0.4, hz:0.3, m:1600, mu:0.6 },
+    kosz:     { ksztalt:"walec", r:0.24, hy:0.45, m:25, kotwica:2500, mu:0.5 },
+    beczka:   { ksztalt:"walec", r:0.29, hy:0.44, m:60, mu:0.5 },
+    skrzynka: { ksztalt:"box", hx:0.4, hy:0.3, hz:0.3, m:25, mu:0.6 }
+  };
+  function rqPostaw(typ, x, z, psi, kom){
+    if(RQ.bryly.length >= RQ_MAX) return null;
+    var T = RQ_TYPY[typ], o = { ksztalt:T.ksztalt, r:T.r, hx:T.hx, hz:T.hz, hy:T.hy, m:T.m, mu:T.mu, x:x, z:z, psi:psi, y:0, typ:typ };
+    if(T.kotwica) o.kotwica = { F:T.kotwica };
+    var B = FizAuto.stworzBryle(o);
+    B.p.y = faWysFiz(x, z) - B.y0 + 0.002;
+    B.kom = kom; B.mesh = rqMesh(typ, B); B._rys = 1;
+    RQ.bryly.push(B); rqRysuj(B);
+    return B;
+  }
+  function rqKomorka(cx, cz){
+    var key = cx + "," + cz; if(RQ.komorki[key]) return; RQ.komorki[key] = 1;
+    var seg = RQ.idx[key]; if(!seg) return;
+    var x0 = cx*RQ_KOM, z0 = cz*RQ_KOM, x1 = x0 + RQ_KOM, z1 = z0 + RQ_KOM;
+    for(var s=0;s<seg.length;s++){
+      var S = seg[s], ax = S[0], az = S[1], bx = S[2], bz = S[3], L = S[4], ux = (bx - ax)/L, uz = (bz - az)/L, nx = -uz, nz = ux, psi = Math.atan2(ux, uz);
+      var roboty = rqHash(S[5], 3.1, 7.7) < 0.03;
+      for(var d=0; d<L; d+=5){                                   // co 5 jedn. wzdluz odcinka, decyzja z hasha polozenia
+        var px = ax + ux*d, pz = az + uz*d; if(px < x0 || px >= x1 || pz < z0 || pz >= z1) continue;
+        var gi = Math.floor((px*0.7 + pz*1.3)/5), miasto = rqWMiescie(px, pz);
+        for(var str=-1; str<=1; str+=2){
+          var hh = rqHash(gi, str, S[5] % 977), pol = null;
+          var co = null;
+          if(miasto){ if(gi % 7 === 0 && str === (gi % 2 ? 1 : -1)) co = "latarnia"; else if(hh < 0.04) co = "kosz"; }
+          else if(gi % 10 === 0) co = "slupek";
+          else if(hh < 0.006) co = (hh < 0.003 ? "beczka" : "skrzynka");
+          if(!co) continue;
+          pol = rqPolSzer(px, pz, nx*str, nz*str);
+          var off = pol + (co === "latarnia" ? 1.6 : (co === "kosz" ? 2.4 : 0.9));
+          rqPostaw(co, px + nx*str*off, pz + nz*str*off, psi + (co === "latarnia" ? (str > 0 ? Math.PI : 0) + Math.PI/2 : hh*6.28), key);
+        }
+        if(roboty && Math.abs(d - L/2) < 2.5){                    // roboty drogowe: rzad pacholkow i bariera na poboczu
+          var polR = rqPolSzer(px, pz, nx, nz);
+          for(var c=0;c<6;c++) rqPostaw("pacholek", px + ux*(c*3 - 7) + nx*(polR - 1.2), pz + uz*(c*3 - 7) + nz*(polR - 1.2), 0, key);
+          rqPostaw("bariera", px + ux*12 + nx*(polR - 0.6), pz + uz*12 + nz*(polR - 0.6), psi + Math.PI/2, key);
+        }
+      }
+    }
+  }
+  function rqZbierz(px, pz){
+    var ix = Math.floor(px/RQ_KOM), iz = Math.floor(pz/RQ_KOM), R = Math.ceil(RQ_R/RQ_KOM);
+    for(var dx=-R; dx<=R; dx++) for(var dz=-R; dz<=R; dz++){ if(Math.hypot(dx, dz)*RQ_KOM <= RQ_R + RQ_KOM) rqKomorka(ix + dx, iz + dz); }
+    // zdejmowanie dalekich (spiace i zakotwiczone wracaja przy ponownym podjezdzie; poruszone zostaja do 400 jedn.)
+    var zost = [];
+    for(var i=0;i<RQ.bryly.length;i++){
+      var B = RQ.bryly[i], d = Math.hypot(B.p.x - px, B.p.z - pz);
+      var daleko = (B.kotwica || (B.spi && !B.zerwana && !B._ruszona)) ? d > RQ_R*1.5 : d > 400;
+      if(daleko){ if(B.mesh) scene.remove(B.mesh); if(B.kom && !B._ruszona) delete RQ.komorki[B.kom]; continue; }
+      zost.push(B);
+    }
+    RQ.bryly = zost;
+  }
+  // ---- rysowanie: przestrzen fizyki -> nawierzchnia widoczna (wysokosc + przechylenie stoku) ----
+  var _rqQ = new THREE.Quaternion(), _rqQa = new THREE.Quaternion(), _rqV1 = new THREE.Vector3(), _rqV2 = new THREE.Vector3();
+  function rqRysuj(B){
+    var o = B.mesh; if(!o) return;
+    var x = B.p.x, z = B.p.z, hF = faWysFiz(x, z), hE = nawierzchniaY(x, z);
+    o.position.set(x, B.p.y - hF + hE, z);
+    _rqQ.set(B.q.x, B.q.y, B.q.z, B.q.w);
+    if(!B.kotwica){                       // lezace / przewrocone: z plaszczyzna widocznego stoku
+      var nF = faNormalna(faWysFiz, x, z), nE = faNormalna(nawierzchniaY, x, z);
+      _rqV1.set(nF.x, nF.y, nF.z).normalize(); _rqV2.set(nE.x, nE.y, nE.z).normalize();
+      _rqQa.setFromUnitVectors(_rqV1, _rqV2); _rqQ.premultiply(_rqQa);
+    }
+    o.quaternion.copy(_rqQ);
+  }
+  // ---- odpryski z auta (gruz: plastik zderzaka, szklo, kawalki reflektora) ----
+  function rqGruz(S, i, ile){
+    var D = S.D, P = FizAuto.punktSwiat(S, D.punkty[i]);
+    for(var k=0;k<ile;k++){
+      if(RQ.gruz.length >= RQ_GRUZ_MAX){ var st = RQ.gruz.shift(); if(st.mesh) scene.remove(st.mesh); var ix = RQ.bryly.indexOf(st); if(ix >= 0) RQ.bryly.splice(ix, 1); }
+      var r1 = Math.random(), typ = r1 < 0.35 ? "szklo" : (r1 < 0.5 ? "lampa" : "plastik");
+      var hx = 0.04 + Math.random()*(typ === "plastik" ? 0.22 : 0.08), hz = 0.04 + Math.random()*0.12, hy = 0.008 + Math.random()*0.02;
+      var B = FizAuto.stworzBryle({ ksztalt:"box", hx:hx, hy:hy, hz:hz, m:Math.max(0.15, hx*hz*hy*8*(typ === "szklo" ? 2500 : 1200)*4), x:P.x + (Math.random() - 0.5)*0.6, y:P.y + 0.1, z:P.z + (Math.random() - 0.5)*0.6, psi:Math.random()*6.28, spi:false, mu:0.45 });
+      B.typ = typ; B._ruszona = true; B.y0 = -hy; B.y1 = hy;
+      B.v = FizAuto.V(S.v.x*0.55 + (Math.random() - 0.5)*5, 1.5 + Math.random()*3, S.v.z*0.55 + (Math.random() - 0.5)*5);
+      B.w = FizAuto.V((Math.random() - 0.5)*20, (Math.random() - 0.5)*20, (Math.random() - 0.5)*20);
+      if(typ === "plastik" && typeof carObj !== "undefined" && carObj && carObj.userData && carObj.userData.lakier) B.kolor = carObj.userData.lakier;
+      B.mesh = rqMesh("gruz", B); rqRysuj(B);
+      RQ.bryly.push(B); RQ.gruz.push(B);
+    }
+  }
+  // ---- dym spod maski przy uszkodzonym silniku ----
+  var RQ_DYM_TEX = null;
+  function rqDym(pos, ciemny, ogien){
+    if(!RQ_DYM_TEX){ var c = document.createElement("canvas"); c.width = c.height = 64; var g = c.getContext("2d"), gr = g.createRadialGradient(32, 32, 2, 32, 32, 30);
+      gr.addColorStop(0, "rgba(255,255,255,0.9)"); gr.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); RQ_DYM_TEX = new THREE.CanvasTexture(c); }
+    if(RQ.dym.length > 60){ var st = RQ.dym.shift(); scene.remove(st.s); }
+    var col = ogien ? 0xff7a20 : (ciemny ? 0x2b2b2b : 0x9a9a9a);
+    var s = new THREE.Sprite(new THREE.SpriteMaterial({ map: RQ_DYM_TEX, color: col, transparent: true, opacity: ogien ? 0.9 : 0.55, depthWrite: false, blending: ogien ? THREE.AdditiveBlending : THREE.NormalBlending }));
+    s.position.copy(pos); s.scale.set(0.6, 0.6, 0.6);
+    if(typeof geoAttachRender === "function") geoAttachRender(s);
+    scene.add(s); RQ.dym.push({ s: s, t: 0, T: ogien ? 0.5 : 2.2, vx: (Math.random() - 0.5)*0.6, vz: (Math.random() - 0.5)*0.6, ogien: ogien });
+  }
+  function rqDymKrok(dt){
+    var zost = [];
+    for(var i=0;i<RQ.dym.length;i++){ var d = RQ.dym[i]; d.t += dt; if(d.t > d.T){ scene.remove(d.s); continue; }
+      var k = d.t/d.T; d.s.position.x += d.vx*dt; d.s.position.z += d.vz*dt; d.s.position.y += (d.ogien ? 2.5 : 1.4)*dt;
+      var sc = d.ogien ? 0.7*(1 - k) + 0.2 : 0.6 + 2.6*k; d.s.scale.set(sc, sc, sc); d.s.material.opacity = (d.ogien ? 0.9 : 0.55)*(1 - k); zost.push(d); }
+    RQ.dym = zost;
+  }
+  // ---- karoseria: trwale wgniecenia z FAUTO.uszk na siatkach modelu ----
+  // Wierzcholek modelu (uklad modelu = uklad fizyki, metry) przesuwa sie do srodka auta
+  // od kazdego zgniecionego punktu nadwozia: waga (1 - d/0,95 m)^2, kierunek = do wnetrza
+  // od sciany obrysu, na ktorej lezy punkt, plus pognieceniowe falowanie blachy (hash).
+  function rqKierunek(P){
+    var x = Math.abs(P.x) > 0.7 ? -Math.sign(P.x) : 0, y = P.y > 1.35 ? -1 : 0, z = P.z > 1.8 ? -1 : (P.z < -1.8 ? 1 : 0);
+    if(z) x *= 0.35;
+    var l = Math.hypot(x, y, z) || 1; return { x: x/l, y: y/l, z: z/l };
+  }
+  function rqKaroseriaPrzygotuj(obj){
+    if(obj.userData._karoseria) return obj.userData._karoseria;
+    var D = FizAuto.PRIUS_XW20, wyklucz = [], K = { siatki: [] };
+    (obj.userData.wheels || []).forEach(function(w){ w.traverse(function(o){ wyklucz.push(o); }); });
+    if(obj.userData.taxiSign) obj.userData.taxiSign.traverse(function(o){ wyklucz.push(o); });
+    obj.updateMatrixWorld(true);
+    var inv = new THREE.Matrix4().copy(obj.matrixWorld).invert();
+    obj.traverse(function(o){
+      if(!o.isMesh || wyklucz.indexOf(o) >= 0 || !o.geometry || !o.geometry.attributes || !o.geometry.attributes.position) return;
+      if(!o.userData._geoWlasna){ o.geometry = o.geometry.clone(); o.userData._geoWlasna = 1; }
+      var pos = o.geometry.attributes.position, n = pos.count, M = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld), Mi = new THREE.Matrix3().setFromMatrix4(M).invert();
+      var baza = new Float32Array(pos.array.length); baza.set(pos.array);
+      var lok = new Float32Array(n*3), v = new THREE.Vector3(), sas = [], wag = [], start = new Int32Array(n + 1);
+      for(var i=0;i<n;i++){
+        v.fromBufferAttribute(pos, i).applyMatrix4(M); lok[i*3] = v.x; lok[i*3+1] = v.y; lok[i*3+2] = v.z;
+        start[i] = sas.length;
+        for(var j=0;j<D.punkty.length;j++){ var P = D.punkty[j], d = Math.hypot(v.x - P.x, v.y - P.y, v.z - P.z); if(d < 0.95){ sas.push(j); var w = 1 - d/0.95; wag.push(w*w); } }
+      }
+      start[n] = sas.length;
+      K.siatki.push({ o: o, pos: pos, baza: baza, lok: lok, Mi: Mi, sas: new Int16Array(sas), wag: new Float32Array(wag), start: start, n: n });
+    });
+    K.kier = D.punkty.map(rqKierunek);
+    obj.userData._karoseria = K;
+    return K;
+  }
+  function rqKaroseriaUstaw(obj, uszk){
+    var K = rqKaroseriaPrzygotuj(obj), kier = K.kier, d = new THREE.Vector3();
+    for(var s=0;s<K.siatki.length;s++){
+      var G = K.siatki[s], a = G.pos.array, ruszona = false;
+      for(var i=0;i<G.n;i++){
+        var dx = 0, dy = 0, dz = 0, umax = 0;
+        for(var q=G.start[i]; q<G.start[i+1]; q++){ var j = G.sas[q], u = uszk[j] || 0; if(u <= 0) continue; var w = G.wag[q]*u; dx += kier[j].x*w; dy += kier[j].y*w; dz += kier[j].z*w; if(u > umax) umax = u; }
+        var i3 = i*3;
+        if(umax <= 0){ a[i3] = G.baza[i3]; a[i3+1] = G.baza[i3+1]; a[i3+2] = G.baza[i3+2]; continue; }
+        var l = Math.hypot(dx, dy, dz); if(l > umax){ dx *= umax/l; dy *= umax/l; dz *= umax/l; }
+        var fal = 0.6 + 0.8*rqHash(G.lok[i3]*7.1, G.lok[i3+1]*5.3, G.lok[i3+2]*3.7);          // pogniecenie blachy
+        d.set(dx*fal, dy*fal, dz*fal).applyMatrix3(G.Mi);
+        a[i3] = G.baza[i3] + d.x; a[i3+1] = G.baza[i3+1] + d.y; a[i3+2] = G.baza[i3+2] + d.z; ruszona = true;
+      }
+      G.pos.needsUpdate = true; G.o.geometry.computeVertexNormals();
+      if(ruszona) G.o.geometry.computeBoundingSphere();
+    }
+  }
+  function rqNaprawa(){
+    if(!FAUTO) return;
+    FAUTO.uszk = []; FAUTO.uszkWersja = (FAUTO.uszkWersja || 0) + 1; RQ.zdrowie = 1; RQ.komunikat = 0;
+    [typeof taxiCarObj !== "undefined" ? taxiCarObj : null, typeof coachCarObj !== "undefined" ? coachCarObj : null, carObj].forEach(function(o){ if(o && o.userData._karoseria) rqKaroseriaUstaw(o, []); });
+  }
+  // zdrowie silnika i zawieszenia z zgniotu przodu (punkty 0,1,4,5,8,9,18)
+  var RQ_PRZOD = [0, 1, 4, 5, 8, 9, 18];
+  function rqZdrowie(S){
+    var u = S.uszk || [], s = 0; for(var i=0;i<RQ_PRZOD.length;i++) s += u[RQ_PRZOD[i]] || 0;
+    return Math.max(0, 1 - s/1.3);
+  }
+  // wejscie kierowcy po uszkodzeniach: slabszy naped, nizsza predkosc maks., znoszenie przy krzywym przednim zawieszeniu
+  function rqWejscie(wej){
+    if(!FAUTO || !FAUTO.uszk) return;
+    var z = RQ.zdrowie, u = FAUTO.uszk;
+    if(wej.arkada){ wej.arkada.silnik *= 0.35 + 0.65*z; wej.arkada.nitro = 1 + (wej.arkada.nitro - 1)*z; }
+    wej.vMax *= 0.55 + 0.45*z;
+    var lewy = (u[0] || 0) + (u[4] || 0) + (u[8] || 0), prawy = (u[1] || 0) + (u[5] || 0) + (u[9] || 0);   // x > 0 = lewa strona auta
+    wej.skret = Math.max(-1, Math.min(1, wej.skret + Math.max(-0.15, Math.min(0.15, (lewy - prawy)*0.3))));
+  }
+  // ---- co klatke jazdy (po FizAuto.klatka) ----
+  function rqPoKlatce(dt, srA){
+    if(!FAUTO) return;
+    var S = FAUTO;
+    // rozstawianie przy drogach (co 0,5 s)
+    RQ.cd -= dt;
+    if(RQ.cd <= 0){ RQ.cd = 0.5; if(rqIndeks()) try{ rqZbierz(S.p.x, S.p.z); }catch(eZ){ console.warn("bryly swiata", eZ); } }
+    // bryly z dala od auta: wlasne kroki; rysowanie poruszonych
+    var blisko = S.brylyBlisko || [], dalej = [];
+    for(var i=0;i<RQ.bryly.length;i++){ var B = RQ.bryly[i]; if(blisko.indexOf(B) < 0) dalej.push(B); }
+    FizAuto.krokBrylSwiat(dalej, dt, S.grawitacja || 9.81, srA);
+    var trafione = 0;
+    for(var j=0;j<RQ.bryly.length;j++){
+      var Bj = RQ.bryly[j];
+      if(!Bj.spi || Bj._rys){ rqRysuj(Bj); Bj._rys = Bj.spi ? 0 : 1; }
+      if(!Bj.spi && !Bj.kotwica) Bj._ruszona = true;
+      if(Bj.uderzenie > 3 && !Bj._dzwiek){ Bj._dzwiek = 0.3; trafione = Math.max(trafione, Bj.uderzenie);
+        if(Bj.zerwana && !Bj._zerwInfo){ Bj._zerwInfo = 1; if(typeof toast === "function") toast(Bj.typ === "latarnia" ? "Latarnia złamana 💡 — podstawa łamliwa puściła" : "Ścięty " + Bj.typ, "hajs"); if(typeof hajs === "number") hajs = Math.max(0, hajs - (Bj.typ === "latarnia" ? 150 : 20)); } }
+      if(Bj._dzwiek){ Bj._dzwiek -= dt; if(Bj._dzwiek <= 0) Bj._dzwiek = 0; }
+    }
+    if(trafione && typeof beep === "function" && !(typeof Dzwiek !== "undefined" && Dzwiek.pojazdGotowy && Dzwiek.pojazdGotowy())) beep(160 + Math.random()*90, 0.08, "square", Math.min(0.25, 0.05 + trafione*0.01));
+    // uszkodzenia: odpryski, karoseria, zdrowie silnika, dym
+    if(S.uszkPrzyrost > 0.02 && S.uszkOst != null) rqGruz(S, S.uszkOst, Math.min(8, Math.ceil(S.uszkPrzyrost*25)));
+    RQ.uszkCd -= dt;
+    if(S.uszkWersja !== RQ.uszkWer && RQ.uszkCd <= 0 && typeof carObj !== "undefined" && carObj){
+      RQ.uszkWer = S.uszkWersja; RQ.uszkCd = 0.15;
+      try{ rqKaroseriaUstaw(carObj, S.uszk || []); }catch(eK){ console.warn("karoseria", eK); }
+      var z0 = RQ.zdrowie; RQ.zdrowie = rqZdrowie(S);
+      if(RQ.zdrowie < 0.75 && z0 >= 0.75 && typeof toast === "function") toast("Przód zgnieciony 🔧 — silnik słabnie, auto ściąga. Blacharz na stacji (stań na CPN)", "bad");
+      if(RQ.zdrowie < 0.4 && z0 >= 0.4 && typeof say === "function") say("radek", "Seba, z maski dymi. Jeszcze jeden taki dzwon i wracamy do Krakowa na lawecie.", true);
+    }
+    RQ.dymCd -= dt;
+    if(RQ.zdrowie < 0.6 && RQ.dymCd <= 0 && typeof carObj !== "undefined" && carObj){
+      RQ.dymCd = 0.06 + 0.25*RQ.zdrowie;
+      var P = new THREE.Vector3(0, 1.0, 1.4).applyQuaternion(carObj.quaternion).add(carObj.position);
+      rqDym(P, RQ.zdrowie < 0.35, false);
+      if(RQ.zdrowie < 0.15 && Math.random() < 0.5) rqDym(P, false, true);
+    }
+    rqDymKrok(dt);
+    // blacharz na stacji: stoisz przy CPN z uszkodzonym autem — 150 zl za wyklepanie
+    if(S.uszk && S.uszk.length && Math.hypot(S.v.x, S.v.z) < 1.5 && typeof hajs === "number"){
+      var st = [].concat(typeof GAZPROM_STATIONS !== "undefined" ? GAZPROM_STATIONS : [], typeof ILE_STATIONS !== "undefined" ? ILE_STATIONS : [], typeof ORLEN_STATIONS !== "undefined" ? ORLEN_STATIONS : []);
+      for(var k=0;k<st.length;k++){ if(Math.hypot(carHead.pos.x - st[k][0], carHead.pos.z - st[k][1]) < 8){
+        var suma = 0; for(var q=0;q<S.uszk.length;q++) suma += S.uszk[q] || 0;
+        if(suma > 0.01){ if(hajs >= 150){ hajs -= 150; rqNaprawa(); if(typeof toast === "function") toast("BLACHARZ NA CPN: auto wyklepane i polakierowane za 150 zł 🔧", "good"); if(typeof say === "function") say("seba", "Pan Zdzisio wyklepal. Jak nowka, mordo.", true); }
+                       else if(!RQ.uszkInfo){ RQ.uszkInfo = 1; if(typeof toast === "function") toast("Blacharz chce 150 zł — nie stać nas", "bad"); } }
+        break; } }
+    }
+  }
 
   function updateCar(dt){
     // ==================== TOYOTA PRIUS NA STACJI ISS ====================
