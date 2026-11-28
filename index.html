@@ -43855,13 +43855,14 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
           scene.add(_eal);
           window._earthViewAmb = _eal;
         }
-        window._earthViewLight.position.set(MOON_SUN_DIR.x*60000, MOON_SUN_DIR.y*60000, MOON_SUN_DIR.z*60000);   // prawdziwe Slonce (doba.js): terminator Ziemi
+        var _dS = (window.__doba && window.__doba.ok) ? window.__doba.S : [MOON_SUN_DIR.x, MOON_SUN_DIR.y, MOON_SUN_DIR.z]; window._earthViewLight.position.set(_dS[0]*60000, _dS[1]*60000, _dS[2]*60000);   // prawdziwe Slonce w ukladzie Ziemi (doba.js)
         window._earthViewLight.visible = true;
         if(window._earthViewAmb) window._earthViewAmb.visible = true;
         renderer.autoClear = false;
         renderer.clear();
         renderer.shadowMap.autoUpdate = false;      // mapy cieni liczy przebieg 2
-        renderer.render(scene, camera);
+        if(window.__doba && window.__doba.ksPrzed) window.__doba.ksPrzed(camera);   // Ziemia z Ksiezyca w ukladzie Ziemi: obraca sie
+        try{ renderer.render(scene, camera); } finally { if(window.__doba && window.__doba.ksPo) window.__doba.ksPo(camera); }
         renderer.shadowMap.autoUpdate = _suM;
         renderer.clearDepth();
         // kafle Ziemi ZOSTAJA widoczne (wczesniej chowane z powrotem po przebiegu)
@@ -62399,8 +62400,10 @@ var MARS_DATA = {
 //   * kierunek Slonca dla Ksiezyca (MOON_SUN_DIR) i Ziemi widzianej z kosmosu (prawdziwy terminator);
 //   * gwiazdy i Droga Mleczna na nocnym niebie Ziemi (bieguny galaktyki IAU w ICRS) obracajace sie wokol Polarnej;
 //   * Ksiezyc na niebie z faza od tego samego Slonca.
-// Na planetach, Ksiezycu i stacji HELIOS uklad jest "zamrozony" (inercjalna chwila), bo tam wszystko liczy sie w
-// ukladzie lokalnym ciala — dzien i noc daje tam obrot planety (uklQ) wzgledem prawdziwego Slonca.
+// Uklad kreci sie ZAWSZE — takze gdy gracz jest na planecie, Ksiezycu albo HELIOS (planety przesuwaja sie razem ze
+// swoimi scenami, obroty uklQ licza sie w biezacej ramie, wiec dzien i noc na planecie zalezy tylko od jej obrotu).
+// Ksiezyc: efemeryda Meeusa (faza, polozenie na niebie Ziemi), na samym Ksiezycu Slonce w "ramie K" (doba 29,5 dnia),
+// Ziemia widziana z Ksiezyca obraca sie (przebieg Ziemi rysowany w ukladzie Ziemi).
 (function(){
   "use strict";
   var D = window.__doba = { ok: false, off: 0, warp: 1, elev: 0.5, noc: 0, rano: true, ziemia: true, zamr: false,
@@ -62427,7 +62430,7 @@ var MARS_DATA = {
   var tPrev = 0;
   function zegar(){
     var now = Date.now(), dt = tPrev ? Math.min(0.25, (now - tPrev)/1000) : 0; tPrev = now;
-    if(D.warp > 1 && D.ziemia) D.off += dt*1000*(D.warp - 1);     // przyspieszenie tylko w ukladzie Ziemi
+    if(D.warp > 1) D.off += dt*1000*(D.warp - 1);                // przyspieszenie czasu (wszedzie: caly uklad sloneczny)
     if(R && R.U) R.U.tOff = D.off;
   }
 
@@ -62474,7 +62477,7 @@ var MARS_DATA = {
         "   var pr = false; try{ if(typeof plane!=='undefined'&&plane&&plane.active){ pr = !!(plane.spaceMode||plane.freeSpace||plane.cruise);" +
         "     if(!pr && (plane.kind==='traveller'||plane._kosmos) && !plane.ground && typeof TRAVELLER_SPACE_ALT==='number' && plane.y > TRAVELLER_SPACE_ALT*0.55) pr = true; } }catch(e){}" +
         "   var sts = (typeof STS!=='undefined'&&STS.spaceOn); return [pl, hel, ks, pr||sts, (typeof rain==='number'?rain:0), (typeof headlight!=='undefined'&&headlight)?headlight:null]; }," +
-        " HEL: (typeof HEL!=='undefined'?HEL:null)," +
+        " HEL: (typeof HEL!=='undefined'?HEL:null), seba: function(){ return (typeof seba!=='undefined')?seba:null; }, plane: function(){ return (typeof plane!=='undefined')?plane:null; }," +
         " pl: [" + ["MARS:MARS_SP:MARS_EL_MARS", "JOW:JOW_SP:JOW_EL", "WEN:WEN_SP:WEN_EL", "STN:STN_SP:STN_EL", "URN:URN_SP:URN_EL", "PLU:PLU_SP:PLU_EL", "MRK:MRK_SP:MRK_EL"]
           .map(function(s){ var a = s.split(":"); return "(typeof " + a[0] + "!=='undefined'&&typeof " + a[2] + "!=='undefined')?{n:'" + a[0] + "',X:" + a[0] + ",SP:(typeof " + a[1] + "!=='undefined'?" + a[1] + ":null),EL:" + a[2] + "}:null"; }).join(",") + "]" +
         "})");
@@ -62498,12 +62501,26 @@ var MARS_DATA = {
 
   // przesun obiekty "zapieczone" w srodku planety (kule, grupy, ksiezyce) razem z nim
   function przesunPlanete(p, nC){
+    // Gracz NA planecie: modul liczy scene w ukladzie planety, ale czesc stanu trzyma w swiecie (rama fizyki auta,
+    // kamera, samolot). Obrot ukladu i swiatlo ida na zywo (uklQ, uklSlonceEf), a przesuniecie orbitalne srodka
+    // planety jest odkladane i wykonywane w calosci w chwili zejscia z planety — razem z graczem (kamera, statek, Seba).
+    if(p.X.on){ p.bylOn = true; return; }
     var C = p.X.C, dx = nC[0] - C.x, dy = nC[1] - C.y, dz = nC[2] - C.z;
-    if(Math.abs(dx) + Math.abs(dy) + Math.abs(dz) < 1e-6) return;
+    if(Math.abs(dx) + Math.abs(dy) + Math.abs(dz) < 1e-6){ p.bylOn = false; return; }
     var tol = 2 + 1e-9*Math.hypot(C.x, C.y, C.z), lista = [];
     var sc = window.scene.children;
     for(var i=0;i<sc.length;i++){ var o = sc[i]; if(Math.abs(o.position.x - C.x) < tol && Math.abs(o.position.y - C.y) < tol && Math.abs(o.position.z - C.z) < tol) lista.push(o); }
     for(var k in p.X){ var v = p.X[k]; if(v && v.isObject3D && !v.parent && lista.indexOf(v) < 0 && Math.abs(v.position.x - C.x) < tol && Math.abs(v.position.y - C.y) < tol && Math.abs(v.position.z - C.z) < tol) lista.push(v); }
+    if(p.bylOn){                                                     // pierwsza klatka po zejsciu: gracz leci razem z planeta
+      var Rr = (p.X.R || 3000)*8, Rr2 = Rr*Rr;
+      function blisko(x, y, z){ var ex = x - C.x, ey = y - C.y, ez = z - C.z; return ex*ex + ey*ey + ez*ez < Rr2; }
+      for(var i2=0;i2<sc.length;i2++){ var o2 = sc[i2]; if(lista.indexOf(o2) < 0 && o2 !== window.camera && !o2.isDirectionalLight && blisko(o2.position.x, o2.position.y, o2.position.z)) lista.push(o2); }
+      var cam = window.camera; if(cam && blisko(cam.position.x, cam.position.y, cam.position.z)){ cam.position.x += dx; cam.position.y += dy; cam.position.z += dz; cam.updateMatrixWorld(true); }
+      for(var k2 in p.X){ var w2 = p.X[k2]; if(w2 && w2.isVector3 && w2 !== C && blisko(w2.x, w2.y, w2.z)){ w2.x += dx; w2.y += dy; w2.z += dz; } }
+      try{ var sb = R.seba(); if(sb && sb.pos && blisko(sb.pos.x, sb.pos.y, sb.pos.z)){ sb.pos.x += dx; sb.pos.y += dy; sb.pos.z += dz; } }catch(eSb){}
+      try{ var pl = R.plane(); if(pl && pl.active && isFinite(pl.x) && blisko(pl.x, pl.y, pl.z)){ pl.x += dx; pl.y += dy; pl.z += dz; } }catch(ePl){}
+      p.bylOn = false;
+    }
     for(var j=0;j<lista.length;j++){ lista[j].position.x += dx; lista[j].position.y += dy; lista[j].position.z += dz; lista[j].updateMatrixWorld(true); }
     C.set(nC[0], nC[1], nC[2]);
     if(p.SP){ if(p.SP.C){ p.SP.C.x = nC[0]; p.SP.C.y = nC[1]; p.SP.C.z = nC[2]; } }
@@ -62513,33 +62530,29 @@ var MARS_DATA = {
     var U = R.U, t = D.czas(), st = R.stan();
     var naPl = st[0], naHel = st[1], naKs = st[2];
     var pz = R.poz();
-    if(pz && !naPl && !naHel && !naKs){
+    if(pz && isFinite(pz[0]) && isFinite(pz[1]) && Math.abs(pz[0]) < 40000 && Math.abs(pz[1]) < 40000 && !naPl && !naHel && !naKs){   // tylko plaska mapa Ziemi
       var zs = 8427.208, zn = -2260.553, fx = pz[0], fz = pz[1], zl = 0;               // zapis "za biegunem" (geoPrzezBiegun): odbicie + 180 st.
       for(var ii=0; ii<8; ii++){ if(fz > zs){ fz = 2*zs - fz; zl++; } else if(fz < zn){ fz = 2*zn - fz; zl++; } else break; }
       if(zl & 1) fx += 180*R.lonS;
       pz = [fx, fz];
       var lr = (pz[0] + 705.39025)/36.86476, lg = (pz[0] + 705.39025)/R.lonS;
-      alfa = lg - lr;
+      if(isFinite(lg - lr)) alfa = lg - lr;
       D.lat = (3083.32742 - pz[1])/59.37645; D.lonR = ((lr + 180)%360 + 360)%360 - 180; D.lonG = lg; D.px = pz[0]; D.pz = pz[1];
     }
     var cam = window.camera, dC = cam ? Math.hypot(cam.position.x, cam.position.y, cam.position.z) : 0;
-    D.ziemia = !naPl && !naHel && !naKs && dC < 1.2e5;
-    D.zamr = !D.ziemia;
+    D.ziemia = !naPl && !naHel && !naKs && dC < 1.2e5;       // tylko: czy oswietlac scene Ziemi wysokoscia Slonca nad graczem
+    D.zamr = false;                                           // uklad sloneczny kreci sie ZAWSZE (na planetach, Ksiezycu i HELIOS tez)
     D.st = st;
     var Mcel = mul(ecefDoGry(alfa), icrsDoEcef(t));
     qCel = macierzDoQ(Mcel);
-    if(!qAkt){ qAkt = qCel.clone(); }
-    else if(D.ziemia){
-      var kat = qAkt.angleTo(qCel);
-      if(dogon || kat > 0.02){ dogon = 1; qAkt.slerp(qCel, 0.06); if(qAkt.angleTo(qCel) < 1e-4){ qAkt.copy(qCel); dogon = 0; } }   // powrot do Ziemi: niebo dogania czas
-      else qAkt.copy(qCel);
-    }
+    if(!qAkt) qAkt = qCel.clone(); else qAkt.copy(qCel);
+    if(!isFinite(qCel.x + qCel.y + qCel.z + qCel.w)){ if(!D._nan){ D._nan = 1; console.warn('doba: NaN w ramie', alfa, t); } return; }
     var WMold = U.WM, WM = qDoMacierzy(qAkt);
     D.WM = WM;
     var zmiana = !WMold || WMold.some(function(v, i){ return Math.abs(v - WM[i]) > 1e-12; });
     var d = R.dzien(t), rE = R.helio(R.EE, d);
     D.S = norm(app(WM, [-rE[0], -rE[1], -rE[2]]));
-    if(zmiana && !D.zamr){
+    if(zmiana){
       U.WM = WM; U.R = mul(WM, tr(R.W0m));
       for(var k in R.Q) if(R.Q[k]) R.Q[k].t = -1;                      // uklQ: przelicz obroty planet w nowej ramie
       var sS = app(WM, [-rE[0], -rE[1], -rE[2]]);
@@ -62562,10 +62575,85 @@ var MARS_DATA = {
         if(H.root && !H.on){ H.root.position.copy(H.P); H.root.quaternion.copy(H.Qf); H.root.updateMatrixWorld(true); }
       }
     }
-    // Ksiezyc na niebie Ziemi i jego faza
-    if(R.moonC){ try{ var mc = R.moonC(), cp = cam.position; D.ks = norm([mc.x - cp.x, mc.y - cp.y, mc.z - cp.z]); D.faza = 0.5*(1 - dot(norm([mc.x, mc.y, mc.z]), D.S)); }catch(eM){} }
+    // KSIEZYC z efemerydy (Meeus, rozdz. 47): na niebie Ziemi tam, gdzie jest naprawde (z paralaksa), z prawdziwa faza.
+    // Kula Ksiezyca w grze stoi w stalym miejscu ukladu Ziemi (MOON_DIR) — przelot, baza, DEM. Uklad Ksiezyca ("rama K")
+    // to uklad Ziemi obrocony tak, zeby prawdziwy kierunek Ziemia->Ksiezyc wypadl na kule gry: na Ksiezycu Slonce idzie
+    // po niebie z okresem synodycznym 29,5 doby, a Ziemia stoi w miejscu i OBRACA SIE (przebieg Ziemi rysowany w ramie K).
+    ksiezyc(t, WM, rE, cam);
     D.t = t;
   }
+
+  function ksiezycEf(tMs){                                        // geocentrycznie, ekliptyka i rownonoc daty; [lambda, beta, odl. km]
+    var T = (tMs/86400000 + 2440587.5 - 2451545.0 + 69.2/86400)/36525;
+    var Lp = 218.3164477 + 481267.88123421*T, Dd = (297.8501921 + 445267.1114034*T)*D2R, M = (357.5291092 + 35999.0502909*T)*D2R,
+        Mp = (134.9633964 + 477198.8675055*T)*D2R, F = (93.2720950 + 483202.0175233*T)*D2R, E = 1 - 0.002516*T;
+    var sl = 6.288774*Math.sin(Mp) + 1.274027*Math.sin(2*Dd - Mp) + 0.658314*Math.sin(2*Dd) + 0.213618*Math.sin(2*Mp)
+      - 0.185116*E*Math.sin(M) - 0.114332*Math.sin(2*F) + 0.058793*Math.sin(2*Dd - 2*Mp) + 0.057066*E*Math.sin(2*Dd - M - Mp)
+      + 0.053322*Math.sin(2*Dd + Mp) + 0.045758*E*Math.sin(2*Dd - M) - 0.040923*E*Math.sin(M - Mp) - 0.034720*Math.sin(Dd)
+      - 0.030383*E*Math.sin(M + Mp) + 0.015327*Math.sin(2*Dd - 2*F) - 0.012528*Math.sin(Mp + 2*F) + 0.010980*Math.sin(Mp - 2*F)
+      + 0.010675*Math.sin(4*Dd - Mp) + 0.010034*Math.sin(3*Mp) + 0.008548*Math.sin(4*Dd - 2*Mp) - 0.007888*E*Math.sin(2*Dd + M - Mp)
+      - 0.006766*E*Math.sin(2*Dd + M) - 0.005163*Math.sin(Dd - Mp) + 0.004987*E*Math.sin(Dd + M) + 0.004036*E*Math.sin(2*Dd - M + Mp);
+    var sb = 5.128122*Math.sin(F) + 0.280602*Math.sin(Mp + F) + 0.277693*Math.sin(Mp - F) + 0.173237*Math.sin(2*Dd - F)
+      + 0.055413*Math.sin(2*Dd - Mp + F) + 0.046271*Math.sin(2*Dd - Mp - F) + 0.032573*Math.sin(2*Dd + F) + 0.017198*Math.sin(2*Mp + F)
+      + 0.009266*Math.sin(2*Dd + Mp - F) + 0.008822*Math.sin(2*Mp - F) + 0.008216*E*Math.sin(2*Dd - M - F) + 0.004324*Math.sin(2*Dd - 2*Mp - F);
+    var r = 385000.56 - 20905.355*Math.cos(Mp) - 3699.111*Math.cos(2*Dd - Mp) - 2955.968*Math.cos(2*Dd) - 569.925*Math.cos(2*Mp)
+      + 48.888*E*Math.cos(M) - 3.149*Math.cos(2*F) + 246.158*Math.cos(2*Dd - 2*Mp) - 152.138*E*Math.cos(2*Dd - M - Mp)
+      - 170.733*Math.cos(2*Dd + Mp) - 204.586*E*Math.cos(2*Dd - M) - 129.620*E*Math.cos(M - Mp) + 108.743*Math.cos(Dd) + 104.755*E*Math.cos(M + Mp);
+    var Om = (125.04452 - 1934.136261*T)*D2R, Ls = (280.4665 + 36000.7698*T)*D2R;
+    var dpsi = (-17.20*Math.sin(Om) - 1.32*Math.sin(2*Ls) - 0.23*Math.sin(2*Lp*D2R) + 0.21*Math.sin(2*Om))/3600;
+    var deps = (9.20*Math.cos(Om) + 0.57*Math.cos(2*Ls) + 0.10*Math.cos(2*Lp*D2R) - 0.09*Math.cos(2*Om))/3600;
+    return { l: (Lp + sl + dpsi)*D2R, b: sb*D2R, r: r, eps: (23.439291 - 0.0130042*T + deps)*D2R };
+  }
+  // obrot minimalny a -> b (oba jednostkowe), macierz wierszowa
+  function obrotAB(a, b){
+    var k = [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]], s = Math.hypot(k[0], k[1], k[2]), c = dot(a, b);
+    if(s < 1e-12) return [1,0,0, 0,1,0, 0,0,1];
+    k = [k[0]/s, k[1]/s, k[2]/s]; var v = 1 - c;
+    return [c + k[0]*k[0]*v, k[0]*k[1]*v - k[2]*s, k[0]*k[2]*v + k[1]*s,
+            k[1]*k[0]*v + k[2]*s, c + k[1]*k[1]*v, k[1]*k[2]*v - k[0]*s,
+            k[2]*k[0]*v - k[1]*s, k[2]*k[1]*v + k[0]*s, c + k[2]*k[2]*v];
+  }
+  var KM_U = 0;
+  function ksiezyc(t, WM, rE, cam){
+    var e = ksiezycEf(t), cb = Math.cos(e.b);
+    var ekl = [cb*Math.cos(e.l), cb*Math.sin(e.l), Math.sin(e.b)];
+    var rown = app(R1(-e.eps), ekl);                                  // rownik i rownonoc daty
+    var jdUT = t/86400000 + 2440587.5, dUT = jdUT - 2451545.0, T = dUT/36525;
+    var gmst = (280.46061837 + 360.98564736629*dUT + 0.000387933*T*T - T*T*T/38710000)*D2R;
+    var Om = (125.04452 - 1934.136261*T)*D2R, dpsi = (-17.20*Math.sin(Om))*AS;
+    var ecef = app(R3(gmst + dpsi*Math.cos(e.eps)), rown);
+    var g = app(ecefDoGry(alfa), ecef);                               // kierunek Ziemia -> Ksiezyc w swiecie gry
+    D.ksG = g; D.ksKm = e.r;
+    // paralaksa: Ksiezyc ogladany z powierzchni, nie ze srodka Ziemi (do 1 st.)
+    var Rz = 6378.137, up = D.up || [0, 1, 0];
+    var top = norm([g[0]*e.r - up[0]*Rz, g[1]*e.r - up[1]*Rz, g[2]*e.r - up[2]*Rz]);
+    D.ks = top;
+    // faza: kat Slonce-Ksiezyc-Ziemia
+    var sKm = Math.hypot(rE[0], rE[1], rE[2])*149597870.7, sv = [D.S[0]*sKm - g[0]*e.r, D.S[1]*sKm - g[1]*e.r, D.S[2]*sKm - g[2]*e.r];
+    var ci = dot(norm(sv), [-g[0], -g[1], -g[2]]);
+    D.faza = 0.5*(1 + ci);
+    // rama Ksiezyca: obrot, ktory prawdziwy kierunek Ziemia->Ksiezyc kladzie na kule Ksiezyca gry
+    if(R.moonC){
+      var mc = R.moonC(), ug = norm([mc.x, mc.y, mc.z]);
+      D.QK = obrotAB(g, ug);
+      D.qK = macierzDoQ(D.QK); D.qKi = D.qK.clone().invert();
+      var naKs = D.st && D.st[2];
+      var s = naKs ? app(D.QK, D.S) : D.S;                            // na Ksiezycu: Slonce w ramie Ksiezyca (doba 29,5 dnia)
+      R.MSD.x = s[0]; R.MSD.y = s[1]; R.MSD.z = s[2];
+    }
+  }
+  // przebieg Ziemi widzianej z Ksiezyca: kamera przechodzi z ramy Ksiezyca do ukladu Ziemi (Ziemia sie obraca,
+  // Slonce i planety stoja tam, gdzie sa w ukladzie Ziemi), po przebiegu wraca
+  var kamZ = null;
+  D.ksPrzed = function(cam){
+    if(!D.ok || !D.qKi) return;
+    kamZ = { p: cam.position.clone(), q: cam.quaternion.clone(), u: cam.up.clone() };
+    cam.position.applyQuaternion(D.qKi); cam.quaternion.premultiply(D.qKi); cam.up.applyQuaternion(D.qKi); cam.updateMatrixWorld(true);
+  };
+  D.ksPo = function(cam){
+    if(!kamZ) return;
+    cam.position.copy(kamZ.p); cam.quaternion.copy(kamZ.q); cam.up.copy(kamZ.u); cam.updateMatrixWorld(true); kamZ = null;
+  };
 
   // ---------- wysokosc Slonca w miejscu gracza -> dzien, zmierzch, noc ----------
   function lokalnie(){
@@ -62654,7 +62742,7 @@ var MARS_DATA = {
     var gh = document.getElementById("hud"), ls = document.getElementById("loseScreen");
     function wid(el){ return !!el && getComputedStyle(el).display !== "none" && getComputedStyle(el).visibility !== "hidden" && el.getClientRects().length > 0; }
     var gra = wid(gh) && !wid(ls) && !wid(document.getElementById("menu"));              // tylko w trakcie jazdy (bez menu i ekranu przegranej)
-    hud.style.display = (!gra || (D.st && (D.st[0] || D.st[1]))) ? "none" : "flex";
+    hud.style.display = !gra ? "none" : "flex";
   }
   function letni(t){                                                   // UE: ostatnia niedziela marca 1:00 UTC .. ostatnia niedziela pazdziernika 1:00 UTC
     var y = t.getUTCFullYear();
