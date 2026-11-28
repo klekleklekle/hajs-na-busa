@@ -61971,6 +61971,8 @@ var MARS_DATA = {
     setInterval(stan, 500);
     setInterval(materialy, 4000);
     setTimeout(materialy, 1500);
+    setInterval(miasta, 1000);
+    try{ budujNiebo(); }catch(eN){ console.warn("grafika: niebo", eN); }
   }
 
   // ---------------- 2. ODBICIA OTOCZENIA ----------------
@@ -62004,6 +62006,7 @@ var MARS_DATA = {
       var chce = !G.planeta;
       if(chce !== G.envNa){ G.envNa = chce; for(var k=0;k<ODB.length;k++){ ODB[k].envMap = chce ? G.env : null; ODB[k].needsUpdate = true; } }
       for(var i=0;i<FAS_MAT.length;i++) FAS_MAT[i].userData.uNoc.value = G.noc;
+      niebo();
     }catch(e){}
   }
 
@@ -62033,7 +62036,7 @@ var MARS_DATA = {
       ga.fillStyle = "#fff"; ga.fillRect(x0, y0, w, h);
     }
     var id = g.getImageData(0, 0, S, S), md = ga.getImageData(0, 0, S, S).data, d = id.data;
-    for(var q=0;q<d.length;q+=4) d[q+3] = md[q];
+    for(var q=0;q<d.length;q+=4) d[q+3] = 255 - (md[q] >> 1);          // alfa: sciana 255, szyba 128 (przy alfa 0 przegladarka gubi kolor)
     g.putImageData(id, 0, 0);
     var t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.encoding = THREE.sRGBEncoding; t.premultiplyAlpha = false;
     return t;
@@ -62060,7 +62063,7 @@ var MARS_DATA = {
       function zloz(mi){
         var c = document.createElement("canvas"); c.width = im.width; c.height = im.height; var g = c.getContext("2d"); g.drawImage(im, 0, 0);
         if(mi){ var a = document.createElement("canvas"); a.width = im.width; a.height = im.height; var ga = a.getContext("2d"); ga.drawImage(mi, 0, 0, im.width, im.height);
-          var id = g.getImageData(0, 0, c.width, c.height), md = ga.getImageData(0, 0, c.width, c.height).data; for(var q=0;q<id.data.length;q+=4) id.data[q+3] = md[q]; g.putImageData(id, 0, 0); }
+          var id = g.getImageData(0, 0, c.width, c.height), md = ga.getImageData(0, 0, c.width, c.height).data; for(var q=0;q<id.data.length;q+=4) id.data[q+3] = 255 - (md[q] >> 1); g.putImageData(id, 0, 0); }
         gotowe({ image: c });
       }
       if(maska){ var m = new Image(); m.onload = function(){ zloz(m); }; m.onerror = function(){ zloz(null); }; m.src = maska; } else zloz(null);
@@ -62074,15 +62077,22 @@ var MARS_DATA = {
     if(mx - mn < 0.08) return mx < 0.25 ? 2 : 0;                           // szarosci = beton (ciemne = szklo)
     return 1;                                                               // cieple = tynk kamienicy
   }
-  function fasMaterial(orig){
-    var key = orig.uuid; if(MAPA[key]) return MAPA[key];
-    var T = tekstury(), s = styl(orig.color || new THREE.Color(0.6, 0.6, 0.6));
+  function fasMaterial(orig, sWym){
+    var key = orig.uuid + (sWym != null ? "|" + sWym : ""); if(MAPA[key]) return MAPA[key];
+    var T = tekstury(), s = (sWym != null) ? sWym : styl(orig.color || new THREE.Color(0.6, 0.6, 0.6));
     var m = orig.clone();
     m.userData.uNoc = { value: G.noc };
     m.onBeforeCompile = function(sh){
       sh.uniforms.tFas = { value: T.fas[s] }; sh.uniforms.tDach = { value: T.dach }; sh.uniforms.uNoc = m.userData.uNoc;
-      sh.vertexShader = "varying vec3 vOP; varying vec3 vON;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vOP = position; vON = normal;");
-      sh.fragmentShader = "uniform sampler2D tFas; uniform sampler2D tDach; uniform float uNoc; varying vec3 vOP; varying vec3 vON; float gOkno; vec2 gUv;\n" +
+      // instancje (zabudowa miast): kostka 1 x 1 x 1 skalowana macierza instancji — fasada liczy sie w metrach z tej skali
+      sh.vertexShader = "varying vec3 vOP; varying vec3 vON; varying vec2 vZiarno;\n" + sh.vertexShader.replace("#include <begin_vertex>", ["#include <begin_vertex>",
+        "#ifdef USE_INSTANCING",
+        " vec3 iSk = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz)); vOP = position*iSk + vec3(0.0, iSk.y*0.5, 0.0); vZiarno = instanceMatrix[3].xz;",
+        "#else",
+        " vOP = position; vZiarno = floor(position.xz*0.07);",
+        "#endif",
+        " vON = normal;"].join("\n"));
+      sh.fragmentShader = "uniform sampler2D tFas; uniform sampler2D tDach; uniform float uNoc; varying vec3 vOP; varying vec3 vON; varying vec2 vZiarno; float gOkno; vec2 gUv;\n" +
         "float gHash(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1)))*43758.5453); }\n" +
         sh.fragmentShader
         .replace("#include <map_fragment>", [
@@ -62091,14 +62101,14 @@ var MARS_DATA = {
           "  if(abs(vON.y) > 0.5){ vec3 d = texture2D(tDach, vOP.xz/8.0).rgb; diffuseColor.rgb = d*d*(0.6 + 0.8*diffuseColor.rgb); }",
           "  else { gUv = vec2(abs(vON.x) > 0.5 ? vOP.z*sign(vON.x) : -vOP.x*sign(vON.z), vOP.y + 0.0)/12.0;",
           "    vec4 f = texture2D(tFas, gUv); vec3 fl = f.rgb*f.rgb;",            // sRGB -> liniowo (przyblizenie gamma 2)
-          "    gOkno = f.a; diffuseColor.rgb = mix(fl*(0.55 + 0.9*diffuseColor.rgb), fl, gOkno); }"].join("\n"))
+          "    gOkno = clamp((1.0 - f.a)*2.0, 0.0, 1.0); diffuseColor.rgb = mix(fl*(0.55 + 0.9*diffuseColor.rgb), fl, gOkno); }"].join("\n"))
         .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\n  roughnessFactor = mix(roughnessFactor, 0.06, gOkno);")
         .replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\n  metalnessFactor = mix(metalnessFactor, 0.85, gOkno);")
         .replace("#include <emissivemap_fragment>", [
           "#include <emissivemap_fragment>",
-          "  if(gOkno > 0.5){ float lit = step(0.52, gHash(floor(gUv*4.0) + floor(vOP.xz*0.07))); totalEmissiveRadiance += vec3(1.0, 0.74, 0.42)*1.8*lit*uNoc*gOkno; }"].join("\n"));
+          "  if(gOkno > 0.5){ float lit = step(0.52, gHash(floor(gUv*4.0) + vZiarno*0.37)); totalEmissiveRadiance += vec3(1.0, 0.74, 0.42)*1.8*lit*uNoc*gOkno; }"].join("\n"));
     };
-    m.customProgramCacheKey = function(){ return "fasada" + s; };
+    m.customProgramCacheKey = function(){ return "fasada" + s + (m.userData.inst ? "i" : ""); };
     m.needsUpdate = true;
     MAPA[key] = m; FAS_MAT.push(m); odbijaj(m, 0.4);
     return m;
@@ -62136,6 +62146,8 @@ var MARS_DATA = {
         if(!ZNANE.has(m)){
           ZNANE.add(m);
           if(m.isMeshStandardMaterial && m.color && m.color.getHex() === 0x24262e && Math.abs(m.roughness - 0.94) < 0.001 && !m.map) asfalt(m);
+          if((m.isMeshStandardMaterial || m.isMeshLambertMaterial) && !m.map && m.color && o.geometry && (o.geometry.type === "SphereGeometry" || o.geometry.type === "IcosahedronGeometry") &&
+             m.color.g > m.color.r*1.15 && m.color.g > m.color.b*1.25 && m.color.g > 0.2) drzewo(m);                                // zielone kule = korony drzew
           if(m.isMeshStandardMaterial && !m.envMap && !FAS_MAT.includes(m) && (m.metalness > 0.3 || m.roughness < 0.35)) odbijaj(m, 1.0);   // lakier, szklo, metal
         }
         if(o.userData._fasada || o.userData._geoBaked === undefined && false) return;
@@ -62154,6 +62166,162 @@ var MARS_DATA = {
       }
       if(n) G.fasad = (G.fasad || 0) + n;
     }catch(e){ console.warn("grafika: materialy", e); }
+  }
+
+  // ---------------- 5. ZABUDOWA MIAST ----------------
+  // W kazdym miescie gry (window.__ALLC) w promieniu 500 jedn. od gracza: kwartaly budynkow generowane
+  // deterministycznie z polozenia miasta. Duze miasta: w centrum biurowce ze szkla (35-95 m), dalej kamienice
+  // (4-6 pieter) i bloki z wielkiej plyty (5 i 11 pieter, 36-60 m dlugosci), na obrzezach domy z dwuspadowym
+  // dachem. Budynki stoja rownolegle do najblizszej drogi i nie wchodza na jezdnie (indeks drog z rqIndeks),
+  // na pomniki ani na siebie. Rysowane instancjami (jeden obiekt na styl i miasto), sciany kolizyjne
+  // trafiaja do buildings[] gry (auto i piesi sie o nie zatrzymuja). Miasta dalej niz 800 jedn. sa zdejmowane.
+  var MIA = { zyw: {}, baza: null, dachGeo: null, dachMat: null, kostka: null, groundY: null, geoAR: null, idx: null };
+  function ev(k){ try{ return window.__ev(k); }catch(e){ return null; } }
+  function miastaBaza(){
+    if(MIA.baza) return true;
+    MIA.groundY = ev("typeof groundY==='function'?groundY:null"); MIA.geoAR = ev("typeof geoAttachRender==='function'?geoAttachRender:null");
+    MIA.idx = ev("typeof rqIndeks==='function'?rqIndeks():null");
+    if(!MIA.groundY || !MIA.idx || !window.__ALLC) return false;
+    MIA.kostka = new THREE.BoxGeometry(1, 1, 1); MIA.kostka.translate(0, 0.5, 0);
+    MIA.baza = [0, 1, 2].map(function(st){ var b = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.86, metalness: 0.0 }); var f = fasMaterial(b, st); f.userData.inst = true; return f; });
+    var g = new THREE.BufferGeometry(), v = [-0.5,0,-0.5, 0.5,0,-0.5, 0.5,1,0, -0.5,1,0,  0.5,0,0.5, -0.5,0,0.5, -0.5,1,0, 0.5,1,0,  -0.5,0,0.5, -0.5,0,-0.5, -0.5,1,0,  0.5,0,-0.5, 0.5,0,0.5, 0.5,1,0];
+    g.setAttribute("position", new THREE.Float32BufferAttribute(v, 3)); g.setIndex([0,2,1, 0,3,2, 4,6,5, 4,7,6, 8,10,9, 11,13,12]); g.computeVertexNormals();
+    MIA.dachGeo = g; MIA.dachMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.75, metalness: 0.05 });
+    return true;
+  }
+  function losowe(a, b){ var t = Math.sin(a*91.7 + b*47.3)*43758.5453; return function(){ t = Math.sin(t*1.3 + 0.7)*43758.5453; return t - Math.floor(t); }; }
+  function najblizszaDroga(x, z){
+    var K = 48, ix = Math.floor(x/K), iz = Math.floor(z/K), best = 1e9, ux = 1, uz = 0;
+    for(var dx=-1; dx<=1; dx++) for(var dz=-1; dz<=1; dz++){ var L = MIA.idx[(ix + dx) + "," + (iz + dz)]; if(!L) continue;
+      for(var i=0;i<L.length;i++){ var S = L[i], ax = S[0], az = S[1], bx = S[2], bz = S[3], l = S[4], tx = (bx - ax)/l, tz = (bz - az)/l;
+        var t = Math.max(0, Math.min(l, (x - ax)*tx + (z - az)*tz)), qx = ax + tx*t - x, qz = az + tz*t - z, d = Math.sqrt(qx*qx + qz*qz);
+        if(d < best){ best = d; ux = tx; uz = tz; } } }
+    return { d: best, ux: ux, uz: uz };
+  }
+  var PALETY = { 0: [0xd8d4cc, 0xc9cfd6, 0xe6dcc4, 0xd2dccf, 0xe8d0c0], 1: [0xe8c88f, 0xf0e2c0, 0xd8a98a, 0xc9d8b8, 0xe7d3a1, 0xf2ece0], 2: [0x9fb4c8, 0x8fa0b0, 0xb8c4cc, 0x7d93a8], d: [0xf4efe4, 0xe9e0cc, 0xf0e8d8], dach: [0x8a3b2a, 0x6b3326, 0x3e3c3a, 0x9a4a32] };
+  function miastoBuduj(C, key){
+    var p = C.p, duze = C.s === 2, R = duze ? 48 : 24, los = losowe(p[0], p[1]), gY = MIA.groundY;
+    var kol = ev("typeof buildings!=='undefined'?buildings:[]") || [], stoi = [], typy = { 0: [], 1: [], 2: [], d: [] };
+    var proby = duze ? 260 : 70, cel = duze ? 46 : 12;
+    for(var k=0; k<proby && stoi.length < cel; k++){
+      var rr = R*Math.sqrt(los()), th = los()*6.2832, x = p[0] + Math.cos(th)*rr, z = p[1] + Math.sin(th)*rr, f = rr/R, typ, w, d, h;
+      var u = los();
+      if(duze && f < 0.3){ typ = 2; w = 16 + u*10; d = 16 + los()*10; h = 35 + los()*60; }
+      else if(f < (duze ? 0.7 : 0.5)){ if(los() < 0.45){ typ = 0; w = 36 + u*24; d = 11 + los()*2; h = los() < 0.5 ? 15 : 33; } else { typ = 1; w = 14 + u*8; d = 10 + los()*4; h = 14 + los()*7; } }
+      else { typ = "d"; w = 9 + u*3; d = 8 + los()*2; h = 6.5; }
+      var rb = 0.5*Math.sqrt(w*w + d*d), nd = najblizszaDroga(x, z);
+      if(nd.d < 7 + rb*0.85) continue;                                   // nie na jezdni ani tuz przy niej
+      var zle = false;
+      for(var i=0;i<stoi.length && !zle;i++) if(Math.hypot(stoi[i].x - x, stoi[i].z - z) < stoi[i].rb + rb*0.85) zle = true;
+      for(var j=0;j<kol.length && !zle;j++){ var B = kol[j]; if(!B._g && Math.hypot(B.x - x, B.z - z) < B.r + rb) zle = true; }
+      if(zle) continue;
+      var yaw = Math.atan2(-nd.uz, nd.ux);
+      var B2 = { x: x, z: z, w: w, d: d, h: h, rb: rb, yaw: yaw, typ: typ, y: gY(x, z) };
+      stoi.push(B2); typy[typ].push(B2);
+    }
+    if(!stoi.length) return { meshe: [], kol: 0 };
+    var y0 = gY(p[0], p[1]), meshe = [], m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sk = new THREE.Vector3(), po = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), kolor = new THREE.Color();
+    function dodaj(lista, geo, mat, wysokosc, paleta, dach){
+      if(!lista.length) return;
+      var im = new THREE.InstancedMesh(geo, mat, lista.length);
+      lista.forEach(function(b, i){
+        q.setFromAxisAngle(Y, b.yaw);
+        if(dach){ po.set(b.x - p[0], b.y - y0 + b.h, b.z - p[1]); sk.set(b.w + 0.8, 3.2, b.d + 0.8); }
+        else { po.set(b.x - p[0], b.y - y0 - 2.0, b.z - p[1]); sk.set(b.w, b.h + 2.0, b.d); }                 // 2 m w grunt: stok pod budynkiem
+        m4.compose(po, q, sk); im.setMatrixAt(i, m4);
+        kolor.setHex(paleta[Math.floor(rqLos(b.x, b.z)*paleta.length)]); im.setColorAt(i, kolor);
+      });
+      im.instanceMatrix.needsUpdate = true; if(im.instanceColor) im.instanceColor.needsUpdate = true;
+      im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false;
+      im.position.set(p[0], y0, p[1]); im.userData._miasto = key;
+      if(MIA.geoAR) MIA.geoAR(im);
+      scene.add(im); meshe.push(im);
+    }
+    dodaj(typy[2], MIA.kostka, MIA.baza[2], 0, PALETY[2]);
+    dodaj(typy[1], MIA.kostka, MIA.baza[1], 0, PALETY[1]);
+    dodaj(typy[0], MIA.kostka, MIA.baza[0], 0, PALETY[0]);
+    dodaj(typy.d, MIA.kostka, MIA.baza[1], 0, PALETY.d);
+    dodaj(typy.d, MIA.dachGeo, MIA.dachMat, 0, PALETY.dach, true);
+    // sciany kolizyjne: szereg kol wzdluz dluzszego boku (jak rbProst)
+    var nowe = [];
+    stoi.forEach(function(b){ var dl = Math.max(b.w, b.d), kr = Math.min(b.w, b.d)/2, n = Math.max(1, Math.ceil(dl/(kr*1.4))), ax = b.w >= b.d, cy = Math.cos(b.yaw), sy = Math.sin(b.yaw);
+      for(var i=0;i<=n;i++){ var t = (i/n - 0.5)*(dl - 2*kr), lx = ax ? t : 0, lz = ax ? 0 : t; nowe.push({ x: b.x + lx*cy + lz*sy, z: b.z - lx*sy + lz*cy, r: kr, _g: key }); } });
+    window.__gKol = nowe; ev("buildings.push.apply(buildings, window.__gKol)"); window.__gKol = null;
+    return { meshe: meshe, kol: nowe.length, n: stoi.length };
+  }
+  function rqLos(x, z){ var t = Math.sin(x*12.9898 + z*78.233)*43758.5453; return t - Math.floor(t); }
+  function miasta(){
+    try{
+      if(G.planeta || !window.carHead || !miastaBaza()) return;
+      var P = window.carHead.pos, C = window.__ALLC, zyw = MIA.zyw, ile = 0;
+      for(var i=0;i<C.length;i++){ var c = C[i]; if(!c.p) continue; var key = c.p[0].toFixed(1) + "," + c.p[1].toFixed(1), d = Math.hypot(c.p[0] - P.x, c.p[1] - P.z);
+        if(d < 500 && !zyw[key] && ile < 3){ zyw[key] = miastoBuduj(c, key); ile++; G.budynkiMiast = (G.budynkiMiast || 0) + (zyw[key].n || 0); }
+        else if(d > 800 && zyw[key]){ zyw[key].meshe.forEach(function(m){ scene.remove(m); m.dispose && m.dispose(); }); ev("buildings = buildings.filter(function(b){ return b._g !== '" + key + "'; })"); G.budynkiMiast -= (zyw[key].n || 0); delete zyw[key]; }
+      }
+    }catch(e){ if(!G._bladMiast){ G._bladMiast = 1; console.warn("grafika: miasta", e); } }
+  }
+
+  // ---------------- 6. NIEBO: chmury, tarcza Slonca, mgielka horyzontu ----------------
+  var NIEBO = null;
+  function budujNiebo(){
+    var U = { uSun: { value: new THREE.Vector3(0.4, 0.6, 0.3).normalize() }, uCzas: { value: 0 }, uNoc: { value: 0 }, uDeszcz: { value: 0 } };
+    var m = new THREE.ShaderMaterial({ uniforms: U, side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false,
+      vertexShader: "varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.0); }",
+      fragmentShader: [
+        "uniform vec3 uSun; uniform float uCzas; uniform float uNoc; uniform float uDeszcz; varying vec3 vP;",
+        "float h1(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7)))*43758.5453); }",
+        "float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0 - 2.0*f); return mix(mix(h1(i), h1(i + vec2(1,0)), f.x), mix(h1(i + vec2(0,1)), h1(i + vec2(1,1)), f.x), f.y); }",
+        "float fbm(vec2 p){ float s = 0.0, a = 0.5; for(int i=0;i<5;i++){ s += a*n2(p); p = p*2.03 + 7.1; a *= 0.5; } return s; }",
+        "void main(){",
+        "  vec3 v = normalize(vP); float y = v.y, mu = dot(v, uSun);",
+        "  vec3 zen = mix(vec3(0.20, 0.42, 0.80), vec3(0.015, 0.025, 0.06), uNoc), hor = mix(vec3(0.70, 0.82, 0.95), vec3(0.05, 0.07, 0.12), uNoc);",
+        "  float zach = (1.0 - uNoc)*smoothstep(0.35, -0.05, uSun.y);",
+        "  hor = mix(hor, vec3(1.0, 0.55, 0.28), zach*pow(max(mu, 0.0), 2.0)*0.85);",
+        "  vec3 c = mix(hor, zen, pow(clamp(y, 0.0, 1.0), 0.48));",
+        "  c = mix(c, mix(vec3(0.62, 0.66, 0.70), vec3(0.04), uNoc), uDeszcz*0.75);",
+        "  if(y > 0.0){",
+        "    vec2 uv = v.xz/(y + 0.12)*0.55 + vec2(uCzas*0.004, uCzas*0.0015);",
+        "    float pok = 0.48 - 0.25*uDeszcz, ch = smoothstep(pok, pok + 0.28, fbm(uv*1.6));",
+        "    float sw = 0.55 + 0.45*fbm(uv*1.6 + uSun.xz*0.08);",
+        "    vec3 cc = mix(vec3(0.55, 0.58, 0.64), vec3(1.02, 1.0, 0.97), sw); cc = mix(cc, vec3(1.0, 0.62, 0.42), zach*0.6); cc = mix(cc, vec3(0.08, 0.09, 0.12), uNoc);",
+        "    c = mix(c, cc, ch*smoothstep(0.0, 0.18, y)*0.95);",
+        "  }",
+        "  c += vec3(1.0, 0.92, 0.78)*(pow(max(mu, 0.0), 1400.0)*6.0 + pow(max(mu, 0.0), 12.0)*0.22)*(1.0 - uNoc)*(1.0 - uDeszcz*0.8);",
+        "  gl_FragColor = vec4(c, 1.0); }"].join("\n") });
+    NIEBO = new THREE.Mesh(new THREE.SphereGeometry(1300, 48, 24), m); NIEBO.frustumCulled = false; NIEBO.renderOrder = -1e9; NIEBO.userData._geoBaked = 1; NIEBO.userData.U = U;
+    var qn = new THREE.Quaternion(), up = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), sw = new THREE.Vector3();
+    NIEBO.onBeforeRender = function(r, sc, cam){
+      NIEBO.position.copy(cam.position); up.copy(cam.up).normalize(); if(up.lengthSq() < 0.5) up.set(0, 1, 0);
+      qn.setFromUnitVectors(Y, up); NIEBO.quaternion.copy(qn); NIEBO.updateMatrixWorld(true);
+      if(G.slonce){ sw.set(G.slonce[0], G.slonce[1], G.slonce[2]).applyQuaternion(qn.invert()); U.uSun.value.copy(sw).normalize(); }
+      U.uCzas.value = performance.now()/1000;
+    };
+    scene.add(NIEBO);
+  }
+  function niebo(){
+    if(!NIEBO) return;
+    var ok = !G.planeta && window.camera && window.camera.far < 30000;
+    NIEBO.visible = ok;
+    if(!ok) return;
+    G.slonce = ev("(function(){ if(typeof sun==='undefined'||!sun) return null; var d=sun.position.clone().sub(sun.target.position).normalize(); return [d.x,d.y,d.z]; })()");
+    NIEBO.userData.U.uNoc.value = G.noc; NIEBO.userData.U.uDeszcz.value = MOKRO.value;
+  }
+
+  // ---------------- 7. DRZEWA: korony z kepami lisci zamiast kul ----------------
+  function drzewo(m){
+    m.onBeforeCompile = function(sh){
+      var N = "float tH(vec3 p){ p = fract(p*0.3183099 + 0.1); p *= 17.0; return fract(p.x*p.y*p.z*(p.x + p.y + p.z)); }\n" +
+        "float tN(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.0 - 2.0*f); return mix(mix(mix(tH(i), tH(i+vec3(1,0,0)), f.x), mix(tH(i+vec3(0,1,0)), tH(i+vec3(1,1,0)), f.x), f.y), mix(mix(tH(i+vec3(0,0,1)), tH(i+vec3(1,0,1)), f.x), mix(tH(i+vec3(0,1,1)), tH(i+vec3(1,1,1)), f.x), f.y), f.z); }\n";
+      sh.vertexShader = "varying vec3 vKier;\n" + N + sh.vertexShader.replace("#include <begin_vertex>", ["#include <begin_vertex>",
+        "  vec3 kd = normalize(position); float kr = length(position);",
+        "  transformed += kd*kr*(tN(kd*3.2)*0.34 + tN(kd*8.0)*0.14 - 0.22); vKier = kd;"].join("\n"));
+      sh.fragmentShader = "varying vec3 vKier;\n" + N + sh.fragmentShader.replace("#include <map_fragment>", ["#include <map_fragment>",
+        "  float kl = tN(vKier*14.0)*0.6 + tN(vKier*34.0)*0.4;",
+        "  diffuseColor.rgb *= (0.62 + 0.6*kl)*mix(0.5, 1.08, smoothstep(-0.7, 0.75, vKier.y));",
+        "  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb*vec3(1.15, 1.08, 0.7), smoothstep(0.4, 1.0, vKier.y)*0.35);"].join("\n"));
+    };
+    m.customProgramCacheKey = function(){ return "drzewo"; };
+    m.needsUpdate = true;
   }
 })();
 // ==== KONIEC GRAFIKI ====
