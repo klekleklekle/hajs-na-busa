@@ -27281,6 +27281,7 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
     // (Merkury, Pluton, Uran...) przywracana widocznosc potrafila je zostawic na dziennym niebie
     try{ if(typeof STS!=="undefined" && STS.stars && !STS.active && !(typeof moonSceneOn!=="undefined" && moonSceneOn) && !(typeof plane!=="undefined" && plane && plane.active)) STS.stars.visible = false; }catch(eGw){}
     dayTime += dt/130; if(dayTime>1)dayTime-=1; // dłuższy dzień w lecie
+    if(window.__doba && window.__doba.ok && window.__doba.ziemia && typeof window.__doba.dayTime === "number") dayTime = window.__doba.dayTime;   // prawdziwa wysokosc Slonca
     var sky=new THREE.Color();
     var d=dayTime;
     // LATO: noc krótsza (0..0.15 i 0.88..1), reszta dzień
@@ -42508,7 +42509,7 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
     var C = moonPlanetCenter();
     var nx=px-C.x, ny=py-C.y, nz=pz-C.z;
     var nl=Math.hypot(nx,ny,nz)||1; nx/=nl; ny/=nl; nz/=nl;
-    sx = nx; sy = ny; sz = nz;   // PELNE SWIATLO KSIEZYCA: Slonce w zenicie nad graczem — bez ciemnej strony
+    // PRAWDZIWE SLONCE (doba.js): MOON_SUN_DIR = kierunek Slonca w czasie gry — dzien i noc ksiezycowa
     var day = nx*sx + ny*sy + nz*sz; // -1..1
     // 0 = ciemna strona (półmrok), 1 = pełny dzień
     var t = Math.max(0, Math.min(1, day * 0.5 + 0.5));
@@ -43854,8 +43855,7 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
           scene.add(_eal);
           window._earthViewAmb = _eal;
         }
-        (function(){ var c = camera.position, l = Math.hypot(c.x, c.y, c.z) || 1;   // pelne swiatlo: Ziemia oswietlona od strony kamery (cel: srodek Ziemi)
-          window._earthViewLight.position.set(c.x/l*60000, c.y/l*60000, c.z/l*60000); })();
+        window._earthViewLight.position.set(MOON_SUN_DIR.x*60000, MOON_SUN_DIR.y*60000, MOON_SUN_DIR.z*60000);   // prawdziwe Slonce (doba.js): terminator Ziemi
         window._earthViewLight.visible = true;
         if(window._earthViewAmb) window._earthViewAmb.visible = true;
         renderer.autoClear = false;
@@ -49794,9 +49794,9 @@ var MARS_DATA = {
   // wspolne dla kazdego widoku Marsa: Slonce z efemerydy, kamera wzgledem srodka, kolor pylu, ksiezyce
   // Uklad sloneczny (jowisz/jowisz.js, uklQ): Mars OBRACA SIE w swiecie (biegun i poludnik IAU), Slonce stoi w jednym
   // miejscu. Na Marsie wszystko liczy sie w jego ukladzie lokalnym (jak dotad), w kosmosie siatki dostaja obrot Q(t).
-  function marsQ(){ return (typeof uklQ === "function" && typeof UKL !== "undefined" && UKL.ok) ? uklQ("mars", Date.now()) : null; }
+  function marsQ(){ return (typeof uklQ === "function" && typeof UKL !== "undefined" && UKL.ok) ? uklQ("mars", uklCzas()) : null; }
   function marsLightTick(){
-    var U = marsUniforms(), t = Date.now(), eph = marsEphem(t), Q = marsQ(), sunW;
+    var U = marsUniforms(), t = uklCzas(), eph = marsEphem(t), Q = marsQ(), sunW;
     if(Q){
       MARS.sunWorld = uklSlonceKier(MARS.C);
       var pS = uklPelneSwiatlo(MARS.C, MARS.on, Q); MARS.sunWorld = pS.w;
@@ -52685,6 +52685,7 @@ var MARS_DATA = {
   var UKL_G = [1,0,0, 0,0,1, 0,-1,0], UKL_GI = [1,0,0, 0,0,-1, 0,1,0];                  // cialo (z = polnoc) <-> gra (y = polnoc)
   function uklV(M, v){ return [M[0]*v[0]+M[1]*v[1]+M[2]*v[2], M[3]*v[0]+M[4]*v[1]+M[5]*v[2], M[6]*v[0]+M[7]*v[1]+M[8]*v[2]]; }
   function uklDzien(tMs){ return tMs/86400000 + 2440587.5 - 2451545.0; }
+  function uklCzas(){ return Date.now() + (UKL.tOff || 0); }   // zegar gry: prawdziwy UTC + przyspieszenie (doba.js)
   function uklCialo(nazwa, tMs){                                                          // macierz cialo -> ICRS
     var d = uklDzien(tMs), T = d/36525, a0, dd0, W;
     if(nazwa === "mars"){ a0 = 317.68143; dd0 = 52.88650; W = 176.630 + 350.891985*d; }
@@ -52753,7 +52754,7 @@ var MARS_DATA = {
     c.os = new THREE.Vector3(M[1], M[4], M[7]);
     return c;
   }
-  function uklCzasJow(){ return Date.now() + (JOW.tOff || 0); }
+  function uklCzasJow(){ return uklCzas() + (JOW.tOff || 0); }
   function uklPktLok(Q, C, p){ return new THREE.Vector3(p.x - C.x, p.y - C.y, p.z - C.z).applyQuaternion(Q.qi).add(C); }
   function uklPktSwiat(Q, C, p){ return new THREE.Vector3(p.x - C.x, p.y - C.y, p.z - C.z).applyQuaternion(Q.q).add(C); }
   // predkosc: swiat -> lokalnie (wzgledem obracajacej sie planety i jej atmosfery) i z powrotem
@@ -52762,13 +52763,26 @@ var MARS_DATA = {
   function uklPredSwiat(Q, C, pl, vl){ var r = new THREE.Vector3(pl.x - C.x, pl.y - C.y, pl.z - C.z).applyQuaternion(Q.q), w = Q.os.clone().multiplyScalar(Q.om).cross(r);
     return new THREE.Vector3(vl.x, vl.y, vl.z).applyQuaternion(Q.q).add(w); }
   function uklSlonceKier(C){ return new THREE.Vector3(UKL.S.x - C.x, UKL.S.y - C.y, UKL.S.z - C.z).normalize(); }
-  // PELNE SWIATLO (2026-10-30): dopoki Slonce nie oswietla planet w mechanice gry, kazda jest oswietlona ze strony,
-  // z ktorej na nia patrzymy (pelna faza) — bez nocnej polkuli. Na powierzchni (on) scena = uklad planety, wiec swiatlo
-  // pada z zenitu nad kamera; w kosmosie siatka jest obrocona o Q.q, wiec kierunek do shadera idzie przez Q.qi.
+  // PRAWDZIWE SWIATLO (2026-11-28, doba.js): kazda planeta jest oswietlona z kierunku Slonca z efemerydy w czasie gry
+  // (uklCzas) — nocna polkula, terminator, a dzien i noc na powierzchni wynikaja z obrotu planety (uklQ). Na powierzchni
+  // (on) scena = uklad planety, wiec do shadera idzie kierunek lokalny; w kosmosie siatka jest obrocona o Q.q — tak samo.
+  function uklSlonceEf(C){
+    var EL = null;
+    try{
+      if(typeof MARS !== "undefined" && C === MARS.C) EL = MARS_EL_MARS;
+      else if(typeof JOW !== "undefined" && C === JOW.C) EL = JOW_EL;
+      else if(typeof WEN !== "undefined" && C === WEN.C) EL = WEN_EL;
+      else if(typeof STN !== "undefined" && C === STN.C) EL = STN_EL;
+      else if(typeof URN !== "undefined" && C === URN.C) EL = URN_EL;
+      else if(typeof PLU !== "undefined" && C === PLU.C) EL = PLU_EL;
+      else if(typeof MRK !== "undefined" && C === MRK.C) EL = MRK_EL;
+    }catch(eE){ EL = null; }
+    if(!EL || !UKL.WM) return uklSlonceKier(C);
+    var r = marsHelio(EL, uklDzien(uklCzas())), n = Math.hypot(r[0], r[1], r[2]) || 1, w = uklV(UKL.WM, [-r[0]/n, -r[1]/n, -r[2]/n]);
+    return new THREE.Vector3(w[0], w[1], w[2]).normalize();
+  }
   function uklPelneSwiatlo(C, on, Q){
-    var d = new THREE.Vector3(camera.position.x - C.x, camera.position.y - C.y, camera.position.z - C.z);
-    if(d.lengthSq() < 1e-9) d.set(0, 1, 0); d.normalize();
-    if(on) return { w: d.clone().applyQuaternion(Q.q), f: d };
+    var d = uklSlonceEf(C);
     return { w: d, f: d.clone().applyQuaternion(Q.qi) };
   }
   // grawitacja Slonca w ukladzie Ziemi (Ziemia sama spada ku Sloncu, wiec liczy sie roznica — sila plywowa;
@@ -53632,7 +53646,7 @@ var MARS_DATA = {
     P.x = WEN.C.x + U.x*r; P.y = WEN.C.y + U.y*r; P.z = WEN.C.z + U.z*r;
     P.vx = f.E.x*vE + f.N.x*vN + U.x*vv; P.vy = f.E.y*vE + f.N.y*vN + U.y*vv; P.vz = f.E.z*vE + f.N.z*vN + U.z*vv;
     if(P._wVw && wlObslugiwany()){ P.vx = P._wVw.x; P.vy = P._wVw.y; P.vz = P._wVw.z; }
-    var Qe = uklQ("wen", Date.now()), pW = uklPktSwiat(Qe, WEN.C, P), vW = uklPredSwiat(Qe, WEN.C, P, { x: P.vx, y: P.vy, z: P.vz });
+    var Qe = uklQ("wen", uklCzas()), pW = uklPktSwiat(Qe, WEN.C, P), vW = uklPredSwiat(Qe, WEN.C, P, { x: P.vx, y: P.vy, z: P.vz });
     P.x = pW.x; P.y = pW.y; P.z = pW.z; P.vx = vW.x; P.vy = vW.y; P.vz = vW.z;
     var vl = Math.hypot(P.vx, P.vy, P.vz);
     if(vl > 1e-6){ P.heading = Math.atan2(P.vx, P.vz); P.pitch = Math.asin(Math.max(-1, Math.min(1, P.vy/vl))); P.spd = vl; }
@@ -53680,7 +53694,7 @@ var MARS_DATA = {
 
   // ---- KADR NA WENUS ----
   function wenLightTick(){
-    var Q = uklQ("wen", Date.now());
+    var Q = uklQ("wen", uklCzas());
     WEN.sunWorld = uklSlonceKier(WEN.C);
     var pS = uklPelneSwiatlo(WEN.C, WEN.on, Q); WEN.sunWorld = pS.w; WEN.sunW = pS.f;   // pelne swiatlo od strony kamery
     wenUniforms().uSun.value.copy(WEN.sunW);
@@ -53704,7 +53718,7 @@ var MARS_DATA = {
         if(typeof carObj !== "undefined" && carObj) carObj.visible = false;
         if(showPl) plane.obj.visible = false; if(showSeba) sebaObj.visible = false;
         WEN.sun.visible = false; WEN.hemi.visible = false; WEN.eLight.visible = true; WEN.eAmb.visible = true;
-        var Qr = uklQ("wen", Date.now()), kP = cam.position.clone(), kQ = cam.quaternion.clone(), kU = cam.up.clone();
+        var Qr = uklQ("wen", uklCzas()), kP = cam.position.clone(), kQ = cam.quaternion.clone(), kU = cam.up.clone();
         cam.position.copy(uklPktSwiat(Qr, WEN.C, kP)); cam.quaternion.premultiply(Qr.q); cam.up.copy(kU).applyQuaternion(Qr.q); cam.updateMatrixWorld(true);
         if(typeof STS !== "undefined" && STS.stars){ STS.stars.visible = true; STS.stars.position.copy(cam.position); STS.stars.updateMatrixWorld(true); }
         cam.near = 800; cam.far = ukladFar(cam, false); cam.updateProjectionMatrix();
@@ -53804,7 +53818,7 @@ var MARS_DATA = {
     WEN.grp.updateMatrixWorld(true); WEN.chmury.updateMatrixWorld(true);
     if(typeof carObj !== "undefined" && carObj) carObj.updateMatrixWorld(true);
     if(inPlane && P.obj) P.obj.updateMatrixWorld(true);
-    var cgP = null; try{ if(typeof ciagloscLokPrzed === "function") cgP = ciagloscLokPrzed(uklQ("wen", Date.now()).q, carPos); }catch(eCg){}
+    var cgP = null; try{ if(typeof ciagloscLokPrzed === "function") cgP = ciagloscLokPrzed(uklQ("wen", uklCzas()).q, carPos); }catch(eCg){}
     wenRender(hc);
     try{ if(typeof ciagloscPo === "function") ciagloscPo(cgP); }catch(eCg2){}
   }
@@ -53933,7 +53947,7 @@ var MARS_DATA = {
       return;
     }
     wenLightTick();
-    var Q = uklQ("wen", Date.now());
+    var Q = uklQ("wen", uklCzas());
     WEN.chmury.position.copy(WEN.C); WEN.chmury.quaternion.copy(Q.q); WEN.chmury.updateMatrixWorld(true);
     WEN.grp.position.copy(WEN.C); WEN.grp.quaternion.copy(Q.q); WEN.grp.updateMatrixWorld(true);
     var P = (typeof plane !== "undefined") ? plane : null;
@@ -54973,8 +54987,8 @@ var MARS_DATA = {
   // sciesnione (Saturn 3,3 mln jedn. od Ziemi, Slonce 80 mln), wiec kierunek "z pozycji w grze do kuli Slonca" rozni sie
   // od prawdziwego o kilka stopni; oswietlenie, pory roku i nachylenie pierscieni licza sie z prawdziwego.
   function stnSlonceKier(){
-    var t = Date.now();
-    if(STN._sk && Math.abs(t - STN._skT) < 60000) return STN._sk.clone();
+    var t = uklCzas();
+    if(STN._sk && Math.abs(t - STN._skT) < 500) return STN._sk.clone();
     var r = marsHelio(STN_EL, uklDzien(t)), n = Math.hypot(r[0], r[1], r[2]), w = uklV(UKL.WM, [-r[0]/n, -r[1]/n, -r[2]/n]);
     STN._sk = new THREE.Vector3(w[0], w[1], w[2]).normalize(); STN._skT = t;
     return STN._sk.clone();
@@ -56416,7 +56430,7 @@ var MARS_DATA = {
     P.x = PLU.C.x + U.x*r; P.y = PLU.C.y + U.y*r; P.z = PLU.C.z + U.z*r;
     P.vx = f.E.x*vE + f.N.x*vN + U.x*vv; P.vy = f.E.y*vE + f.N.y*vN + U.y*vv; P.vz = f.E.z*vE + f.N.z*vN + U.z*vv;
     if(P._pVw && pllObslugiwany()){ P.vx = P._pVw.x; P.vy = P._pVw.y; P.vz = P._pVw.z; }
-    var Qe = uklQ("plu", Date.now()), pW = uklPktSwiat(Qe, PLU.C, P), vW = uklPredSwiat(Qe, PLU.C, P, { x: P.vx, y: P.vy, z: P.vz });
+    var Qe = uklQ("plu", uklCzas()), pW = uklPktSwiat(Qe, PLU.C, P), vW = uklPredSwiat(Qe, PLU.C, P, { x: P.vx, y: P.vy, z: P.vz });
     P.x = pW.x; P.y = pW.y; P.z = pW.z; P.vx = vW.x; P.vy = vW.y; P.vz = vW.z;
     var vl = Math.hypot(P.vx, P.vy, P.vz);
     if(vl > 1e-6){ P.heading = Math.atan2(P.vx, P.vz); P.pitch = Math.asin(Math.max(-1, Math.min(1, P.vy/vl))); P.spd = vl; }
@@ -56464,14 +56478,14 @@ var MARS_DATA = {
 
   // ---- KADR NA PLUTON ----
   function pluSlonceKier(){
-    var t = Date.now();
-    if(PLU._sk && Math.abs(t - PLU._skT) < 60000) return PLU._sk.clone();
+    var t = uklCzas();
+    if(PLU._sk && Math.abs(t - PLU._skT) < 500) return PLU._sk.clone();
     var r = marsHelio(PLU_EL, uklDzien(t)), n = Math.hypot(r[0], r[1], r[2]), w = uklV(UKL.WM, [-r[0]/n, -r[1]/n, -r[2]/n]);
     PLU._sk = new THREE.Vector3(w[0], w[1], w[2]).normalize(); PLU._skT = t;
     return PLU._sk.clone();
   }
   function pluLightTick(){
-    var Q = uklQ("plu", Date.now());
+    var Q = uklQ("plu", uklCzas());
     PLU.sunWorld = pluSlonceKier();
     var pS = uklPelneSwiatlo(PLU.C, PLU.on, Q); PLU.sunWorld = pS.w; PLU.sunW = pS.f;   // pelne swiatlo od strony kamery
     pluUniforms().uSun.value.copy(PLU.sunW);
@@ -56495,7 +56509,7 @@ var MARS_DATA = {
       if(showPl) plane.obj.visible = false; if(showSeba) sebaObj.visible = false;
       PLU.sun.visible = false; PLU.hemi.visible = false; PLU.eLight.visible = true; PLU.eAmb.visible = true;
       var sunVis = UKL.sunGrp ? UKL.sunGrp.visible : false; if(UKL.sunGrp) UKL.sunGrp.visible = false;   // tarcza Slonca z prawdziwego kierunku (kopula)
-      var Qr = uklQ("plu", Date.now()), kP = cam.position.clone(), kQ = cam.quaternion.clone(), kU = cam.up.clone();
+      var Qr = uklQ("plu", uklCzas()), kP = cam.position.clone(), kQ = cam.quaternion.clone(), kU = cam.up.clone();
       cam.position.copy(uklPktSwiat(Qr, PLU.C, kP)); cam.quaternion.premultiply(Qr.q); cam.up.copy(kU).applyQuaternion(Qr.q); cam.updateMatrixWorld(true);
       if(typeof STS !== "undefined" && STS.stars){ STS.stars.visible = true; STS.stars.position.copy(cam.position); STS.stars.updateMatrixWorld(true); }
       cam.near = 800; cam.far = ukladFar(cam, false); cam.updateProjectionMatrix();
@@ -56591,7 +56605,7 @@ var MARS_DATA = {
     PLU.grp.updateMatrixWorld(true); PLU.chmury.updateMatrixWorld(true);
     if(typeof carObj !== "undefined" && carObj) carObj.updateMatrixWorld(true);
     if(inPlane && P.obj) P.obj.updateMatrixWorld(true);
-    var cgP = null; try{ if(typeof ciagloscLokPrzed === "function") cgP = ciagloscLokPrzed(uklQ("plu", Date.now()).q, carPos); }catch(eCg){}
+    var cgP = null; try{ if(typeof ciagloscLokPrzed === "function") cgP = ciagloscLokPrzed(uklQ("plu", uklCzas()).q, carPos); }catch(eCg){}
     pluRender(hc);
     try{ if(typeof ciagloscPo === "function") ciagloscPo(cgP); }catch(eCg2){}
   }
@@ -56735,7 +56749,7 @@ var MARS_DATA = {
       return;
     }
     pluLightTick();
-    var Q = uklQ("plu", Date.now());
+    var Q = uklQ("plu", uklCzas());
     PLU.chmury.position.copy(PLU.C); PLU.chmury.quaternion.copy(Q.q); PLU.chmury.updateMatrixWorld(true);
     PLU.grp.position.copy(PLU.C); PLU.grp.quaternion.copy(Q.q); PLU.grp.updateMatrixWorld(true);
     var P = (typeof plane !== "undefined") ? plane : null;
@@ -56758,7 +56772,7 @@ var MARS_DATA = {
   }
   // TP "z orbity": 3,5 promienia od srodka po stronie dziennej, Charon w kadrze
   function pluTpPunkt(){
-    var s = pluSlonceKier(), Q = uklQ("plu", Date.now()), ch = new THREE.Vector3(1, 0, 0).applyQuaternion(Q.q);
+    var s = pluSlonceKier(), Q = uklQ("plu", uklCzas()), ch = new THREE.Vector3(1, 0, 0).applyQuaternion(Q.q);
     var d = s.clone().multiplyScalar(0.7).addScaledVector(ch, -0.5).normalize();
     return { p: PLU.C.clone().addScaledVector(d, PLU.R*3.5), cel: PLU.C.clone().addScaledVector(ch, PLU.CHARON.D*0.3) };
   }
@@ -58004,8 +58018,8 @@ var MARS_DATA = {
   var URN_EL = { a:19.18916464, e:0.04725744, I:0.77263783, L:313.23810451, nL:428.48202785/36525, varpi:170.95427630, Om:74.01692503 };
   // kierunek na Slonce z efemerydy (odleglosci planet w swiecie gry sa scisniete — kierunek do kuli Slonca jest o kilka st. zly)
   function urnSlonceKier(){
-    var t = Date.now();
-    if(URN._sk && Math.abs(t - URN._skT) < 60000) return URN._sk.clone();
+    var t = uklCzas();
+    if(URN._sk && Math.abs(t - URN._skT) < 500) return URN._sk.clone();
     var r = marsHelio(URN_EL, uklDzien(t)), n = Math.hypot(r[0], r[1], r[2]), w = uklV(UKL.WM, [-r[0]/n, -r[1]/n, -r[2]/n]);
     URN._sk = new THREE.Vector3(w[0], w[1], w[2]).normalize(); URN._skT = t;
     return URN._sk.clone();
@@ -58180,7 +58194,7 @@ var MARS_DATA = {
   // temperatura gruntu tam, gdzie stoi auto (lub Seba)
   function mrkTempTu(){
     var c = MRK.car; if(!c) return 300;
-    var s0 = mrkSlonceKier(), Q = uklQ("mrk", Date.now()), sl = s0.clone().applyQuaternion(Q.qi), u = marsUnit(c.lat, c.lon);
+    var s0 = mrkSlonceKier(), Q = uklQ("mrk", uklCzas()), sl = s0.clone().applyQuaternion(Q.qi), u = marsUnit(c.lat, c.lon);
     return mrkAtm(0, u.x*sl.x + u.y*sl.y + u.z*sl.z, MRK.rAU).T;
   }
   // ---- komorki 2 st.: rzezba z WMS (PNG 8 bit, 1 px zapasu) i mozaika radarowa ----
@@ -58777,7 +58791,7 @@ var MARS_DATA = {
     P.x = MRK.C.x + U.x*r; P.y = MRK.C.y + U.y*r; P.z = MRK.C.z + U.z*r;
     P.vx = f.E.x*vE + f.N.x*vN + U.x*vv; P.vy = f.E.y*vE + f.N.y*vN + U.y*vv; P.vz = f.E.z*vE + f.N.z*vN + U.z*vv;
     if(P._kVw && mklObslugiwany()){ P.vx = P._kVw.x; P.vy = P._kVw.y; P.vz = P._kVw.z; }
-    var Qe = uklQ("mrk", Date.now()), pW = uklPktSwiat(Qe, MRK.C, P), vW = uklPredSwiat(Qe, MRK.C, P, { x: P.vx, y: P.vy, z: P.vz });
+    var Qe = uklQ("mrk", uklCzas()), pW = uklPktSwiat(Qe, MRK.C, P), vW = uklPredSwiat(Qe, MRK.C, P, { x: P.vx, y: P.vy, z: P.vz });
     P.x = pW.x; P.y = pW.y; P.z = pW.z; P.vx = vW.x; P.vy = vW.y; P.vz = vW.z;
     var vl = Math.hypot(P.vx, P.vy, P.vz);
     if(vl > 1e-6){ P.heading = Math.atan2(P.vx, P.vz); P.pitch = Math.asin(Math.max(-1, Math.min(1, P.vy/vl))); P.spd = vl; }
@@ -58825,15 +58839,15 @@ var MARS_DATA = {
 
   // ---- KADR NA PLUTON ----
   function mrkSlonceKier(){
-    var t = Date.now();
-    if(MRK._sk && Math.abs(t - MRK._skT) < 60000) return MRK._sk.clone();
+    var t = uklCzas();
+    if(MRK._sk && Math.abs(t - MRK._skT) < 500) return MRK._sk.clone();
     var r = marsHelio(MRK_EL, uklDzien(t)), n = Math.hypot(r[0], r[1], r[2]), w = uklV(UKL.WM, [-r[0]/n, -r[1]/n, -r[2]/n]);
     MRK._sk = new THREE.Vector3(w[0], w[1], w[2]).normalize(); MRK._skT = t; MRK.rAU = n;
     if(MRK.skyU) MRK.skyU.uSunCos.value = Math.cos(Math.asin(0.00465047/n));   // promien katowy Slonca: R_Slonca / r
     return MRK._sk.clone();
   }
   function mrkLightTick(){
-    var Q = uklQ("mrk", Date.now());
+    var Q = uklQ("mrk", uklCzas());
     MRK.sunWorld = mrkSlonceKier();
     var pS = uklPelneSwiatlo(MRK.C, MRK.on, Q); MRK.sunWorld = pS.w; MRK.sunW = pS.f;   // pelne swiatlo od strony kamery
     mrkUniforms().uSun.value.copy(MRK.sunW);
@@ -58857,7 +58871,7 @@ var MARS_DATA = {
       if(showPl) plane.obj.visible = false; if(showSeba) sebaObj.visible = false;
       MRK.sun.visible = false; MRK.hemi.visible = false; MRK.eLight.visible = true; MRK.eAmb.visible = true;
       var sunVis = UKL.sunGrp ? UKL.sunGrp.visible : false; if(UKL.sunGrp) UKL.sunGrp.visible = false;   // tarcza Slonca z prawdziwego kierunku (kopula)
-      var Qr = uklQ("mrk", Date.now()), kP = cam.position.clone(), kQ = cam.quaternion.clone(), kU = cam.up.clone();
+      var Qr = uklQ("mrk", uklCzas()), kP = cam.position.clone(), kQ = cam.quaternion.clone(), kU = cam.up.clone();
       cam.position.copy(uklPktSwiat(Qr, MRK.C, kP)); cam.quaternion.premultiply(Qr.q); cam.up.copy(kU).applyQuaternion(Qr.q); cam.updateMatrixWorld(true);
       if(typeof STS !== "undefined" && STS.stars){ STS.stars.visible = true; STS.stars.position.copy(cam.position); STS.stars.updateMatrixWorld(true); }
       cam.near = 800; cam.far = ukladFar(cam, false); cam.updateProjectionMatrix();
@@ -58959,7 +58973,7 @@ var MARS_DATA = {
     MRK.grp.updateMatrixWorld(true);
     if(typeof carObj !== "undefined" && carObj) carObj.updateMatrixWorld(true);
     if(inPlane && P.obj) P.obj.updateMatrixWorld(true);
-    var cgP = null; try{ if(typeof ciagloscLokPrzed === "function") cgP = ciagloscLokPrzed(uklQ("mrk", Date.now()).q, carPos); }catch(eCg){}
+    var cgP = null; try{ if(typeof ciagloscLokPrzed === "function") cgP = ciagloscLokPrzed(uklQ("mrk", uklCzas()).q, carPos); }catch(eCg){}
     mrkRender(hc);
     try{ if(typeof ciagloscPo === "function") ciagloscPo(cgP); }catch(eCg2){}
   }
@@ -59104,7 +59118,7 @@ var MARS_DATA = {
       return;
     }
     mrkLightTick();
-    var Q = uklQ("mrk", Date.now());
+    var Q = uklQ("mrk", uklCzas());
     MRK.grp.position.copy(MRK.C); MRK.grp.quaternion.copy(Q.q); MRK.grp.updateMatrixWorld(true);
     var P = (typeof plane !== "undefined") ? plane : null;
     var dC = camera.position.distanceTo(MRK.C);
@@ -59126,7 +59140,7 @@ var MARS_DATA = {
   }
   // TP "z orbity": 2,4 promienia od srodka nad dzienna polkula, na wysokosci Caloris (widac basen i terminator)
   function mrkTpPunkt(){
-    var s0 = mrkSlonceKier(), Q = uklQ("mrk", Date.now()), u = marsUnit(MRK.LAND.lat, MRK.LAND.lon), cal = new THREE.Vector3(u.x, u.y, u.z).applyQuaternion(Q.q);
+    var s0 = mrkSlonceKier(), Q = uklQ("mrk", uklCzas()), u = marsUnit(MRK.LAND.lat, MRK.LAND.lon), cal = new THREE.Vector3(u.x, u.y, u.z).applyQuaternion(Q.q);
     var d = s0.clone().multiplyScalar(0.6).addScaledVector(cal, 0.8).normalize();
     return { p: MRK.C.clone().addScaledVector(d, MRK.R*2.4), cel: MRK.C.clone() };
   }
@@ -61995,9 +62009,13 @@ var MARS_DATA = {
     try{
       if(typeof window.__ev === "function"){
         G.planeta = !!window.__ev("(typeof MARS!=='undefined'&&MARS.on)||(typeof JOW!=='undefined'&&JOW.on)||(typeof WEN!=='undefined'&&WEN.on)||(typeof STN!=='undefined'&&STN.on)||(typeof PLU!=='undefined'&&PLU.on)||(typeof URN!=='undefined'&&URN.on)||(typeof MRK!=='undefined'&&MRK.on)||(typeof HEL!=='undefined'&&HEL.on)||(typeof moonSceneOn!=='undefined'&&moonSceneOn)||(typeof plane!=='undefined'&&plane&&plane._trueSpace)");
-        var d = +window.__ev("typeof dayTime==='number'?dayTime:0.3");
-        var n = d > 0.88 ? 1 : (d < 0.12 ? 1 - d/0.12 : (d > 0.72 ? (d - 0.72)/0.16 : 0));
-        G.noc = Math.max(0, Math.min(1, n));
+        var DB = window.__doba;
+        if(DB && DB.ok && DB.ziemia) G.noc = Math.max(0, Math.min(1, DB.noc));          // prawdziwa wysokosc Slonca (doba.js)
+        else {
+          var d = +window.__ev("typeof dayTime==='number'?dayTime:0.3");
+          var n = d > 0.88 ? 1 : (d < 0.12 ? 1 - d/0.12 : (d > 0.72 ? (d - 0.72)/0.16 : 0));
+          G.noc = Math.max(0, Math.min(1, n));
+        }
         MOKRO.value = Math.max(0, Math.min(1, +window.__ev("typeof rain==='number'?rain:0") || 0));
       }
       if(!G.env) zbudujEnv();
@@ -62264,36 +62282,73 @@ var MARS_DATA = {
   // ---------------- 6. NIEBO: chmury, tarcza Slonca, mgielka horyzontu ----------------
   var NIEBO = null;
   function budujNiebo(){
-    var U = { uSun: { value: new THREE.Vector3(0.4, 0.6, 0.3).normalize() }, uCzas: { value: 0 }, uNoc: { value: 0 }, uDeszcz: { value: 0 } };
+    var U = { uSun: { value: new THREE.Vector3(0.4, 0.6, 0.3).normalize() }, uCzas: { value: 0 }, uNoc: { value: 0 }, uDeszcz: { value: 0 },
+              uGw: { value: new THREE.Matrix3() }, uGwOk: { value: 0 }, uKs: { value: new THREE.Vector3(0, -1, 0) }, uFaza: { value: 0 } };
     var m = new THREE.ShaderMaterial({ uniforms: U, side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false,
       vertexShader: "varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.0); }",
       fragmentShader: [
-        "uniform vec3 uSun; uniform float uCzas; uniform float uNoc; uniform float uDeszcz; varying vec3 vP;",
+        "uniform vec3 uSun; uniform float uCzas; uniform float uNoc; uniform float uDeszcz; uniform mat3 uGw; uniform float uGwOk; uniform vec3 uKs; uniform float uFaza; varying vec3 vP;",
         "float h1(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7)))*43758.5453); }",
         "float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0 - 2.0*f); return mix(mix(h1(i), h1(i + vec2(1,0)), f.x), mix(h1(i + vec2(0,1)), h1(i + vec2(1,1)), f.x), f.y); }",
         "float fbm(vec2 p){ float s = 0.0, a = 0.5; for(int i=0;i<5;i++){ s += a*n2(p); p = p*2.03 + 7.1; a *= 0.5; } return s; }",
+        "float h3(vec3 p){ p = fract(p*0.3183099 + 0.1); p *= 17.0; return fract(p.x*p.y*p.z*(p.x + p.y + p.z)); }",
+        "float n3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.0 - 2.0*f); return mix(mix(mix(h3(i), h3(i+vec3(1,0,0)), f.x), mix(h3(i+vec3(0,1,0)), h3(i+vec3(1,1,0)), f.x), f.y), mix(mix(h3(i+vec3(0,0,1)), h3(i+vec3(1,0,1)), f.x), mix(h3(i+vec3(0,1,1)), h3(i+vec3(1,1,1)), f.x), f.y), f.z); }",
+        "float f3(vec3 p){ float s = 0.0, a = 0.5; for(int i=0;i<4;i++){ s += a*n3(p); p = p*2.07 + 3.1; a *= 0.5; } return s; }",
+        // gwiazda w komorce siatki kierunkow (ICRS): jasnosc z rozkladu wielkosci gwiazdowych, kolor z temperatury
+        "vec3 gw(vec3 w, float N, float prog){ vec3 p = w*N, c = floor(p), j = c + 0.5 + (vec3(h3(c + 1.7), h3(c + 9.2), h3(c + 4.4)) - 0.5)*0.7;",
+        "  float h = h3(c); if(h < prog) return vec3(0.0); float d = length(normalize(j)*N - p);",
+        "  float m = (h - prog)/(1.0 - prog); float I = pow(m, 3.0)*3.0 + 0.25; float T = h3(c + 3.3);",
+        "  vec3 k = T < 0.15 ? vec3(1.0, 0.72, 0.52) : (T < 0.45 ? vec3(1.0, 0.93, 0.82) : (T < 0.85 ? vec3(0.95, 0.97, 1.0) : vec3(0.72, 0.82, 1.0)));",
+        "  return k*I*exp(-d*d/0.018); }",
         "void main(){",
         "  vec3 v = normalize(vP); float y = v.y, mu = dot(v, uSun);",
-        "  vec3 zen = mix(vec3(0.20, 0.42, 0.80), vec3(0.015, 0.025, 0.06), uNoc), hor = mix(vec3(0.70, 0.82, 0.95), vec3(0.05, 0.07, 0.12), uNoc);",
-        "  float zach = (1.0 - uNoc)*smoothstep(0.35, -0.05, uSun.y);",
-        "  hor = mix(hor, vec3(1.0, 0.55, 0.28), zach*pow(max(mu, 0.0), 2.0)*0.85);",
+        "  float zmierzch = smoothstep(-0.30, 0.10, uSun.y);",
+        "  vec3 zen = mix(vec3(0.20, 0.42, 0.80), vec3(0.006, 0.010, 0.026), uNoc), hor = mix(vec3(0.70, 0.82, 0.95), vec3(0.020, 0.030, 0.060), uNoc);",
+        "  float zach = zmierzch*smoothstep(0.35, -0.05, uSun.y);",
+        "  hor = mix(hor, vec3(1.0, 0.50, 0.24), zach*pow(max(mu, 0.0), 2.0)*0.9);",
+        "  hor += vec3(0.30, 0.12, 0.20)*zach*smoothstep(0.0, -0.15, uSun.y)*(1.0 - max(mu, 0.0))*0.35;",   // pas Wenus / purpura po zachodzie
         "  vec3 c = mix(hor, zen, pow(clamp(y, 0.0, 1.0), 0.48));",
-        "  c = mix(c, mix(vec3(0.62, 0.66, 0.70), vec3(0.04), uNoc), uDeszcz*0.75);",
+        "  c = mix(c, mix(vec3(0.62, 0.66, 0.70), vec3(0.03), uNoc), uDeszcz*0.75);",
+        // nocne niebo: gwiazdy i Droga Mleczna w prawdziwej orientacji (ICRS), ekstynkcja przy horyzoncie
+        "  float widac = uNoc*uNoc*(1.0 - uDeszcz)*smoothstep(-0.02, 0.25, y)*uGwOk;",
+        "  if(widac > 0.001){ vec3 w = normalize(uGw*v);",
+        "    vec3 ngp = vec3(-0.8676661, -0.1980763, 0.4559838), gc = vec3(-0.0548755, -0.8734371, -0.4838350);",
+        "    float b = dot(w, ngp), dl = f3(w*7.0), mw = exp(-b*b/0.030)*(0.45 + 0.75*dl)*(1.0 + 2.2*pow(max(dot(w, gc), 0.0), 5.0));",
+        "    mw *= 1.0 - 0.75*exp(-b*b/0.0016)*smoothstep(0.35, 0.75, f3(w*13.0 + 5.0));",                                          // ciemne pasy pylu
+        "    vec3 st = gw(w, 210.0, 0.955) + gw(w, 70.0, 0.975)*1.6 + gw(w, 300.0, 0.94)*0.45*(0.4 + mw);",
+        "    c += (vec3(0.11, 0.115, 0.14)*mw + st)*widac; }",
+        // Ksiezyc: tarcza 0,52 st., oswietlona od Slonca (faza z geometrii), swiatlo popielate po stronie nocnej
+        "  float md = dot(v, uKs);",
+        "  if(md > 0.9995){ vec3 q = (v - uKs*md)/0.00454; float r2 = dot(q, q);",
+        "    if(r2 < 1.0){ vec3 n = q - uKs*sqrt(1.0 - r2); float L = max(dot(n, uSun), 0.0);",
+        "      float mar = 0.72 + 0.28*f3(n*5.0 + 2.0); vec3 mk = vec3(0.92, 0.90, 0.86)*mar*(L*1.15 + 0.035);",
+        "      float a = smoothstep(1.0, 0.92, r2)*(1.0 - uDeszcz*0.85)*smoothstep(-0.02, 0.03, y);",
+        "      c = mix(c, c*0.55 + mk*(0.6 + 0.8*uNoc), a*(0.35 + 0.65*uNoc)); }",
+        "    c += vec3(0.55, 0.6, 0.7)*pow(max(md, 0.0), 9000.0)*uFaza*uNoc*(1.0 - uDeszcz)*0.35; }",
         "  if(y > 0.0){",
         "    vec2 uv = v.xz/(y + 0.12)*0.55 + vec2(uCzas*0.004, uCzas*0.0015);",
         "    float pok = 0.48 - 0.25*uDeszcz, ch = smoothstep(pok, pok + 0.28, fbm(uv*1.6));",
         "    float sw = 0.55 + 0.45*fbm(uv*1.6 + uSun.xz*0.08);",
-        "    vec3 cc = mix(vec3(0.55, 0.58, 0.64), vec3(1.02, 1.0, 0.97), sw); cc = mix(cc, vec3(1.0, 0.62, 0.42), zach*0.6); cc = mix(cc, vec3(0.08, 0.09, 0.12), uNoc);",
+        "    vec3 cc = mix(vec3(0.55, 0.58, 0.64), vec3(1.02, 1.0, 0.97), sw); cc = mix(cc, vec3(1.0, 0.58, 0.38), zach*0.7); cc = mix(cc, vec3(0.035, 0.04, 0.055) + vec3(0.05)*uFaza*smoothstep(0.0, 0.3, uKs.y), uNoc);",
         "    c = mix(c, cc, ch*smoothstep(0.0, 0.18, y)*0.95);",
         "  }",
-        "  c += vec3(1.0, 0.92, 0.78)*(pow(max(mu, 0.0), 1400.0)*6.0 + pow(max(mu, 0.0), 12.0)*0.22)*(1.0 - uNoc)*(1.0 - uDeszcz*0.8);",
+        "  c += vec3(1.0, 0.92, 0.78)*(pow(max(mu, 0.0), 1400.0)*6.0 + pow(max(mu, 0.0), 12.0)*0.22)*zmierzch*(1.0 - uDeszcz*0.8)*smoothstep(-0.03, 0.01, uSun.y);",
         "  gl_FragColor = vec4(c, 1.0); }"].join("\n") });
-    NIEBO = new THREE.Mesh(new THREE.SphereGeometry(1300, 48, 24), m); NIEBO.frustumCulled = false; NIEBO.renderOrder = -1e9; NIEBO.userData._geoBaked = 1; NIEBO.userData.U = U;
-    var qn = new THREE.Quaternion(), up = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), sw = new THREE.Vector3();
+    NIEBO = new THREE.Mesh(new THREE.SphereGeometry(1300, 64, 32), m); NIEBO.frustumCulled = false; NIEBO.renderOrder = -1e9; NIEBO.userData._geoBaked = 1; NIEBO.userData.U = U;
+    var qn = new THREE.Quaternion(), qi = new THREE.Quaternion(), up = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), sw = new THREE.Vector3();
+    var mQ = new THREE.Matrix3(), mW = new THREE.Matrix3(), m4 = new THREE.Matrix4();
     NIEBO.onBeforeRender = function(r, sc, cam){
       NIEBO.position.copy(cam.position); up.copy(cam.up).normalize(); if(up.lengthSq() < 0.5) up.set(0, 1, 0);
-      qn.setFromUnitVectors(Y, up); NIEBO.quaternion.copy(qn); NIEBO.updateMatrixWorld(true);
-      if(G.slonce){ sw.set(G.slonce[0], G.slonce[1], G.slonce[2]).applyQuaternion(qn.invert()); U.uSun.value.copy(sw).normalize(); }
+      qn.setFromUnitVectors(Y, up); qi.copy(qn).invert(); NIEBO.quaternion.copy(qn); NIEBO.updateMatrixWorld(true);
+      var DB = window.__doba;
+      if(DB && DB.ok && DB.ziemia){
+        sw.set(DB.S[0], DB.S[1], DB.S[2]).applyQuaternion(qi); U.uSun.value.copy(sw).normalize();
+        sw.set(DB.ks[0], DB.ks[1], DB.ks[2]).applyQuaternion(qi); U.uKs.value.copy(sw).normalize(); U.uFaza.value = DB.faza; U.uNoc.value = Math.max(0, Math.min(1, DB.noc));
+        var W = DB.WM;                                                                   // ICRS -> swiat; do shadera: (lokalne nieba -> ICRS) = WM^T * Q
+        mW.set(W[0], W[3], W[6], W[1], W[4], W[7], W[2], W[5], W[8]);
+        mQ.setFromMatrix4(m4.makeRotationFromQuaternion(qn));
+        U.uGw.value.multiplyMatrices(mW, mQ); U.uGwOk.value = 1;
+      } else if(G.slonce){ sw.set(G.slonce[0], G.slonce[1], G.slonce[2]).applyQuaternion(qi); U.uSun.value.copy(sw).normalize(); U.uGwOk.value = 0; }
       U.uCzas.value = performance.now()/1000;
     };
     scene.add(NIEBO);
@@ -62325,6 +62380,314 @@ var MARS_DATA = {
   }
 })();
 // ==== KONIEC GRAFIKI ====
+</script>
+<script>
+// ==== MODUL DOBA START ====
+// ================================================================
+// DOBA (2026-11-28) — kod: doba/doba.js, wstawianie: _add_doba.py. Jedno Slonce oswietla wszystko.
+// ================================================================
+// Zegar gry = prawdziwy czas UTC (+ przesuniecie z klawiszy , i . — przyspieszenie czasu x1 ... x3600).
+// Swiat gry to uklad ZWIAZANY Z ZIEMIA (geoWrap: srodek Ziemi w (0,0,0), biegun polnocny na +Y, poludnik 0 na +X,
+// wschod ku -Z), wiec niebo obraca sie wokol osi Ziemi. Macierz ICRS -> swiat liczona co klatke:
+//   precesja IAU 1976 (zeta, z, theta) * nutacja (glowne wyrazy Delta psi / Delta eps) * gwiazdowy czas Greenwich
+//   (GAST = GMST IAU 1982 + rownanie punktow rownonocy) * ECEF -> os gry (X, Z, -Y)
+//   * poprawka dlugosci globu (glob gry ma 37,95 jedn./st., dane 36,86 — w miejscu gracza swiat obraca sie tak,
+//     zeby lokalny czas sloneczny odpowiadal PRAWDZIWEJ dlugosci geograficznej).
+// Z tej jednej macierzy (UKL.WM) i efemeryd JPL (Standish) wynikaja:
+//   * polozenie Slonca (UKL.S, 1 AU w skali Ziemi) — wschody, zachody, pory roku, dzien polarny, noc polarna;
+//   * polozenia planet (Merkury ... Pluton) — kraza wokol Slonca po orbitach Keplera w czasie gry;
+//   * kierunek Slonca dla Ksiezyca (MOON_SUN_DIR) i Ziemi widzianej z kosmosu (prawdziwy terminator);
+//   * gwiazdy i Droga Mleczna na nocnym niebie Ziemi (bieguny galaktyki IAU w ICRS) obracajace sie wokol Polarnej;
+//   * Ksiezyc na niebie z faza od tego samego Slonca.
+// Na planetach, Ksiezycu i stacji HELIOS uklad jest "zamrozony" (inercjalna chwila), bo tam wszystko liczy sie w
+// ukladzie lokalnym ciala — dzien i noc daje tam obrot planety (uklQ) wzgledem prawdziwego Slonca.
+(function(){
+  "use strict";
+  var D = window.__doba = { ok: false, off: 0, warp: 1, elev: 0.5, noc: 0, rano: true, ziemia: true, zamr: false,
+    WM: null, S: [1, 0, 0], ks: [0, 1, 0], faza: 1, dzien: 1, t: 0, gw: null };
+  var WARPY = [1, 10, 60, 300, 1200, 3600];
+  var D2R = Math.PI/180, AS = D2R/3600;
+  var R = null;            // referencje z zakresu gry (pobierane raz przez __ev)
+
+  // ---------- macierze 3x3 (wiersze) ----------
+  function mul(A, B){ var C = new Array(9);
+    for(var i=0;i<3;i++) for(var j=0;j<3;j++) C[i*3+j] = A[i*3]*B[j] + A[i*3+1]*B[3+j] + A[i*3+2]*B[6+j];
+    return C; }
+  function tr(M){ return [M[0],M[3],M[6], M[1],M[4],M[7], M[2],M[5],M[8]]; }
+  function app(M, v){ return [M[0]*v[0]+M[1]*v[1]+M[2]*v[2], M[3]*v[0]+M[4]*v[1]+M[5]*v[2], M[6]*v[0]+M[7]*v[1]+M[8]*v[2]]; }
+  // obroty UKLADU (jak w astrometrii): R1, R2, R3
+  function R1(a){ var c = Math.cos(a), s = Math.sin(a); return [1,0,0, 0,c,s, 0,-s,c]; }
+  function R2(a){ var c = Math.cos(a), s = Math.sin(a); return [c,0,-s, 0,1,0, s,0,c]; }
+  function R3(a){ var c = Math.cos(a), s = Math.sin(a); return [c,s,0, -s,c,0, 0,0,1]; }
+  function norm(v){ var l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0]/l, v[1]/l, v[2]/l]; }
+  function dot(a, b){ return a[0]*b[0] + a[1]*b[1] + a[2]*b[2]; }
+
+  // ---------- zegar ----------
+  D.czas = function(){ return Date.now() + D.off; };
+  var tPrev = 0;
+  function zegar(){
+    var now = Date.now(), dt = tPrev ? Math.min(0.25, (now - tPrev)/1000) : 0; tPrev = now;
+    if(D.warp > 1 && D.ziemia) D.off += dt*1000*(D.warp - 1);     // przyspieszenie tylko w ukladzie Ziemi
+    if(R && R.U) R.U.tOff = D.off;
+  }
+
+  // ---------- ICRS -> ECEF (prawdziwy uklad Ziemi w chwili t) ----------
+  function icrsDoEcef(tMs){
+    var jdUT = tMs/86400000 + 2440587.5, dUT = jdUT - 2451545.0;
+    var T = (dUT + 69.2/86400)/36525;                               // TT (Delta T ~ 69 s)
+    var ze = (2306.2181*T + 0.30188*T*T + 0.017998*T*T*T)*AS, zz = (2306.2181*T + 1.09468*T*T + 0.018203*T*T*T)*AS,
+        th = (2004.3109*T - 0.42665*T*T - 0.041833*T*T*T)*AS;
+    var P = mul(R3(-zz), mul(R2(th), R3(-ze)));
+    var Om = (125.04452 - 1934.136261*T)*D2R, L = (280.4665 + 36000.7698*T)*D2R, Lp = (218.3165 + 481267.8813*T)*D2R;
+    var dpsi = (-17.20*Math.sin(Om) - 1.32*Math.sin(2*L) - 0.23*Math.sin(2*Lp) + 0.21*Math.sin(2*Om))*AS;
+    var deps = (9.20*Math.cos(Om) + 0.57*Math.cos(2*L) + 0.10*Math.cos(2*Lp) - 0.09*Math.cos(2*Om))*AS;
+    var eps0 = (23.439291 - 0.0130042*T)*D2R;
+    var N = mul(R1(-(eps0 + deps)), mul(R3(-dpsi), R1(eps0)));
+    var gmst = 280.46061837 + 360.98564736629*dUT + 0.000387933*T*T - T*T*T/38710000;
+    var gast = (gmst*D2R + dpsi*Math.cos(eps0 + deps)) % (2*Math.PI);
+    return mul(R3(gast), mul(N, P));
+  }
+  // ECEF -> os gry, z obrotem o alfa (st.) wokol osi Ziemi (poprawka dlugosci globu w miejscu gracza)
+  function ecefDoGry(alfa){
+    var a = alfa*D2R, c = Math.cos(a), s = Math.sin(a);
+    var Rz = [c,-s,0, s,c,0, 0,0,1];                                // obrot czynny: dlugosc + alfa
+    return mul([1,0,0, 0,0,1, 0,-1,0], Rz);
+  }
+
+  // ---------- referencje z gry ----------
+  function pobierz(){
+    if(R) return true;
+    if(typeof window.__ev !== "function") return false;
+    try{
+      var ok = window.__ev("typeof UKL!=='undefined' && UKL.ok && typeof marsHelio==='function' && typeof sun!=='undefined' && !!sun");
+      if(!ok) return false;
+      R = window.__ev("({ U: UKL, helio: marsHelio, dzien: uklDzien, EE: MARS_EL_EARTH, Q: UKL_Q, cialo: uklCialo, G: UKL_G," +
+        " sun: sun, hemi: (typeof hemi!=='undefined'?hemi:null), MSD: MOON_SUN_DIR," +
+        " lonS: geoLonScale(), moonC: (typeof moonPlanetCenter==='function'?moonPlanetCenter:null)," +
+        " setDay: function(v){ dayTime = v; }," +
+        " poz: function(){ try{ if(typeof plane!=='undefined'&&plane&&plane.active&&!plane._trueSpace) return [plane.x, plane.z, 1];" +
+        "   if(typeof onFoot!=='undefined'&&onFoot&&typeof seba!=='undefined'&&seba) return [seba.pos.x, seba.pos.z, 1];" +
+        "   if(typeof carHead!=='undefined'&&carHead) return [carHead.pos.x, carHead.pos.z, 1]; }catch(e){} return null; }," +
+        " stan: function(){ var pl = (typeof MARS!=='undefined'&&MARS.on)||(typeof JOW!=='undefined'&&JOW.on)||(typeof WEN!=='undefined'&&WEN.on)||" +
+        "   (typeof STN!=='undefined'&&STN.on)||(typeof PLU!=='undefined'&&PLU.on)||(typeof URN!=='undefined'&&URN.on)||(typeof MRK!=='undefined'&&MRK.on);" +
+        "   var hel = (typeof HEL!=='undefined'&&HEL.on), ks = (typeof moonSceneOn!=='undefined'&&!!moonSceneOn);" +
+        "   var pr = false; try{ if(typeof plane!=='undefined'&&plane&&plane.active){ pr = !!(plane.spaceMode||plane.freeSpace||plane.cruise);" +
+        "     if(!pr && (plane.kind==='traveller'||plane._kosmos) && !plane.ground && typeof TRAVELLER_SPACE_ALT==='number' && plane.y > TRAVELLER_SPACE_ALT*0.55) pr = true; } }catch(e){}" +
+        "   var sts = (typeof STS!=='undefined'&&STS.spaceOn); return [pl, hel, ks, pr||sts, (typeof rain==='number'?rain:0), (typeof headlight!=='undefined'&&headlight)?headlight:null]; }," +
+        " HEL: (typeof HEL!=='undefined'?HEL:null)," +
+        " pl: [" + ["MARS:MARS_SP:MARS_EL_MARS", "JOW:JOW_SP:JOW_EL", "WEN:WEN_SP:WEN_EL", "STN:STN_SP:STN_EL", "URN:URN_SP:URN_EL", "PLU:PLU_SP:PLU_EL", "MRK:MRK_SP:MRK_EL"]
+          .map(function(s){ var a = s.split(":"); return "(typeof " + a[0] + "!=='undefined'&&typeof " + a[2] + "!=='undefined')?{n:'" + a[0] + "',X:" + a[0] + ",SP:(typeof " + a[1] + "!=='undefined'?" + a[1] + ":null),EL:" + a[2] + "}:null"; }).join(",") + "]" +
+        "})");
+      R.pl = R.pl.filter(function(p){ return p && p.X && p.X.C; });
+      // stala skala odleglosci planet (ta sama co w uklInit i *SpaceInit: Mars = 600 000 jedn. w chwili startu)
+      var d0 = R.dzien(R.U.t0), rE0 = R.helio(R.EE, d0), rM0 = R.helio(R.pl[0] && R.pl[0].n === "MARS" ? R.pl[0].EL : R.EE, d0);
+      var dM = Math.hypot(rM0[0]-rE0[0], rM0[1]-rE0[1], rM0[2]-rE0[2]);
+      R.kd = ((R.pl[0] && R.pl[0].SP && R.pl[0].SP.D) ? R.pl[0].SP.D : 600000)/dM;
+      R.W0m = mul(R.G, tr(R.cialo("mars", R.U.t0)));                   // uklad lokalny Marsa (jak w uklInit)
+      R.amb = null; window.scene.children.forEach(function(o){ if(o.isAmbientLight && !R.amb && Math.abs(o.intensity - 0.28) < 1e-3) R.amb = o; });
+      R.sunKol = R.sun.color.clone();
+      return true;
+    }catch(e){ console.warn("doba: referencje", e); R = null; return false; }
+  }
+
+  // ---------- rama: macierz ICRS -> swiat ----------
+  var qCel = null, qAkt = null, alfa = 0, dogon = 0;
+  function macierzDoQ(M){ return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().set(M[0],M[1],M[2],0, M[3],M[4],M[5],0, M[6],M[7],M[8],0, 0,0,0,1)); }
+  function qDoMacierzy(q){ var m = new THREE.Matrix4().makeRotationFromQuaternion(q).elements;      // kolumnowo
+    return [m[0],m[4],m[8], m[1],m[5],m[9], m[2],m[6],m[10]]; }
+
+  // przesun obiekty "zapieczone" w srodku planety (kule, grupy, ksiezyce) razem z nim
+  function przesunPlanete(p, nC){
+    var C = p.X.C, dx = nC[0] - C.x, dy = nC[1] - C.y, dz = nC[2] - C.z;
+    if(Math.abs(dx) + Math.abs(dy) + Math.abs(dz) < 1e-6) return;
+    var tol = 2 + 1e-9*Math.hypot(C.x, C.y, C.z), lista = [];
+    var sc = window.scene.children;
+    for(var i=0;i<sc.length;i++){ var o = sc[i]; if(Math.abs(o.position.x - C.x) < tol && Math.abs(o.position.y - C.y) < tol && Math.abs(o.position.z - C.z) < tol) lista.push(o); }
+    for(var k in p.X){ var v = p.X[k]; if(v && v.isObject3D && !v.parent && lista.indexOf(v) < 0 && Math.abs(v.position.x - C.x) < tol && Math.abs(v.position.y - C.y) < tol && Math.abs(v.position.z - C.z) < tol) lista.push(v); }
+    for(var j=0;j<lista.length;j++){ lista[j].position.x += dx; lista[j].position.y += dy; lista[j].position.z += dz; lista[j].updateMatrixWorld(true); }
+    C.set(nC[0], nC[1], nC[2]);
+    if(p.SP){ if(p.SP.C){ p.SP.C.x = nC[0]; p.SP.C.y = nC[1]; p.SP.C.z = nC[2]; } }
+  }
+
+  function rama(){
+    var U = R.U, t = D.czas(), st = R.stan();
+    var naPl = st[0], naHel = st[1], naKs = st[2];
+    var pz = R.poz();
+    if(pz && !naPl && !naHel && !naKs){
+      var zs = 8427.208, zn = -2260.553, fx = pz[0], fz = pz[1], zl = 0;               // zapis "za biegunem" (geoPrzezBiegun): odbicie + 180 st.
+      for(var ii=0; ii<8; ii++){ if(fz > zs){ fz = 2*zs - fz; zl++; } else if(fz < zn){ fz = 2*zn - fz; zl++; } else break; }
+      if(zl & 1) fx += 180*R.lonS;
+      pz = [fx, fz];
+      var lr = (pz[0] + 705.39025)/36.86476, lg = (pz[0] + 705.39025)/R.lonS;
+      alfa = lg - lr;
+      D.lat = (3083.32742 - pz[1])/59.37645; D.lonR = ((lr + 180)%360 + 360)%360 - 180; D.lonG = lg; D.px = pz[0]; D.pz = pz[1];
+    }
+    var cam = window.camera, dC = cam ? Math.hypot(cam.position.x, cam.position.y, cam.position.z) : 0;
+    D.ziemia = !naPl && !naHel && !naKs && dC < 1.2e5;
+    D.zamr = !D.ziemia;
+    D.st = st;
+    var Mcel = mul(ecefDoGry(alfa), icrsDoEcef(t));
+    qCel = macierzDoQ(Mcel);
+    if(!qAkt){ qAkt = qCel.clone(); }
+    else if(D.ziemia){
+      var kat = qAkt.angleTo(qCel);
+      if(dogon || kat > 0.02){ dogon = 1; qAkt.slerp(qCel, 0.06); if(qAkt.angleTo(qCel) < 1e-4){ qAkt.copy(qCel); dogon = 0; } }   // powrot do Ziemi: niebo dogania czas
+      else qAkt.copy(qCel);
+    }
+    var WMold = U.WM, WM = qDoMacierzy(qAkt);
+    D.WM = WM;
+    var zmiana = !WMold || WMold.some(function(v, i){ return Math.abs(v - WM[i]) > 1e-12; });
+    var d = R.dzien(t), rE = R.helio(R.EE, d);
+    D.S = norm(app(WM, [-rE[0], -rE[1], -rE[2]]));
+    if(zmiana && !D.zamr){
+      U.WM = WM; U.R = mul(WM, tr(R.W0m));
+      for(var k in R.Q) if(R.Q[k]) R.Q[k].t = -1;                      // uklQ: przelicz obroty planet w nowej ramie
+      var sS = app(WM, [-rE[0], -rE[1], -rE[2]]);
+      U.S.set(sS[0]*U.AU, sS[1]*U.AU, sS[2]*U.AU);
+      if(U.sunGrp){ U.sunGrp.position.copy(U.S); U.sunGrp.updateMatrixWorld(true); }
+      var l = Math.hypot(sS[0], sS[1], sS[2]); R.MSD.x = sS[0]/l; R.MSD.y = sS[1]/l; R.MSD.z = sS[2]/l;
+      // planety na orbitach: C = kd * WM * (r_planety - r_Ziemi)
+      for(var i=0;i<R.pl.length;i++){
+        var p = R.pl[i], rp = R.helio(p.EL, d), v = [rp[0]-rE[0], rp[1]-rE[1], rp[2]-rE[2]], c = app(WM, v);
+        przesunPlanete(p, [c[0]*R.kd, c[1]*R.kd, c[2]*R.kd]);
+        if(p.SP && p.SP.D) p.SP.D = R.kd*Math.hypot(v[0], v[1], v[2]);
+      }
+      // stacja HELIOS (3 RS od Slonca, na linii Slonce-Ziemia z chwili budowy): obraca sie razem z niebem
+      var H = R.HEL;
+      if(H && H.P && WMold){
+        var dW = macierzDoQ(mul(WM, tr(WMold)));
+        H.P.applyQuaternion(dW); if(H.sW) H.sW.applyQuaternion(dW);
+        if(H.F){ H.F.E.applyQuaternion(dW); H.F.U.applyQuaternion(dW); H.F.S.applyQuaternion(dW); }
+        if(H.Qf){ H.Qf.premultiply(dW); H.Qfi = H.Qf.clone().invert(); }
+        if(H.root && !H.on){ H.root.position.copy(H.P); H.root.quaternion.copy(H.Qf); H.root.updateMatrixWorld(true); }
+      }
+    }
+    // Ksiezyc na niebie Ziemi i jego faza
+    if(R.moonC){ try{ var mc = R.moonC(), cp = cam.position; D.ks = norm([mc.x - cp.x, mc.y - cp.y, mc.z - cp.z]); D.faza = 0.5*(1 - dot(norm([mc.x, mc.y, mc.z]), D.S)); }catch(eM){} }
+    D.t = t;
+  }
+
+  // ---------- wysokosc Slonca w miejscu gracza -> dzien, zmierzch, noc ----------
+  function lokalnie(){
+    var la = (D.lat || 52)*D2R, lo = (D.lonG || 19)*D2R, cl = Math.cos(la), sl = Math.sin(la), co = Math.cos(lo), so = Math.sin(lo);
+    var up = [cl*co, sl, -cl*so], east = [-so, 0, -co];
+    D.up = up;
+    var s = D.S, e = Math.asin(Math.max(-1, Math.min(1, dot(up, s))));
+    D.elev = e; D.rano = dot(east, s) > 0;
+    var eD = e/D2R;
+    // dzien (0..1): pelne swiatlo od +8 st., zero na -1 st. (refrakcja + promien tarczy), cywilny zmierzch do -6 st.
+    D.dzien = sstep(-1.0, 8.0, eD);
+    D.noc = 1 - sstep(-10.0, 1.0, eD);
+    // dayTime gry (kolory nieba, okna, latarnie, gadka) z prawdziwej wysokosci Slonca
+    var dt;
+    if(D.rano){
+      if(eD < -8) dt = 0.0; else if(eD < 4) dt = 0.12*(eD + 8)/12; else dt = 0.12 + 0.25*Math.min(1, (eD - 4)/30);
+    } else {
+      if(eD > 15) dt = 0.37 + 0.25*(1 - Math.min(1, (eD - 15)/30)); else if(eD > 2) dt = 0.62 + 0.16*(15 - eD)/13;
+      else if(eD > -8) dt = 0.78 + 0.10*(2 - eD)/10; else dt = 0.93;
+    }
+    D.dayTime = dt;
+    try{ R.setDay(dt); }catch(eS){}
+  }
+  function sstep(a, b, x){ var t = Math.max(0, Math.min(1, (x - a)/(b - a))); return t*t*(3 - 2*t); }
+
+  // ---------- swiatla sceny tuz przed renderem (po kamerze gry, ktora ustawia cien za graczem) ----------
+  var kTmp = null, kNoc = null;
+  function swiatla(){
+    if(!D.ok || !D.ziemia) return;
+    var st = D.st || [], prozn = st[3], rain = +st[4] || 0, sun = R.sun;
+    if(!sun || !sun.target) return;
+    var tp = sun.target.position, dist = Math.max(60, sun.position.distanceTo(tp)) || 166;
+    if(prozn){                                                        // kosmos przy Ziemi: pelne Slonce z prawdziwego kierunku
+      sun.position.set(tp.x + D.S[0]*dist, tp.y + D.S[1]*dist, tp.z + D.S[2]*dist);
+      sun.color.copy(R.sunKol);
+      return;
+    }
+    var dz = D.dzien, ks = D.ks, ksUp = D.up ? dot(ks, D.up) : 0;
+    if(dz > 0.001 || ksUp <= 0.02){
+      sun.position.set(tp.x + D.S[0]*dist, tp.y + D.S[1]*dist, tp.z + D.S[2]*dist);
+      // kolor: nisko nad horyzontem dluga droga przez atmosfere — cieple, czerwonawe swiatlo
+      var eD = D.elev/D2R, w = sstep(0, 25, eD);
+      if(!kTmp) kTmp = new THREE.Color();
+      kTmp.setRGB(1.0, 0.62 + 0.32*w, 0.38 + 0.50*w); sun.color.copy(R.sunKol).multiply(kTmp);
+      sun.intensity = 1.25*dz*(1 - rain*0.45)*(0.55 + 0.45*w);
+    } else {                                                          // noc: Ksiezyc swieci odbitym swiatlem (faza)
+      sun.position.set(tp.x + ks[0]*dist, tp.y + ks[1]*dist, tp.z + ks[2]*dist);
+      if(!kNoc) kNoc = new THREE.Color(0.62, 0.72, 1.0);
+      sun.color.copy(kNoc);
+      sun.intensity = 0.32*Math.pow(D.faza, 1.5)*sstep(0.0, 0.25, ksUp)*(1 - rain*0.7)*(1 - D.dzien);
+    }
+    var jasno = 0.10 + 0.90*sstep(-12, 6, D.elev/D2R);                   // niebo rozprasza swiatlo jeszcze po zachodzie
+    if(R.hemi) R.hemi.intensity = (0.08 + 0.92*jasno)*(1 - rain*0.28)*0.95;
+    if(R.amb) R.amb.intensity = 0.28*(0.25 + 0.75*jasno);
+  }
+
+  // ---------- HUD: zegar i przyspieszenie ----------
+  var hud = null;
+  function budujHud(){
+    hud = document.createElement("div");
+    hud.style.cssText = "position:fixed;left:50%;bottom:8px;transform:translateX(-50%);z-index:60;font:600 12px/1.2 system-ui,sans-serif;color:#fff;" +
+      "background:rgba(10,14,24,.55);padding:4px 10px;border-radius:12px;display:flex;gap:8px;align-items:center;user-select:none;pointer-events:auto;backdrop-filter:blur(4px)";
+    hud.innerHTML = '<span data-b="-" style="cursor:pointer;padding:0 4px">⏪</span><span data-c></span><span data-b="+" style="cursor:pointer;padding:0 4px">⏩</span>';
+    hud.addEventListener("click", function(e){ var b = e.target.getAttribute && e.target.getAttribute("data-b"); if(b) zmienWarp(b === "+" ? 1 : -1); if(e.target.hasAttribute && e.target.hasAttribute("data-c")) { D.off = 0; D.warp = 1; komunikat("Czas rzeczywisty"); } });
+    document.body.appendChild(hud);
+  }
+  function zmienWarp(k){
+    var i = WARPY.indexOf(D.warp); i = Math.max(0, Math.min(WARPY.length - 1, i + k)); D.warp = WARPY[i];
+    komunikat(D.warp === 1 ? "Czas ×1 (rzeczywisty bieg)" : "Czas ×" + D.warp + " — doba w " + fmtDoby(86400/D.warp));
+  }
+  function fmtDoby(s){ return s >= 3600 ? (s/3600).toFixed(1).replace(".0", "") + " h" : Math.round(s/60) + " min"; }
+  function komunikat(t){ try{ window.__ev("typeof toast==='function' && toast(" + JSON.stringify(t) + ", false)"); }catch(e){} }
+  var hudT = 0;
+  function hudTick(){
+    if(!hud) return;
+    var now = Date.now(); if(now - hudT < 400) return; hudT = now;
+    var t = new Date(D.czas()), lon = (typeof D.lonR === "number") ? D.lonR : 19;
+    // czas strefowy ze wspolrzednych: lokalny czas cywilny ~ UTC + round(lon/15); dla Polski CET/CEST z regul UE
+    var off = Math.round(lon/15), nazwa = "UTC" + (off >= 0 ? "+" : "") + off;
+    if(lon > 14 && lon < 24.2 && D.lat > 49 && D.lat < 55){ off = letni(t) ? 2 : 1; nazwa = off === 2 ? "CEST" : "CET"; }
+    var lt = new Date(t.getTime() + off*3600000), hh = ("0" + lt.getUTCHours()).slice(-2), mm = ("0" + lt.getUTCMinutes()).slice(-2);
+    var dd = ("0" + lt.getUTCDate()).slice(-2) + "." + ("0" + (lt.getUTCMonth() + 1)).slice(-2) + "." + lt.getUTCFullYear();
+    var eD = D.elev/D2R, ik = eD > 0 ? "☀️" : (eD > -6 ? "🌅" : "🌙");
+    var c = hud.querySelector("[data-c]");
+    c.textContent = ik + " " + hh + ":" + mm + " " + nazwa + " · " + dd + " · Słońce " + (eD >= 0 ? "+" : "") + eD.toFixed(1) + "°" + (D.warp > 1 ? " · ×" + D.warp : "") + (D.zamr ? " · ❄" : "");
+    var gh = document.getElementById("hud"), ls = document.getElementById("loseScreen");
+    function wid(el){ return !!el && getComputedStyle(el).display !== "none" && getComputedStyle(el).visibility !== "hidden" && el.getClientRects().length > 0; }
+    var gra = wid(gh) && !wid(ls) && !wid(document.getElementById("menu"));              // tylko w trakcie jazdy (bez menu i ekranu przegranej)
+    hud.style.display = (!gra || (D.st && (D.st[0] || D.st[1]))) ? "none" : "flex";
+  }
+  function letni(t){                                                   // UE: ostatnia niedziela marca 1:00 UTC .. ostatnia niedziela pazdziernika 1:00 UTC
+    var y = t.getUTCFullYear();
+    function ostNd(m){ var d = new Date(Date.UTC(y, m + 1, 0, 1)); d.setUTCDate(d.getUTCDate() - d.getUTCDay()); return d.getTime(); }
+    var a = ostNd(2), b = ostNd(9), x = t.getTime(); return x >= a && x < b;
+  }
+  window.addEventListener("keydown", function(e){
+    if(e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+    if(e.code === "Period"){ zmienWarp(1); }
+    else if(e.code === "Comma"){ zmienWarp(-1); }
+    else if(e.code === "Slash" && e.shiftKey){ D.off = 0; D.warp = 1; komunikat("Czas rzeczywisty"); }
+  });
+
+  // ---------- petla ----------
+  function krok(){
+    if(!pobierz()) return;
+    if(!D.ok){
+      D.ok = true; budujHud();
+      var r = window.renderer, sR = r.render;
+      r.render = function(s, c){ if(s === window.scene){ try{ swiatla(); }catch(e){ } } return sR.apply(this, arguments); };
+      console.log("[doba] prawdziwe Slonce: zegar UTC, rama ICRS->ECEF, planety na orbitach");
+    }
+    zegar();
+    rama();
+    if(D.ziemia) lokalnie();
+    hudTick();
+  }
+  var raf = window.requestAnimationFrame.bind(window);
+  window.requestAnimationFrame = function(cb){
+    return raf(function(ts){ try{ krok(); }catch(e){ if(!D._blad){ D._blad = 1; console.warn("doba:", e); } } cb(ts); });
+  };
+})();
+// ==== KONIEC DOBY ====
 </script>
 </body>
 </html>
