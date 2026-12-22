@@ -24295,6 +24295,7 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
       var kB = 1.0e7, cB = 3.0e4, muB = 0.35, FyB = 1.2e5; // budynek (sciana)
       S.kontaktNadwozia = 0;
       if(!S.zgniot){ S.zgniot = []; S._zgKontakt = []; S._zgCzas = []; }
+      var cienkie = null; for(var bc=0;bc<blisko.length;bc++) if(blisko[bc].r < 1.2){ cienkie = []; break; }
       for(var i=0;i<D.punkty.length;i++){
         // zgniot punktu znika, gdy punkt dluzej nie dotyka sciany (wgniecenia
         // nie ma w modelu graficznym, wiec trwale "skrocenie" bryly bylo by
@@ -24334,6 +24335,7 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
             var Fcb = vadd(vmul(nb, Fnb), Ffb);
             vaddTo(F, Fcb); vaddTo(Tq, vcross(vsub(P, S.p), Fcb));
             if(-vnb > S.uderzenie) S.uderzenie = -vnb;       // predkosc zderzenia (dla dzwieku/iskier)
+            if(cienkie) cienkie[b] = 1;
           }
         }
         // sciany rury (od srodka): punkt dalej od osi niz promien rury, ponizej jej wylotu
@@ -24352,6 +24354,30 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
             if(-vnr > S.uderzenie) S.uderzenie = -vnr;
           }
         }
+      }
+      // CIENKIE SLUPY: walec wezszy niz odstep punktow nadwozia (latarnia, filar wiaty, slup bramy) wchodzil miedzy nimi
+      // i auto przejezdzalo na wylot. Tu os walca sprawdzana jest z calym prostokatnym obrysem auta.
+      if(cienkie) for(var c=0;c<blisko.length;c++){
+        var C = blisko[c]; if(C.r >= 1.2 || cienkie[c]) continue;
+        var O = D.obrys, l = vadd(qrotInv(S.q, V(C.x - S.p.x, 0, C.z - S.p.z)), D.cg), qx = Math.max(O.x0, Math.min(O.x1, l.x)), qz = Math.max(O.z0, Math.min(O.z1, l.z));
+        var ex = qx - l.x, ez = qz - l.z, ed = Math.sqrt(ex*ex + ez*ez), penC, nl;
+        // bok, ktorym slup wszedl w obrys, jest pamietany do konca kontaktu (glebokie wgniecenie nie wypycha auta druga strona)
+        var pam = S._slup && Math.abs(S._slup.x - C.x) + Math.abs(S._slup.z - C.z) < 0.5 ? S._slup : null;
+        if(ed > 1e-6){ penC = C.r - ed; if(penC <= 0){ if(pam) S._slup = null; continue; } nl = V(ex/ed, 0, ez/ed); S._slup = { x: C.x, z: C.z, n: Math.abs(nl.z) >= Math.abs(nl.x) ? V(0, 0, nl.z > 0 ? 1 : -1) : V(nl.x > 0 ? 1 : -1, 0, 0) }; }
+        else {
+          if(pam) nl = pam.n; else { var vl = qrotInv(S.q, S.v); nl = Math.abs(vl.z) >= Math.abs(vl.x) ? V(0, 0, vl.z > 0 ? -1 : 1) : V(vl.x > 0 ? -1 : 1, 0, 0); S._slup = { x: C.x, z: C.z, n: nl }; }
+          penC = C.r + (nl.z < 0 ? O.z1 - l.z : nl.z > 0 ? l.z - O.z0 : nl.x < 0 ? O.x1 - l.x : l.x - O.x0);
+        }
+        var Lp = V(qx, D.cg.y, qz), ip = najblizszyPunkt(D, Lp), Pc = punktSwiat(S, Lp), nc = qrot(S.q, nl), vc = predkoscPunktu(S, Pc); nc.y = 0; var nd = vlen(nc); if(nd < 0.2) continue; nc = vmul(nc, 1/nd);
+        // zgniot na slupie: opor rosnie z glebokoscia (blacha -> podluznice -> silnik); odbicie tylko z czesci sprezystej
+        var vnc = vdot(vc, nc), zc = S.zgniot[ip] || 0, Fe = kB*(penC - zc), Fyc = FyB*2*(1 + 4*penC*penC);
+        if(Fe > Fyc){ zc = penC - Fyc/kB; Fe = Fyc; }
+        if(vnc > 0) Fe = Math.min(Fe, FyB);
+        S.zgniot[ip] = zc; S._zgKontakt[ip] = 1; uszkodz(S, ip, zc);
+        var Fnc = Math.max(0, Fe + (vnc < 0 ? -cB*vnc : 0)), Vc = vsub(vc, vmul(nc, vnc)), vtc = vlen(Vc);
+        var Fk = vadd(vmul(nc, Fnc), vtc > 1e-4 ? vmul(Vc, -muB*Fnc*Math.tanh(vtc/0.2)/vtc) : V(0,0,0));
+        vaddTo(F, Fk); vaddTo(Tq, vcross(vsub(Pc, S.p), Fk));
+        if(-vnc > S.uderzenie) S.uderzenie = -vnc;
       }
     }
 
@@ -46215,6 +46241,7 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
     if(sw === 3 && typeof jowPzSciany === "function") jowPzSciany(p);          // budynki stacji na Jowiszu
     if(sw === 5 && typeof stnPzSciany === "function") stnPzSciany(p);          // budynki stacji na Saturnie
     if(sw === 7 && typeof urnPzSciany === "function") urnPzSciany(p);
+    /*BAZY: pieszo*/ if((sw === 6 || sw === 8) && window.__bazy) window.__bazy.pieszo(sw === 6 ? "plu" : "mrk", bzApi(sw === 6 ? "plu" : "mrk"), p);
     if(sw === 9 && typeof helPzSciany === "function") helPzSciany(p);          // budynki i burty stacji Helios          // budynki stacji na Uranie
     if(sw === 2 && typeof mdPieszoSciany === "function") mdPieszoSciany(p);  // sciany studni na wylot (Mars)
     PZ.podpora = pzAuta(sw, p);                                               // auta: sciany z bokow, dach jako podloga (wskakiwanie)
@@ -49335,6 +49362,38 @@ var MARS_DATA = {
   // (trojplanarnie, zanika z odlegloscia), pyl atmosfery policzony wzdluz promienia (gestosc ~ exp(-h/H)).
   // Bez swiatel sceny: te sama planete rysuje przebieg Ziemi, Ksiezyca, kosmosu i Marsa.
   var MARS_U = null;
+  /*BAZY: wspolne*/
+  window.__bzU = function(){ var o = window.__bzU.o; if(o) return o; o = window.__bzU.o = { uBzP: { value: new THREE.Vector3() }, uBzK: { value: new THREE.Vector3(0, 0, 1) }, uBzI: { value: 0 }, uBzL: { value: [] }, uBzC: { value: [] }, uBzT: { value: null }, uBzM: { value: new THREE.Matrix4() }, uBzS: { value: 0 } };
+    for(var i=0;i<8;i++){ o.uBzL.value.push(new THREE.Vector4(0, 0, 0, 1)); o.uBzC.value.push(new THREE.Vector3()); } return o; };
+  function bzUni(o){ var U = window.__bzU(); for(var k in U) o[k] = U[k]; return o; }
+  var BZ_GLSL = ["uniform vec3 uBzP; uniform vec3 uBzK; uniform float uBzI; uniform vec4 uBzL[8]; uniform vec3 uBzC[8]; uniform sampler2D uBzT; uniform mat4 uBzM; uniform float uBzS;",
+    "float bzRoz(vec4 v){ return dot(v, vec4(255.0/256.0/(256.0*256.0*256.0), 255.0/256.0/(256.0*256.0), 255.0/256.0/256.0, 255.0/256.0)); }",
+    "float bzCien(vec3 p){ if(uBzS < 0.5) return 1.0; vec3 q = (uBzM*vec4(p, 1.0)).xyz; if(q.x < 0.002 || q.x > 0.998 || q.y < 0.002 || q.y > 0.998 || q.z > 0.999) return 1.0; float s = 0.0; for(int i=-1;i<=1;i++) for(int j=-1;j<=1;j++) s += step(q.z - 0.0006, bzRoz(texture2D(uBzT, q.xy + vec2(float(i), float(j))*0.00055))); vec2 e = min(q.xy, 1.0 - q.xy); return mix(1.0, s/9.0, smoothstep(0.0, 0.05, min(e.x, e.y))); }",
+    "vec3 bzLampy(vec3 p, vec3 n){ vec3 s = vec3(0.0); if(uBzI > 0.001){ vec3 v = uBzP - p; float d = length(v); v /= d; float c = dot(-v, uBzK); s += vec3(1.0, 0.95, 0.86)*uBzI*(smoothstep(0.80, 0.93, c) + 0.06*smoothstep(0.4, 0.8, c))*(0.35 + 0.65*max(dot(n, v), 0.0))/(1.0 + d*d/900.0); }",
+    "  for(int i=0;i<8;i++){ vec3 v = uBzL[i].xyz - p; float d2 = dot(v, v), r = uBzL[i].w; if(d2 < r*r){ float f = 1.0 - d2/(r*r); s += uBzC[i]*(0.2 + 0.8*max(dot(n, v/sqrt(d2)), 0.0))*f*f/(1.0 + d2*0.045); } } return s; }"].join("\n");
+  function bzStan(){
+    var o = { auto: (typeof carObj !== "undefined") ? carObj : null, pieszo: (typeof onFoot !== "undefined") && !!onFoot, lot: (typeof plane !== "undefined") && !!(plane && plane.active), refl: (typeof headlight !== "undefined") ? headlight : null, poz: (window.carHead && carHead.pos) ? carHead.pos : null };
+    function w(k, dz, sl, C, gr){ o.k = k; o.dz = dz == null ? 1 : Math.max(0, Math.min(1, dz)); o.slonce = sl; o.C = C; o.grunt = gr || null; return o; }
+    if(typeof HEL !== "undefined" && HEL.on) return w("hel", 0.85, HEL.sun, HEL.root.position);
+    if(typeof RB !== "undefined" && RB.on) return w("rb", RB.dayMix, STN.sun, STN.C);
+    if(typeof MARS !== "undefined" && MARS.on) return w("mars", MARS.dayMix, MARS.sun, MARS.C, MARS.grp);
+    if(typeof JOW !== "undefined" && JOW.on) return w("jow", JOW.dayMix, JOW.sun, JOW.C);
+    if(typeof STN !== "undefined" && STN.on) return w("stn", STN.dayMix, STN.sun, STN.C);
+    if(typeof URN !== "undefined" && URN.on) return w("urn", URN.dayMix, URN.sun, URN.C);
+    if(typeof PLU !== "undefined" && PLU.on) return w("plu", PLU.dayMix, PLU.sun, PLU.C, PLU.grp);
+    if(typeof MRK !== "undefined" && MRK.on) return w("mrk", MRK.dayMix, MRK.sun, MRK.C, MRK.grp);
+    if(typeof WEN !== "undefined" && WEN.on) return w("wen", WEN.dayMix, null, WEN.C, WEN.grp);
+    if(typeof moonSceneOn !== "undefined" && moonSceneOn) return w("ks", 1, null, null);
+    return null;
+  }
+  // plac bazy na Plutonie i Merkurym: promien 54 jedn. rowno, do 100 jedn. lagodnie w prawdziwa rzezbe (obraz i fizyka z tych samych danych)
+  function bzPlat(P, dem, mpu, lonDeg, latDeg, h){
+    var L = P.LAND, D = Math.PI/180, dl = lonDeg - L.lon/D; while(dl > 180) dl -= 360; while(dl < -180) dl += 360;
+    var dN = (latDeg - L.lat/D)*D*P.R, dE = dl*D*P.R*Math.cos(L.lat), d = Math.hypot(dE + 2, dN - 12); if(d >= 100) return h;
+    if(P._h0 == null) P._h0 = dem(L.lon/D, L.lat/D)/mpu; var w = Math.max(0, Math.min(1, (d - 54)/46)); w = 1 - w*w*(3 - 2*w); return h + w*(P._h0 - h);
+  }
+  function bzApi(k){ if(bzApi[k]) return bzApi[k]; var P = k === "plu" ? PLU : MRK, L = P.LAND; return bzApi[k] = { C: P.C, unit: marsUnit, r: k === "plu" ? pluRad(pluGrunt(L.lat, L.lon)) : mrkRad(mrkGrunt(L.lat, L.lon)), w: function(dE, dN){ var p = marsMove(L.lat, L.lon, 1, 0, dE, P.R); return marsMove(p.lat, p.lon, 0, 1, dN, P.R); } }; }
+  function bzKola(k, F){ return window.__bazy ? window.__bazy.kolaLok(k, bzApi(k), F, mfDoLok) : []; }
   function marsUniforms(){
     if(MARS_U) return MARS_U;
     MARS_U = {
@@ -49354,7 +49413,7 @@ var MARS_DATA = {
   function marsTerrainMat(map){
     var U = marsUniforms();
     return new THREE.ShaderMaterial({
-      uniforms: { map: { value: map }, uDet: U.uDet, uSun: U.uSun, uCamRel: U.uCamRel, uR: U.uR, uHaze: U.uHaze, uHazeK: U.uHazeK, uHazeH: U.uHazeH, uTint: U.uTint, uDzA: U.uDzA, uDzR2: U.uDzR2 },
+      /*BAZY: grunt mars*/ uniforms: bzUni({ map: { value: map }, uDet: U.uDet, uSun: U.uSun, uCamRel: U.uCamRel, uR: U.uR, uHaze: U.uHaze, uHazeK: U.uHazeK, uHazeH: U.uHazeH, uTint: U.uTint, uDzA: U.uDzA, uDzR2: U.uDzR2 }),
       vertexShader: [
         "varying vec2 vUv; varying vec3 vN; varying vec3 vP; varying vec3 vV; uniform vec3 uCamRel;",
         "void main(){ vUv = uv; vN = normal; vP = position; vV = position - uCamRel;",
@@ -49370,6 +49429,7 @@ var MARS_DATA = {
         "  off = vec3(0.0, na.x, na.y)*w.x + vec3(nb.x, 0.0, nb.y)*w.y + vec3(nc.x, nc.y, 0.0)*w.z;",
         "  return a.b*w.x + b.b*w.y + c.b*w.z;",
         "}",
+        BZ_GLSL,
         "void main(){",
         "  float sDz = dot(vP, uDzA); if(dot(vP, vP) - sDz*sDz < uDzR2) discard;",   // otwor studni na wylot (oba konce osi)
         "  vec3 up = normalize(vP);",
@@ -49388,10 +49448,11 @@ var MARS_DATA = {
         "  base *= clamp(m, 0.5, 1.45);",
         "  n = normalize(n + o1*1.0*f1 + o2*0.8*f2 + o3*0.5*f3);",
         "  float lg = dot(up, uSun);",                                   // wysokosc Slonca nad lokalnym horyzontem
-        "  float dif = max(dot(n, uSun), 0.0) * smoothstep(-0.07, 0.09, lg);",
+        "  float dif = max(dot(n, uSun), 0.0) * smoothstep(-0.07, 0.09, lg) * bzCien(vP);",
         "  float sky = smoothstep(-0.20, 0.30, lg);",
         "  vec3 sunC = mix(vec3(1.0, 0.62, 0.42), vec3(1.0, 0.96, 0.90), smoothstep(0.0, 0.35, lg));",
         "  vec3 col = base * (sunC*dif*1.05 + vec3(0.30, 0.24, 0.19)*sky + vec3(0.022, 0.022, 0.028));",
+        "  col += base*bzLampy(vP, n);",
         "  float hc = max(length(uCamRel) - uR, 0.0), hf = max(length(vP) - uR, -40.0);",
         "  float e0 = exp(-hc/uHazeH), e1 = exp(-hf/uHazeH), dh = hf - hc;",
         "  float mean = abs(dh) < 0.05 ? e0 : (e0 - e1)*uHazeH/dh;",    // srednia gestosc na odcinku
@@ -49629,6 +49690,7 @@ var MARS_DATA = {
   }
   function marsBuildBlok(x, z, nr, special){
     var g = marsGroundGroup(x, z), W = 26, Hh = 14, Dd = 6;
+    /*BAZY: mars blok*/ return window.__bazy.blok(g, { nr: nr, spec: special, sub: special ? "Kozłówka · Mars" : "Osiedle na Kozłówce", pl: "mars" });
     var side = new THREE.MeshStandardMaterial({ color: 0xb8b2a2, roughness: 0.95 });
     var fac = marsFacadeMat();
     var b = new THREE.Mesh(new THREE.BoxGeometry(W, Hh, Dd), [side, side, side, side, fac, fac]);
@@ -49645,47 +49707,16 @@ var MARS_DATA = {
     // bloki osiedla; nr 5 = blok Seby ZIOMa
     marsBuildBlok(-100, -95, 3, false); marsBuildBlok(-60, -95, 5, true);
     marsBuildBlok(-20, -95, 7, false); marsBuildBlok(20, -95, 9, false);
-    // brama osiedla
-    var gt = marsGroundGroup(-60, -45);
-    marsBox(gt, 0.6, 7, 0.6, kw, -11, 3.5, 0); marsBox(gt, 0.6, 7, 0.6, kw, 11, 3.5, 0);
-    var big = marsSignMesh("OSIEDLE NA KOZŁÓWCE", "W KRAKOWIE · baza na Marsie", 22, 3.6, "#1d2a3a", "#ffe9a8", "#ffe9a8"); big.position.set(0, 7.8, 0); gt.add(big);
-    // garaz
-    var ga = marsGroundGroup(70, -40);
-    marsBox(ga, 16, 6, 11, new THREE.MeshStandardMaterial({ color: 0x8a8576, roughness: 0.9 }), 0, 3, 0);
-    marsBox(ga, 9, 4.6, 0.3, new THREE.MeshStandardMaterial({ color: 0x2a2f36, roughness: 0.6, metalness: 0.4 }), 0, 2.4, 5.65);
-    var gs = marsSignMesh("GARAŻ", "serwis · Kozłówka", 8, 1.8, "#2a2f36", "#ffd24a"); gs.position.set(0, 6.9, 5.7); ga.add(gs);
-    // bar z wodka
-    var ba = marsGroundGroup(105, -40);
-    var barM = new THREE.MeshStandardMaterial({ color: 0x6a3a30, roughness: 0.9, side: THREE.DoubleSide });
-    marsBox(ba, 14, 5, 0.3, barM, 0, 2.5, -4.35); marsBox(ba, 0.3, 5, 9, barM, -6.85, 2.5, 0); marsBox(ba, 0.3, 5, 9, barM, 6.85, 2.5, 0);   // tyl, boki
-    marsBox(ba, 5.8, 5, 0.3, barM, -4.1, 2.5, 4.35); marsBox(ba, 5.8, 5, 0.3, barM, 4.1, 2.5, 4.35); marsBox(ba, 2.4, 1.6, 0.3, barM, 0, 4.2, 4.35);   // przod z drzwiami
-    marsBox(ba, 14.2, 0.3, 9.2, barM, 0, 5.1, 0);                                                                                                   // dach
-    var bs = marsSignMesh("BAR · WÓDKA", "zakąski · 0-24", 8, 1.9, "#14100e", "#ff5a4a"); bs.position.set(0, 6.0, 4.7); ba.add(bs);
-    // stacja CPN z PRL: biel i pomarancz (logo: trzy pomaranczowe litery tworzace sylwetke dystrybutora)
-    var cp = marsGroundGroup(-110, 55);
-    var red = new THREE.MeshStandardMaterial({ color: 0xef6a12, roughness: 0.6 }), white = new THREE.MeshStandardMaterial({ color: 0xf6f3ea, roughness: 0.6 });
-    marsBox(cp, 20, 0.7, 11, white, 0, 5.2, 0); marsBox(cp, 20.2, 0.45, 11.2, red, 0, 4.7, 0);
-    marsBox(cp, 0.5, 5, 0.5, kw, -8, 2.5, -4); marsBox(cp, 0.5, 5, 0.5, kw, 8, 2.5, -4);
-    marsBox(cp, 0.5, 5, 0.5, kw, -8, 2.5, 4); marsBox(cp, 0.5, 5, 0.5, kw, 8, 2.5, 4);
-    for(var pi=-1; pi<=1; pi+=2) for(var pj=-1; pj<=1; pj+=2){
-      marsBox(cp, 0.9, 2.3, 0.9, red, pi*4, 1.15, pj*2); marsBox(cp, 1.0, 0.5, 1.0, white, pi*4, 2.4, pj*2);
-    }
-    marsBox(cp, 9, 4, 6, new THREE.MeshStandardMaterial({ color: 0xd9d4c4, roughness: 0.9 }), 0, 2, -9);
-    var cs = new THREE.Mesh(new THREE.PlaneGeometry(6.5, 3.25), new THREE.MeshStandardMaterial({ map: marsCpnTex(), roughness: 0.7, metalness: 0, emissive: 0x222222, emissiveMap: null }));
-    cs.userData._geoBaked = 1; cs.position.set(0, 7.6, 5.4); cp.add(cs);
-    marsBox(cp, 0.5, 6.5, 0.5, kw, 0, 3.25, 5.4);
-    // lotnisko KOZLOWKA: pas 440 jedn. W-E (w ukladzie bazy) na plateau, segmenty po 20 jedn. idace za krzywizna
-    var asf = new THREE.MeshStandardMaterial({ color: 0x2b2d31, roughness: 0.92 });
-    var dashM = new THREE.MeshBasicMaterial({ color: 0xf2f2f2 });
-    for(var sx=-220; sx<220; sx+=20){
-      var sg = marsGroundGroup(sx+10, MARS_RWZ);
-      var pl = new THREE.Mesh(new THREE.PlaneGeometry(20.2, 26), asf); pl.rotation.x = -Math.PI/2; pl.position.y = 0.06; pl.userData._geoBaked = 1; sg.add(pl);
-      if(((sx+220)/20) % 2 === 0){ var da = new THREE.Mesh(new THREE.PlaneGeometry(9, 0.9), dashM); da.rotation.x = -Math.PI/2; da.position.y = 0.09; da.userData._geoBaked = 1; sg.add(da); }
-    }
-    var term = marsGroundGroup(0, MARS_RWZ - 32);
-    marsBox(term, 22, 6, 9, new THREE.MeshStandardMaterial({ color: 0xcfc9b8, roughness: 0.9 }), 0, 3, 0);
-    marsBox(term, 22.4, 0.6, 9.4, new THREE.MeshStandardMaterial({ color: 0x24456e }), 0, 6.3, 0);
-    var ts = marsSignMesh("LOTNISKO KOZŁÓWKA", "Kraków-Mars · KRK-M", 12, 2.4, "#24456e", "#ffffff"); ts.position.set(0, 8.1, 4.6); term.add(ts);
+    /*BAZY: mars baza*/
+    var BZ = window.__bazy, ap = marsGroundGroup(0, MARS_RWZ);
+    BZ.brama(marsGroundGroup(-60, -45), { nazwa: "OSIEDLE NA KOZŁÓWCE", sub: "W KRAKOWIE · baza na Marsie", pl: "mars" });
+    BZ.garaz(marsGroundGroup(70, -40), { sub: "serwis · Kozłówka", pl: "mars" });
+    BZ.bar(marsGroundGroup(105, -40), { sub: "zakąski · 0-24", pl: "mars", barman: false });
+    BZ.cpn(marsGroundGroup(-110, 55), { tex: marsCpnTex(), pl: "mars" });
+    BZ.terminal(marsGroundGroup(0, MARS_RWZ - 32), { nazwa: "LOTNISKO KOZŁÓWKA", sub: "Kraków-Mars · KRK-M", pl: "mars" });
+    BZ.asfalt(ap, { l: MARS_RWX, sz: 13, R: MARS.R, pl: "mars" }); BZ.pas(ap, { l: MARS_RWX, sz: 14.6, R: MARS.R, pl: "mars" });
+    [[-80, -78], [-40, -78], [4.5, -78], [40, -60], [-90, 20], [20, 20], [88, -20], [60, 110], [-60, 110]].forEach(function(q, i){ BZ.latarnia(marsGroundGroup(q[0], q[1]), "mars", 0, 0, i*1.3, 7); });
+    BZ.koniec(MARS.baseGrp || MARS.grp);
   }
 
   // ---- NIEBO MARSA: kopula atmosfery (wlasna scena, rysowana miedzy dalekimi cialami a powierzchnia) ----
@@ -49713,7 +49744,7 @@ var MARS_DATA = {
         "  col *= (0.03 + 0.97*day);",
         "  float disc = smoothstep(0.999986, 0.999995, mu) * step(-0.03, sunEl);",   // tarcza: promien ~0,2 st.
         "  col = mix(col, vec3(1.0, 0.97, 0.90), disc);",
-        "  float a = uAir * (0.02 + 0.98*day) * (0.86 + 0.14*am);",
+        /*BAZY: dzien mars*/ "  float a = uAir * (0.02 + 0.98*day) * (0.86 + 0.14*am); a = 1.0 - pow(max(1.0 - a, 0.0), 1.0 + 8.0*uAir*day);",
         "  a = max(a, uAir * g2 * 0.6 * step(-0.05, sunEl));",
         "  gl_FragColor = vec4(col, clamp(max(a, disc), 0.0, 1.0));",
         "}"
@@ -50849,16 +50880,7 @@ var MARS_DATA = {
   function marsHangar(){
     var hx = 150, hz = 112, W = 46, D = 30, H = 15;
     var g = marsGroundGroup(hx, hz), blacha = mMat(0x9aa0a6, 0.55, 0.6), rama = mMat(0x5a5f66, 0.6, 0.5), beton = mMat(0x8c8a84, 0.95);
-    mBox(g, W, 0.2, D, beton, 0, 0.1, 0);
-    mBox(g, 0.6, H, D, blacha, -W/2, H/2, 0); mBox(g, 0.6, H, D, blacha, W/2, H/2, 0);       // sciany boczne
-    mBox(g, W, H, 0.6, blacha, 0, H/2, -D/2);                                                // tylna (polnoc bazy)
-    for(var i=0;i<9;i++){                                                                   // dach lukowy z zeber
-      var a0 = Math.PI*i/9, a1 = Math.PI*(i + 1)/9, am = (a0 + a1)/2;
-      var seg = mBox(g, W/2*Math.PI/9*1.04, 0.35, D, blacha, -Math.cos(am)*W/2, H + Math.sin(am)*W*0.22, 0);
-      seg.rotation.z = Math.atan2(Math.cos(am)*W*0.22, Math.sin(am)*W/2) ;
-    }
-    for(var k=-2;k<=2;k++) mBox(g, 0.5, H + 0.5, 0.5, rama, k*W/4, H/2, D/2 - 0.3);       // slupy wrot (otwarte na pas)
-    var s = marsSignMesh("HANGAR KOZŁÓWKA", "IŁ-62M · awionetka · Space Traveller", 16, 3.0, "#24456e", "#ffffff"); s.position.set(0, H + 1.2, D/2 + 0.2); g.add(s);
+    /*BAZY: hangar mars*/ window.__bazy.hangar(g, { w: W, h: H + 4, z0: -D/2, z1: D/2, nazwa: "HANGAR KOZŁÓWKA", sub: "IŁ-62M · awionetka · Space Traveller", pl: "mars" });
     // maszyny gry stoja w srodku (te same modele, z ktorych sie lata)
     try{
       if(typeof plane !== "undefined" && plane.models){
@@ -50880,7 +50902,7 @@ var MARS_DATA = {
   // ---- BAR "WODKA": wnetrze ----
   function marsBarWnetrze(){
     var bx = 105, bz = -40, W = 14, D = 9, H = 5;
-    var g = marsGroundGroup(bx, bz);
+    var gB = marsGroundGroup(bx, bz), g = new THREE.Group(); /*BAZY: bar mars*/ // wystroj rysuje bazy.js; tu zostaje barman i sciany
     var drewno = mMat(0x5b3a22, 0.7), lada = mMat(0x3a2414, 0.5), podl = mMat(0x2e2a26, 0.9), lamp = mMat(0xffd27a, 0.4, 0, 0xffb040);
     mBox(g, W - 0.4, 0.06, D - 0.4, podl, 0, 0.05, 0);
     mBox(g, 8, 1.15, 1.0, lada, 0, 0.58, -2.4); mBox(g, 8.2, 0.08, 1.2, drewno, 0, 1.18, -2.4);    // lada
@@ -50895,7 +50917,7 @@ var MARS_DATA = {
     for(var l=0;l<3;l++){ mCyl(g, 0.22, 0.32, 0.25, lamp, -3 + l*3, 4.3, -1.5, 10); }
     var pl = new THREE.PointLight(0xffc070, 1.2, 14, 2); pl.position.set(0, 3.6, -1.5); g.add(pl);
     try{
-      if(typeof makePedestrian === "function"){ var barman = makePedestrian("radek"); barman.position.set(0, 0, -3.2); barman.rotation.y = 0; g.add(barman); barman.traverse(function(o){ if(o.userData) o.userData._geoBaked = 1; }); }
+      if(typeof makePedestrian === "function"){ var barman = makePedestrian("radek"); barman.position.set(0, 0, -3.2); barman.rotation.y = 0; gB.add(barman); barman.traverse(function(o){ if(o.userData) o.userData._geoBaked = 1; }); }
     }catch(eB){}
     var sz = marsSignMesh("BAR WÓDKA · wejście", "podejdź pieszo do lady", 6.5, 1.5, "#14100e", "#ff5a4a"); sz.position.set(0, 3.6, D/2 + 0.35); g.add(sz);
     // sciany: tyl i boki pelne, przod z drzwiami (srodek, 2,4 szerokosci)
@@ -51226,7 +51248,7 @@ var MARS_DATA = {
       // prostokaty budynkow z marsBuildBase (uklad bazy)
       [-100, -60, -20, 20].forEach(function(x){ marsRect(x - 13.2, x + 13.2, -95 - 3.4, -95 + 3.4); });   // bloki 26 x 6
       marsRect(70 - 8, 70 + 8, -40 - 5.5, -40 + 5.5);                        // garaz
-      marsRect(-110 - 4.5, -110 + 4.5, 55 - 9 - 3, 55 - 9 + 3);              // budka CPN
+      /*BAZY: cpn mars*/ marsRect(-106.4, -101.6, 51.4, 58.6); marsRect(-113.8, -108.2, 52.4, 53.6); marsRect(-113.8, -108.2, 56.4, 57.6); marsRect(-118.8, -117.4, 49.4, 50.8); marsRect(-121.9, -119.1, 59.5, 60.5);
       marsRect(-11, 11, MARS_RWZ - 32 - 4.5, MARS_RWZ - 32 + 4.5);           // terminal
       marsHangar();
       marsBarWnetrze();
@@ -51945,7 +51967,7 @@ var MARS_DATA = {
   function jowExt(h){
     var km = h*JOW_MPU/1000, ch = JOW.CH*JOW_MPU/1000;
     function warstwa(c, s, k){ var q = (km - c)/s; return k*Math.exp(-q*q); }
-    var e = 1.04*Math.exp(-(km - ch)/24.4);
+    /*BAZY: mgielka*/ var e = 0.02*Math.exp(-(km - ch)/24.4);
     e += warstwa(ch - 3.5, 3.5, 207) + warstwa(-17.4, 5.8, 173) + warstwa(-49, 8.7, 276);   // NH3, NH4SH, H2O (ekstynkcja / km)
     if(h < 0) e += 20.7*jowAtm(h).p;
     return e*JOW_MPU/1000;
@@ -52137,7 +52159,7 @@ var MARS_DATA = {
         "  col *= (0.02 + 0.98*day);",
         "  float disc = smoothstep(0.9999985, 0.9999993, mu)*step(-0.03, sunEl);",                 // Slonce z Jowisza: 0,1 st.
         "  col = mix(col, vec3(1.0, 0.98, 0.94), disc);",
-        "  float a = uAir*(0.02 + 0.98*day)*(0.80 + 0.20*am); a = max(a, uAir*g2*0.5*step(-0.05, sunEl));",
+        /*BAZY: dzien olbrzymy*/ "  float a = uAir*(0.02 + 0.98*day)*(0.80 + 0.20*am); a = 1.0 - pow(max(1.0 - a, 0.0), 1.0 + 8.0*uAir*day); a = max(a, uAir*g2*0.5*step(-0.05, sunEl));",
         "  col = mix(col, uFogC, uFog); a = mix(a, 1.0, uFog);",
         "  gl_FragColor = vec4(col, clamp(max(a, disc*(1.0 - uFog)), 0.0, 1.0));",
         "}"
@@ -52218,7 +52240,7 @@ var MARS_DATA = {
       g.setIndex(idx); g.computeBoundingSphere();
       var m = new THREE.Mesh(g, mat); m.userData._geoBaked = 1; m.frustumCulled = false; JOW.baseGrp.add(m); return m;
     }
-    siatka(idxT, new THREE.MeshStandardMaterial({ map: jowPokladTex(), roughness: 0.75, metalness: 0.35 }));
+    siatka(idxT, /*BAZY: poklad jow*/ window.__bazy.poklad(new THREE.MeshStandardMaterial({ map: jowPokladTex(), roughness: 0.62, metalness: 0.35 }), JOW.DECK.x1 - JOW.DECK.x0, JOW.DECK.z1 - JOW.DECK.z0));
     siatka(idxB, new THREE.MeshStandardMaterial({ color: 0x3a3c40, roughness: 0.8, metalness: 0.5 }));
     // burty pokladu (3,2 jedn. kratownicy)
     var burta = new THREE.MeshStandardMaterial({ color: 0x55595f, roughness: 0.7, metalness: 0.6, side: THREE.DoubleSide });
@@ -52236,6 +52258,7 @@ var MARS_DATA = {
   }
   function jowBlok(x, z, nr, special){
     var g = jowGroundGroup(x, z), W = 26, Hh = 14, Dd = 6;
+    /*BAZY: jow blok*/ window.__bazy.blok(g, { nr: nr, spec: special, sub: special ? "Jowisz" : "Stacja DJ WODA", pl: "jow" }); for(var bq=-2;bq<=2;bq++) JOW.budynki.push({ x: x + bq*5.2, z: z, r: 3.4 }); return g;
     var side = new THREE.MeshStandardMaterial({ color: 0xb8b2a2, roughness: 0.95 }), fac = marsFacadeMat();
     var b = new THREE.Mesh(new THREE.BoxGeometry(W, Hh, Dd), [side, side, side, side, fac, fac]); b.position.set(0, Hh/2, 0); b.userData._geoBaked = 1; g.add(b);
     marsBox(g, 27, 0.4, 7, new THREE.MeshStandardMaterial({ color: 0x4a4540 }), 0, Hh + 0.2, 0);
@@ -52249,48 +52272,19 @@ var MARS_DATA = {
     jowBuildPoklad();
     var kw = new THREE.MeshStandardMaterial({ color: 0x7a7468, roughness: 0.9 });
     jowBlok(-100, -95, 3, false); jowBlok(-60, -95, 5, true); jowBlok(-20, -95, 7, false); jowBlok(20, -95, 9, false);
-    var gt = jowGroundGroup(-60, -45);
-    marsBox(gt, 0.6, 7, 0.6, kw, -11, 3.5, 0); marsBox(gt, 0.6, 7, 0.6, kw, 11, 3.5, 0);
-    var big = marsSignMesh("STACJA DJ WODA", "Jowisz · nad Wielką Czerwoną Plamą", 22, 3.6, "#1d2a3a", "#ffe9a8", "#ffe9a8"); big.position.set(0, 7.8, 0); gt.add(big);
-    JOW.budynki.push({ x: -71, z: -45, r: 0.6 }, { x: -49, z: -45, r: 0.6 });
-    var ga = jowGroundGroup(70, -40);
-    marsBox(ga, 16, 6, 11, new THREE.MeshStandardMaterial({ color: 0x8a8576, roughness: 0.9 }), 0, 3, 0);
-    marsBox(ga, 9, 4.6, 0.3, new THREE.MeshStandardMaterial({ color: 0x2a2f36, roughness: 0.6, metalness: 0.4 }), 0, 2.4, 5.65);
-    var gs = marsSignMesh("GARAŻ", "serwis · stacja DJ WODA", 8, 1.8, "#2a2f36", "#ffd24a"); gs.position.set(0, 6.9, 5.7); ga.add(gs);
-    JOW.budynki.push({ x: 64, z: -40, r: 5.6 }, { x: 76, z: -40, r: 5.6 });
-    var ba = jowGroundGroup(105, -40), barM = new THREE.MeshStandardMaterial({ color: 0x6a3a30, roughness: 0.9, side: THREE.DoubleSide });
-    marsBox(ba, 14, 5, 0.3, barM, 0, 2.5, -4.35); marsBox(ba, 0.3, 5, 9, barM, -6.85, 2.5, 0); marsBox(ba, 0.3, 5, 9, barM, 6.85, 2.5, 0);
-    marsBox(ba, 5.8, 5, 0.3, barM, -4.1, 2.5, 4.35); marsBox(ba, 5.8, 5, 0.3, barM, 4.1, 2.5, 4.35); marsBox(ba, 2.4, 1.6, 0.3, barM, 0, 4.2, 4.35);
-    marsBox(ba, 14.2, 0.3, 9.2, barM, 0, 5.1, 0);
-    var bs = marsSignMesh("BAR · WÓDKA", "zakąski · 0-24", 8, 1.9, "#14100e", "#ff5a4a"); bs.position.set(0, 6.0, 4.7); ba.add(bs);
-    var cp = jowGroundGroup(-110, 55);
-    var red = new THREE.MeshStandardMaterial({ color: 0xef6a12, roughness: 0.6 }), white = new THREE.MeshStandardMaterial({ color: 0xf6f3ea, roughness: 0.6 });
-    marsBox(cp, 20, 0.7, 11, white, 0, 5.2, 0); marsBox(cp, 20.2, 0.45, 11.2, red, 0, 4.7, 0);
-    [[-8,-4],[8,-4],[-8,4],[8,4]].forEach(function(s){ marsBox(cp, 0.5, 5, 0.5, kw, s[0], 2.5, s[1]); JOW.budynki.push({ x: -110 + s[0], z: 55 + s[1], r: 0.5 }); });
-    for(var pi=-1; pi<=1; pi+=2) for(var pj=-1; pj<=1; pj+=2){ marsBox(cp, 0.9, 2.3, 0.9, red, pi*4, 1.15, pj*2); marsBox(cp, 1.0, 0.5, 1.0, white, pi*4, 2.4, pj*2); JOW.budynki.push({ x: -110 + pi*4, z: 55 + pj*2, r: 0.7 }); }
-    marsBox(cp, 9, 4, 6, new THREE.MeshStandardMaterial({ color: 0xd9d4c4, roughness: 0.9 }), 0, 2, -9);
-    JOW.budynki.push({ x: -112, z: 46, r: 3.3 }, { x: -108, z: 46, r: 3.3 });
-    var cs = new THREE.Mesh(new THREE.PlaneGeometry(6.5, 3.25), new THREE.MeshStandardMaterial({ map: marsCpnTex(), roughness: 0.7, metalness: 0 }));
-    cs.userData._geoBaked = 1; cs.position.set(0, 7.6, 5.4); cp.add(cs); marsBox(cp, 0.5, 6.5, 0.5, kw, 0, 3.25, 5.4);
-    var term = jowGroundGroup(0, JOW_RWZ - 32);
-    marsBox(term, 22, 6, 9, new THREE.MeshStandardMaterial({ color: 0xcfc9b8, roughness: 0.9 }), 0, 3, 0);
-    marsBox(term, 22.4, 0.6, 9.4, new THREE.MeshStandardMaterial({ color: 0x24456e }), 0, 6.3, 0);
-    var ts = marsSignMesh("LOTNISKO DJ WODA", "Kraków-Jowisz · KRK-J", 12, 2.4, "#24456e", "#ffffff"); ts.position.set(0, 8.1, 4.6); term.add(ts);
-    for(var tq=-2; tq<=2; tq++) JOW.budynki.push({ x: tq*4.6, z: JOW_RWZ - 32, r: 4.6 });
-    // balony nosne (goracy wodor nad chmurami): dwie powloki poza pokladem, liny do naroznikow
-    var pow = marsCanvasTex(256, 128, function(cx, W, H){ for(var s=0;s<16;s++){ cx.fillStyle = (s % 2) ? "#e8e2d4" : "#c8402e"; cx.fillRect(s*W/16, 0, W/16 + 1, H); } });
-    var balM = new THREE.MeshStandardMaterial({ map: pow, roughness: 0.55, metalness: 0.05 }), lin = new THREE.LineBasicMaterial({ color: 0x222222 });
-    [[-330, 30], [330, 30]].forEach(function(bp){
-      var g = jowGroundGroup(bp[0], bp[1]);
-      var b = new THREE.Mesh(new THREE.SphereGeometry(55, 32, 20), balM); b.position.set(0, 95, 0); b.scale.set(1, 1.15, 1); b.userData._geoBaked = 1; g.add(b);
-      var P = [];
-      [[D_X(bp[0]) , -140], [D_X(bp[0]), 200]].forEach(function(c){ P.push(0, 33, 0, (c[0] - bp[0]), 0, (c[1] - bp[1])); });
-      var lg = new THREE.BufferGeometry(); lg.setAttribute("position", new THREE.Float32BufferAttribute(P, 3));
-      var L = new THREE.LineSegments(lg, lin); L.userData._geoBaked = 1; g.add(L);
-    });
-    function D_X(x){ return x < 0 ? JOW.DECK.x0 : JOW.DECK.x1; }
-    var znak = marsSignMesh("UWAGA: KONIEC POKŁADU", "pod spodem 35 km chmur · dna nie ma", 12, 2.6, "#d23b2a", "#ffffff");
-    var zg = jowGroundGroup(0, JOW.DECK.z0 + 6); znak.position.set(0, 2.2, 0); zg.add(znak); marsBox(zg, 0.4, 1.6, 0.4, kw, 0, 0.8, -0.2);
+    /*BAZY: jow baza*/
+    var BZ = window.__bazy, G = jowGroundGroup, RP = Math.hypot(G(0, 0).position.x, G(0, 0).position.y, G(0, 0).position.z), ap = G(0, JOW_RWZ), D = JOW.DECK;
+    function kol(x, z, T){ T.forEach(function(k){ JOW.budynki.push({ x: x + k[0], z: z + k[1], r: k[2] }); }); }
+    BZ.brama(G(-60, -45), { nazwa: "STACJA DJ WODA", sub: "Jowisz · nad Wielką Czerwoną Plamą", pl: "jow" }); kol(-60, -45, [[-11, 0, 0.8], [11, 0, 0.8]]);
+    BZ.garaz(G(70, -40), { sub: "serwis · stacja DJ WODA", pl: "jow" }); kol(70, -40, BZ.rectKola(16, 11));
+    BZ.bar(G(105, -40), { sub: "zakąski · 0-24", pl: "jow" }); kol(105, -40, BZ.barKola(14, 9));
+    BZ.cpn(G(-110, 55), { tex: marsCpnTex(), pl: "jow" }); kol(-110, 55, BZ.cpnKola);
+    BZ.terminal(G(0, JOW_RWZ - 32), { nazwa: "LOTNISKO DJ WODA", sub: "Kraków-Jowisz · KRK-J", pl: "jow" }); kol(0, JOW_RWZ - 32, BZ.rectKola(22, 9));
+    BZ.pas(ap, { l: JOW_RWX, sz: 14.6, R: RP, pl: "jow" }); BZ.krawedz(G(0, 0), { D: D, R: RP, pl: "jow" });
+    [[-80, -78], [-40, -78], [4.5, -78], [40, -60], [-90, 20], [20, 20], [88, -20], [150, -40], [-190, -60], [60, 110], [-60, 110], [180, 60], [-215, 65]].forEach(function(p, i){ BZ.latarnia(G(p[0], p[1]), "jow", 0, 0, i*1.3, 7); kol(p[0], p[1], [[0, 0, 0.3]]); });
+    [[-330, 30], [330, 30]].forEach(function(b){ var kr = b[0] < 0 ? D.x0 + 2 : D.x1 - 2; BZ.balon(G(b[0], b[1]), { naz: [-130, -60, 10, 90, 190].map(function(z){ return [kr - b[0], z - b[1]]; }), pl: "jow" }); });
+    BZ.tablica(G(0, D.z0 + 6), { w: 9, h: 2.0, y: 2.3, nazwa: "UWAGA: KONIEC POKŁADU", sub: "pod spodem 35 km chmur · dna nie ma", tlo: "#b3261a", rur: [1.0, 0.25, 0.1], pl: "jow" });
+    BZ.koniec(JOW.baseGrp);
     JOW.baseGrp.traverse(function(o){ o.userData._geoBaked = 1; });
   }
 
@@ -53538,7 +53532,7 @@ var MARS_DATA = {
   function wenTerrainMat(map){
     var U = wenUniforms();
     return new THREE.ShaderMaterial({
-      uniforms: { map: { value: map }, uDet: U.uDet, uSun: U.uSun, uCamRel: U.uCamRel, uR: U.uR, uFogC: U.uFogC, uFogD: U.uFogD },
+      uniforms: bzUni({ map: { value: map }, uDet: U.uDet, uSun: U.uSun, uCamRel: U.uCamRel, uR: U.uR, uFogC: U.uFogC, uFogD: U.uFogD }),
       vertexShader: [
         "varying vec2 vUv; varying vec3 vN; varying vec3 vP;",
         "void main(){ vUv = uv; vN = normal; vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }"
@@ -53546,6 +53540,7 @@ var MARS_DATA = {
       fragmentShader: [
         "uniform sampler2D map; uniform sampler2D uDet; uniform vec3 uSun; uniform vec3 uCamRel; uniform float uR; uniform vec3 uFogC; uniform float uFogD;",
         "varying vec2 vUv; varying vec3 vN; varying vec3 vP;",
+        BZ_GLSL,
         "void main(){",
         "  vec3 up = normalize(vP), n = normalize(vN);",
         "  float dist = length(vP - uCamRel);",
@@ -53559,6 +53554,7 @@ var MARS_DATA = {
         "  float dif = 0.55 + 0.45*max(dot(n, up), 0.0);",                                     // swiatlo rozproszone przez chmury: z calego nieba
         "  vec3 swiatlo = vec3(1.0, 0.62, 0.30)*(0.70*dzien)*dif + vec3(1.0, 0.72, 0.42)*0.25*max(dot(n, uSun), 0.0)*dzien;",
         "  vec3 col = bazalt*swiatlo + vec3(0.050, 0.010, 0.002)*(1.0 - dzien);",              // noc: 737 K — grunt slabo sie zarzy
+        "  col += bazalt*bzLampy(vP, n);",
         "  col = mix(col, uFogC, 1.0 - exp(-uFogD*dist));",                                   // gesty CO2: rozpraszanie na drodze widzenia
         "  gl_FragColor = vec4(col, 1.0);",
         "}"
@@ -54121,7 +54117,7 @@ var MARS_DATA = {
     // swiatlo: nad chmurami pelne Slonce, pod nimi ~2,5% (rozproszone, pomaranczowe), w chmurach przejscie
     var podCh = Math.max(0, Math.min(1, (WEN.CL_TOP - hc)/(WEN.CL_TOP - WEN.CL_BASE)));
     WEN.sun.position.set(pos.x + sunW.x*1000, pos.y + sunW.y*1000, pos.z + sunW.z*1000); WEN.sun.target.position.copy(pos);
-    WEN.sun.intensity = dayT*(1.3*(1 - podCh) + 0.25*podCh);
+    WEN.sun.intensity = dayT*(1.3*(1 - podCh) + 0.25*podCh); WEN.dayMix = dayT;
     WEN.hemi.intensity = (0.05 + 0.85*dayT)*(0.35 + 0.65*podCh);
     WEN.eLight.position.copy(WEN.sunWorld).multiplyScalar(60000);
     var mglaCh = (hc < WEN.CL_TOP && hc > WEN.CL_BASE) ? 1 : 0;
@@ -54375,7 +54371,7 @@ var MARS_DATA = {
   function stnExt(h){
     var K = STN.KS, km = h*JOW_MPU/1000/K, ch = STN.CH*JOW_MPU/1000/K;          // "kilometry Jowisza"
     function warstwa(c, s, k){ var q = (km - c)/s; return k*Math.exp(-q*q); }
-    var e = 1.04*Math.exp(-(km - ch)/24.4);
+    /*BAZY: mgielka*/ var e = 0.02*Math.exp(-(km - ch)/24.4);
     e += warstwa(ch - 3.5, 3.5, 207) + warstwa(-17.4, 5.8, 173) + warstwa(-49, 8.7, 276);
     if(h < 0) e += 20.7*stnAtm(h).p;
     return e/K*JOW_MPU/1000;
@@ -54647,7 +54643,7 @@ var MARS_DATA = {
         "  col *= (0.02 + 0.98*day);",
         "  float disc = smoothstep(0.9999985, 0.9999993, mu)*step(-0.03, sunEl);",                 // Slonce z Saturna: 0,1 st.
         "  col = mix(col, vec3(1.0, 0.98, 0.94), disc);",
-        "  float a = uAir*(0.02 + 0.98*day)*(0.80 + 0.20*am); a = max(a, uAir*g2*0.5*step(-0.05, sunEl));",
+        /*BAZY: dzien olbrzymy*/ "  float a = uAir*(0.02 + 0.98*day)*(0.80 + 0.20*am); a = 1.0 - pow(max(1.0 - a, 0.0), 1.0 + 8.0*uAir*day); a = max(a, uAir*g2*0.5*step(-0.05, sunEl));",
         "  col = mix(col, uFogC, uFog); a = mix(a, 1.0, uFog);",
         "  gl_FragColor = vec4(col, clamp(max(a, disc*(1.0 - uFog)), 0.0, 1.0));",
         "}"
@@ -54728,7 +54724,7 @@ var MARS_DATA = {
       g.setIndex(idx); g.computeBoundingSphere();
       var m = new THREE.Mesh(g, mat); m.userData._geoBaked = 1; m.frustumCulled = false; STN.baseGrp.add(m); return m;
     }
-    siatka(idxT, new THREE.MeshStandardMaterial({ map: stnPokladTex(), roughness: 0.75, metalness: 0.35 }));
+    siatka(idxT, /*BAZY: poklad stn*/ window.__bazy.poklad(new THREE.MeshStandardMaterial({ map: stnPokladTex(), roughness: 0.62, metalness: 0.35 }), STN.DECK.x1 - STN.DECK.x0, STN.DECK.z1 - STN.DECK.z0));
     siatka(idxB, new THREE.MeshStandardMaterial({ color: 0x3a3c40, roughness: 0.8, metalness: 0.5 }));
     // burty pokladu (3,2 jedn. kratownicy)
     var burta = new THREE.MeshStandardMaterial({ color: 0x55595f, roughness: 0.7, metalness: 0.6, side: THREE.DoubleSide });
@@ -54746,6 +54742,7 @@ var MARS_DATA = {
   }
   function stnBlok(x, z, nr, special){
     var g = stnGroundGroup(x, z), W = 26, Hh = 14, Dd = 6;
+    /*BAZY: stn blok*/ window.__bazy.blok(g, { nr: nr, spec: special, sub: special ? "Saturn" : "Stacja DJ WODA", pl: "stn" }); for(var bq=-2;bq<=2;bq++) STN.budynki.push({ x: x + bq*5.2, z: z, r: 3.4 }); return g;
     var side = new THREE.MeshStandardMaterial({ color: 0xb8b2a2, roughness: 0.95 }), fac = marsFacadeMat();
     var b = new THREE.Mesh(new THREE.BoxGeometry(W, Hh, Dd), [side, side, side, side, fac, fac]); b.position.set(0, Hh/2, 0); b.userData._geoBaked = 1; g.add(b);
     marsBox(g, 27, 0.4, 7, new THREE.MeshStandardMaterial({ color: 0x4a4540 }), 0, Hh + 0.2, 0);
@@ -54759,48 +54756,19 @@ var MARS_DATA = {
     stnBuildPoklad();
     var kw = new THREE.MeshStandardMaterial({ color: 0x7a7468, roughness: 0.9 });
     stnBlok(-100, -95, 3, false); stnBlok(-60, -95, 5, true); stnBlok(-20, -95, 7, false); stnBlok(20, -95, 9, false);
-    var gt = stnGroundGroup(-60, -45);
-    marsBox(gt, 0.6, 7, 0.6, kw, -11, 3.5, 0); marsBox(gt, 0.6, 7, 0.6, kw, 11, 3.5, 0);
-    var big = marsSignMesh("STACJA DJ WODA", "Saturn · 20° S · pierścienie nad głową", 22, 3.6, "#1d2a3a", "#ffe9a8", "#ffe9a8"); big.position.set(0, 7.8, 0); gt.add(big);
-    STN.budynki.push({ x: -71, z: -45, r: 0.6 }, { x: -49, z: -45, r: 0.6 });
-    var ga = stnGroundGroup(70, -40);
-    marsBox(ga, 16, 6, 11, new THREE.MeshStandardMaterial({ color: 0x8a8576, roughness: 0.9 }), 0, 3, 0);
-    marsBox(ga, 9, 4.6, 0.3, new THREE.MeshStandardMaterial({ color: 0x2a2f36, roughness: 0.6, metalness: 0.4 }), 0, 2.4, 5.65);
-    var gs = marsSignMesh("GARAŻ", "serwis · stacja DJ WODA", 8, 1.8, "#2a2f36", "#ffd24a"); gs.position.set(0, 6.9, 5.7); ga.add(gs);
-    STN.budynki.push({ x: 64, z: -40, r: 5.6 }, { x: 76, z: -40, r: 5.6 });
-    var ba = stnGroundGroup(105, -40), barM = new THREE.MeshStandardMaterial({ color: 0x6a3a30, roughness: 0.9, side: THREE.DoubleSide });
-    marsBox(ba, 14, 5, 0.3, barM, 0, 2.5, -4.35); marsBox(ba, 0.3, 5, 9, barM, -6.85, 2.5, 0); marsBox(ba, 0.3, 5, 9, barM, 6.85, 2.5, 0);
-    marsBox(ba, 5.8, 5, 0.3, barM, -4.1, 2.5, 4.35); marsBox(ba, 5.8, 5, 0.3, barM, 4.1, 2.5, 4.35); marsBox(ba, 2.4, 1.6, 0.3, barM, 0, 4.2, 4.35);
-    marsBox(ba, 14.2, 0.3, 9.2, barM, 0, 5.1, 0);
-    var bs = marsSignMesh("BAR · WÓDKA", "zakąski · 0-24", 8, 1.9, "#14100e", "#ff5a4a"); bs.position.set(0, 6.0, 4.7); ba.add(bs);
-    var cp = stnGroundGroup(-110, 55);
-    var red = new THREE.MeshStandardMaterial({ color: 0xef6a12, roughness: 0.6 }), white = new THREE.MeshStandardMaterial({ color: 0xf6f3ea, roughness: 0.6 });
-    marsBox(cp, 20, 0.7, 11, white, 0, 5.2, 0); marsBox(cp, 20.2, 0.45, 11.2, red, 0, 4.7, 0);
-    [[-8,-4],[8,-4],[-8,4],[8,4]].forEach(function(s){ marsBox(cp, 0.5, 5, 0.5, kw, s[0], 2.5, s[1]); STN.budynki.push({ x: -110 + s[0], z: 55 + s[1], r: 0.5 }); });
-    for(var pi=-1; pi<=1; pi+=2) for(var pj=-1; pj<=1; pj+=2){ marsBox(cp, 0.9, 2.3, 0.9, red, pi*4, 1.15, pj*2); marsBox(cp, 1.0, 0.5, 1.0, white, pi*4, 2.4, pj*2); STN.budynki.push({ x: -110 + pi*4, z: 55 + pj*2, r: 0.7 }); }
-    marsBox(cp, 9, 4, 6, new THREE.MeshStandardMaterial({ color: 0xd9d4c4, roughness: 0.9 }), 0, 2, -9);
-    STN.budynki.push({ x: -112, z: 46, r: 3.3 }, { x: -108, z: 46, r: 3.3 });
-    var cs = new THREE.Mesh(new THREE.PlaneGeometry(6.5, 3.25), new THREE.MeshStandardMaterial({ map: marsCpnTex(), roughness: 0.7, metalness: 0 }));
-    cs.userData._geoBaked = 1; cs.position.set(0, 7.6, 5.4); cp.add(cs); marsBox(cp, 0.5, 6.5, 0.5, kw, 0, 3.25, 5.4);
-    var term = stnGroundGroup(0, STN_RWZ - 32);
-    marsBox(term, 22, 6, 9, new THREE.MeshStandardMaterial({ color: 0xcfc9b8, roughness: 0.9 }), 0, 3, 0);
-    marsBox(term, 22.4, 0.6, 9.4, new THREE.MeshStandardMaterial({ color: 0x24456e }), 0, 6.3, 0);
-    var ts = marsSignMesh("LOTNISKO DJ WODA", "Kraków-Saturn · KRK-S", 12, 2.4, "#24456e", "#ffffff"); ts.position.set(0, 8.1, 4.6); term.add(ts);
-    for(var tq=-2; tq<=2; tq++) STN.budynki.push({ x: tq*4.6, z: STN_RWZ - 32, r: 4.6 });
-    // balony nosne (goracy wodor nad chmurami): dwie powloki poza pokladem, liny do naroznikow
-    var pow = marsCanvasTex(256, 128, function(cx, W, H){ for(var s=0;s<16;s++){ cx.fillStyle = (s % 2) ? "#e8e2d4" : "#c8402e"; cx.fillRect(s*W/16, 0, W/16 + 1, H); } });
-    var balM = new THREE.MeshStandardMaterial({ map: pow, roughness: 0.55, metalness: 0.05 }), lin = new THREE.LineBasicMaterial({ color: 0x222222 });
-    [[-330, 30], [330, 30]].forEach(function(bp){
-      var g = stnGroundGroup(bp[0], bp[1]);
-      var b = new THREE.Mesh(new THREE.SphereGeometry(55, 32, 20), balM); b.position.set(0, 95, 0); b.scale.set(1, 1.15, 1); b.userData._geoBaked = 1; g.add(b);
-      var P = [];
-      [[D_X(bp[0]) , -140], [D_X(bp[0]), 200]].forEach(function(c){ P.push(0, 33, 0, (c[0] - bp[0]), 0, (c[1] - bp[1])); });
-      var lg = new THREE.BufferGeometry(); lg.setAttribute("position", new THREE.Float32BufferAttribute(P, 3));
-      var L = new THREE.LineSegments(lg, lin); L.userData._geoBaked = 1; g.add(L);
-    });
-    function D_X(x){ return x < 0 ? STN.DECK.x0 : STN.DECK.x1; }
-    var znak = marsSignMesh("UWAGA: KONIEC POKŁADU", "pod spodem 57 km do chmur · dna nie ma", 12, 2.6, "#d23b2a", "#ffffff");
-    var zg = stnGroundGroup(0, STN.DECK.z0 + 6); znak.position.set(0, 2.2, 0); zg.add(znak); marsBox(zg, 0.4, 1.6, 0.4, kw, 0, 0.8, -0.2);
+    /*BAZY: stn baza*/
+    var BZ = window.__bazy, G = stnGroundGroup, RP = Math.hypot(G(0, 0).position.x, G(0, 0).position.y, G(0, 0).position.z), ap = G(0, STN_RWZ), D = STN.DECK;
+    function kol(x, z, T){ T.forEach(function(k){ STN.budynki.push({ x: x + k[0], z: z + k[1], r: k[2] }); }); }
+    BZ.brama(G(-60, -45), { nazwa: "STACJA DJ WODA", sub: "Saturn · 20° S · pierścienie nad głową", pl: "stn" }); kol(-60, -45, [[-11, 0, 0.8], [11, 0, 0.8]]);
+    BZ.garaz(G(70, -40), { sub: "serwis · stacja DJ WODA", pl: "stn" }); kol(70, -40, BZ.rectKola(16, 11));
+    BZ.bar(G(105, -40), { sub: "zakąski · 0-24", pl: "stn" }); kol(105, -40, BZ.barKola(14, 9));
+    BZ.cpn(G(-110, 55), { tex: marsCpnTex(), pl: "stn" }); kol(-110, 55, BZ.cpnKola);
+    BZ.terminal(G(0, STN_RWZ - 32), { nazwa: "LOTNISKO DJ WODA", sub: "Kraków-Saturn · KRK-S", pl: "stn" }); kol(0, STN_RWZ - 32, BZ.rectKola(22, 9));
+    BZ.pas(ap, { l: STN_RWX, sz: 14.6, R: RP, pl: "stn" }); BZ.krawedz(G(0, 0), { D: D, R: RP, pl: "stn" });
+    [[-80, -78], [-40, -78], [4.5, -78], [40, -60], [-90, 20], [20, 20], [88, -20], [150, -40], [-190, -60], [60, 110], [-60, 110], [180, 60], [-215, 65]].forEach(function(p, i){ BZ.latarnia(G(p[0], p[1]), "stn", 0, 0, i*1.3, 7); kol(p[0], p[1], [[0, 0, 0.3]]); });
+    [[-330, 30], [330, 30]].forEach(function(b){ var kr = b[0] < 0 ? D.x0 + 2 : D.x1 - 2; BZ.balon(G(b[0], b[1]), { naz: [-130, -60, 10, 90, 190].map(function(z){ return [kr - b[0], z - b[1]]; }), pl: "stn" }); });
+    BZ.tablica(G(0, D.z0 + 6), { w: 9, h: 2.0, y: 2.3, nazwa: "UWAGA: KONIEC POKŁADU", sub: "pod spodem 57 km do chmur · dna nie ma", tlo: "#b3261a", rur: [1.0, 0.25, 0.1], pl: "stn" });
+    BZ.koniec(STN.baseGrp);
     STN.baseGrp.traverse(function(o){ o.userData._geoBaked = 1; });
   }
 
@@ -55716,103 +55684,31 @@ var MARS_DATA = {
     var D = RB.DECK, W = D.x1 - D.x0, Dd = D.z1 - D.z0, kw = new THREE.MeshStandardMaterial({ color: 0x7a7468, roughness: 0.9 });
     var stal = new THREE.MeshStandardMaterial({ color: 0x4a4e55, roughness: 0.7, metalness: 0.6 });
     // plyta: 1400 x 900 jedn. (3,1 x 2 km), 12 jedn. grubosci, lezy w warstwie pierscienia
-    var top = new THREE.MeshStandardMaterial({ map: rbDeckTex(), roughness: 0.8, metalness: 0.3 });
+    var top = /*BAZY: poklad rb*/ window.__bazy.poklad(new THREE.MeshStandardMaterial({ map: rbDeckTex(), roughness: 0.62, metalness: 0.35 }), RB.DECK.x1 - RB.DECK.x0, RB.DECK.z1 - RB.DECK.z0);
     var plyta = new THREE.Mesh(new THREE.BoxGeometry(W, 12, Dd), [stal, stal, top, stal, stal, stal]); plyta.position.set((D.x0 + D.x1)/2, -6, (D.z0 + D.z1)/2); RB.grp.add(plyta);
-    // burty z barierka i swiatlami
-    var bar = new THREE.MeshStandardMaterial({ color: 0xd8d8d8, roughness: 0.5, metalness: 0.5 }), lamp = rbEm(0xff3a2a), lampB = rbEm(0x9ad8ff);
-    marsBox(RB.grp, W, 3.2, RB.RIM, bar, 0, 1.6, D.z0 + RB.RIM/2); marsBox(RB.grp, W, 3.2, RB.RIM, bar, 0, 1.6, D.z1 - RB.RIM/2);
-    marsBox(RB.grp, RB.RIM, 3.2, Dd, bar, D.x0 + RB.RIM/2, 1.6, 0); marsBox(RB.grp, RB.RIM, 3.2, Dd, bar, D.x1 - RB.RIM/2, 1.6, 0);
-    for(var lx=D.x0; lx<=D.x1; lx+=50){ marsBox(RB.grp, 1.2, 1.2, 1.2, lamp, lx, 4, D.z0 + 3); marsBox(RB.grp, 1.2, 1.2, 1.2, lamp, lx, 4, D.z1 - 3); }
-    for(var lz=D.z0; lz<=D.z1; lz+=50){ marsBox(RB.grp, 1.2, 1.2, 1.2, lampB, D.x0 + 3, 4, lz); marsBox(RB.grp, 1.2, 1.2, 1.2, lampB, D.x1 - 3, 4, lz); }
-    // osiedle: 9 wielkich blokow (ul. Seweryna), blok Seby nr 5
-    var fac = marsFacadeMat(), sciana = new THREE.MeshStandardMaterial({ color: 0xc4beae, roughness: 0.95 });
-    for(var bi=0; bi<9; bi++){
-      var bx = -320 + bi*80, bz = -380, nr = 1 + 2*bi, spec = (nr === 5), g = rbG(bx, bz);
-      var b = new THREE.Mesh(new THREE.BoxGeometry(60, 34, 14), [sciana, sciana, sciana, sciana, fac, fac]); b.position.set(0, 17, 0); g.add(b);
-      marsBox(g, 61, 0.8, 15, new THREE.MeshStandardMaterial({ color: 0x4a4540 }), 0, 34.4, 0);
-      marsBox(g, 4, 4, 0.6, new THREE.MeshStandardMaterial({ color: spec ? 0xb0302a : 0x5a4a3a }), 0, 2, 7.3);
-      var s = marsSignMesh("ul. Seweryna " + nr, spec ? "blok Seby ZIOMa · pierścień B" : "Baza Pierścień B", 11, 2.6, spec ? "#b0302a" : "#2a3b50", "#ffffff");
-      s.position.set(0, 5.6, 7.7); g.add(s);
-      rbProst(bx, bz, 60, 14);
-    }
-    // wieza kontroli z obrotowym radarem
-    var wz = rbG(0, -170);
-    var wt = new THREE.Mesh(new THREE.CylinderGeometry(9, 13, 170, 24), new THREE.MeshStandardMaterial({ color: 0xdedad0, roughness: 0.6, metalness: 0.3 })); wt.position.y = 85; wz.add(wt);
-    var kab = new THREE.Mesh(new THREE.CylinderGeometry(24, 18, 16, 24), new THREE.MeshStandardMaterial({ color: 0x1e3f66, roughness: 0.25, metalness: 0.6, emissive: 0x0a2440, emissiveIntensity: 0.6 })); kab.position.y = 178; wz.add(kab);
-    RB.radar = new THREE.Group(); RB.radar.position.y = 192; wz.add(RB.radar);
-    var talerz = new THREE.Mesh(new THREE.SphereGeometry(16, 24, 12, 0, 2*Math.PI, 0, 0.9), new THREE.MeshStandardMaterial({ color: 0xf0f0f0, roughness: 0.5, metalness: 0.4, side: THREE.DoubleSide }));
-    talerz.rotation.x = -1.2; talerz.position.set(0, 6, 0); RB.radar.add(talerz); marsBox(RB.radar, 1.5, 8, 1.5, stal, 0, 2, 0);
-    marsBox(wz, 2, 2, 2, lamp, 0, 205, 0);
-    var ws = marsSignMesh("BAZA PIERŚCIEŃ B", "DJ WODA · kontrola lotów", 44, 7, "#1d2a3a", "#ffe9a8", "#ffe9a8"); ws.position.set(0, 150, 13.5); wz.add(ws);
-    rbKolo(0, -170, 14);
-    // kopula: Kozlowka pod szklem (trawa, drzewa), wejscie od poludnia
-    var kp = rbG(400, 140), RK = 110;
-    var szklo = new THREE.Mesh(new THREE.SphereGeometry(RK, 48, 20, 0, 2*Math.PI, 0, Math.PI/2), new THREE.MeshStandardMaterial({ color: 0xa8d8ff, transparent: true, opacity: 0.22, roughness: 0.05, metalness: 0.2, side: THREE.DoubleSide, depthWrite: false }));
-    kp.add(szklo);
-    var trawa = new THREE.Mesh(new THREE.CircleGeometry(RK - 1, 48), new THREE.MeshStandardMaterial({ color: 0x3f8a3a, roughness: 1 })); trawa.rotation.x = -Math.PI/2; trawa.position.y = 0.05; kp.add(trawa);
-    var pien = new THREE.MeshStandardMaterial({ color: 0x5a3a22, roughness: 1 }), lis = new THREE.MeshStandardMaterial({ color: 0x2f6b2a, roughness: 1 });
-    var sd = 3; function rnd(){ sd = (sd*16807) % 2147483647; return sd/2147483647; }
-    for(var ti=0; ti<40; ti++){
-      var ra = 18 + rnd()*(RK - 30), an = rnd()*2*Math.PI, tx = Math.cos(an)*ra, tz = Math.sin(an)*ra;
-      if(tz > 40 && Math.abs(tx) < 20) continue;
-      var hgt = 10 + rnd()*14; marsBox(kp, 1.4, hgt*0.4, 1.4, pien, tx, hgt*0.2, tz);
-      var kor = new THREE.Mesh(new THREE.ConeGeometry(4 + rnd()*3, hgt*0.8, 10), lis); kor.position.set(tx, hgt*0.4 + hgt*0.4, tz); kp.add(kor);
-      rbKolo(400 + tx, 140 + tz, 1.6);
-    }
-    for(var ki=0; ki<72; ki++){ var aa = ki/72*2*Math.PI; if(Math.abs(aa - Math.PI/2) < 0.16) continue; rbKolo(400 + Math.cos(aa)*RK, 140 + Math.sin(aa)*RK, 5); }   // sciana kopuly (wejscie od z+)
-    var kps = marsSignMesh("KOZŁÓWKA POD KOPUŁĄ", "trawa z Ziemi · 21 °C", 22, 3.6, "#1c4a24", "#ffffff"); kps.position.set(0, 12, RK + 2); kp.add(kps);
-    marsBox(kp, 0.6, 12, 0.6, kw, -9, 6, RK + 1.5); marsBox(kp, 0.6, 12, 0.6, kw, 9, 6, RK + 1.5);
-    // hangar Travellerow (otwarty od z+)
-    var hg = rbG(-300, 200), hgm = new THREE.MeshStandardMaterial({ color: 0x8c9096, roughness: 0.6, metalness: 0.5, side: THREE.DoubleSide });
-    marsBox(hg, 160, 46, 2, hgm, 0, 23, -45); marsBox(hg, 2, 46, 90, hgm, -80, 23, 0); marsBox(hg, 2, 46, 90, hgm, 80, 23, 0); marsBox(hg, 162, 3, 92, hgm, 0, 47.5, 0);
-    var hs = marsSignMesh("HANGAR TRAVELLERÓW", "start tylko w próżni · W = ciąg", 40, 6, "#24456e", "#ffffff"); hs.position.set(0, 40, 46.5); hg.add(hs);
-    rbProst(-300, 155, 160, 4); rbProst(-380, 200, 4, 90); rbProst(-220, 200, 4, 90);
-    // CPN, bar, garaz
-    var cp = rbG(220, -170), red = new THREE.MeshStandardMaterial({ color: 0xef6a12, roughness: 0.6 }), white = new THREE.MeshStandardMaterial({ color: 0xf6f3ea, roughness: 0.6 });
-    marsBox(cp, 30, 0.9, 16, white, 0, 7, 0); marsBox(cp, 30.4, 0.6, 16.4, red, 0, 6.4, 0);
-    [[-12,-6],[12,-6],[-12,6],[12,6]].forEach(function(s){ marsBox(cp, 0.7, 7, 0.7, kw, s[0], 3.5, s[1]); rbKolo(220 + s[0], -170 + s[1], 0.7); });
-    for(var pi=-1; pi<=1; pi+=2) for(var pj=-1; pj<=1; pj+=2){ marsBox(cp, 1.2, 2.6, 1.2, red, pi*6, 1.3, pj*3); rbKolo(220 + pi*6, -170 + pj*3, 0.9); }
-    var csn = new THREE.Mesh(new THREE.PlaneGeometry(9, 4.5), new THREE.MeshStandardMaterial({ map: marsCpnTex(), roughness: 0.7 })); csn.position.set(0, 10.5, 8.2); cp.add(csn); marsBox(cp, 0.6, 9, 0.6, kw, 0, 4.5, 8.2);
-    var ga = rbG(120, -250);
-    marsBox(ga, 24, 9, 16, new THREE.MeshStandardMaterial({ color: 0x8a8576, roughness: 0.9 }), 0, 4.5, -8); marsBox(ga, 14, 7, 0.4, new THREE.MeshStandardMaterial({ color: 0x2a2f36, metalness: 0.4 }), 0, 3.5, 0.2);
-    var gs = marsSignMesh("GARAŻ", "serwis · baza pierścień B", 10, 2.2, "#2a2f36", "#ffd24a"); gs.position.set(0, 10.2, 0.4); ga.add(gs); rbProst(120, -258, 24, 16);
-    var ba = rbG(330, -250), barM = new THREE.MeshStandardMaterial({ color: 0x6a3a30, roughness: 0.9, side: THREE.DoubleSide });
-    marsBox(ba, 18, 6, 0.4, barM, 0, 3, -12); marsBox(ba, 0.4, 6, 12, barM, -9, 3, -6); marsBox(ba, 0.4, 6, 12, barM, 9, 3, -6); marsBox(ba, 18.4, 0.4, 12.4, barM, 0, 6.2, -6);
-    var bs = marsSignMesh("BAR · WÓDKA", "z lodu pierścienia · 0-24", 10, 2.2, "#14100e", "#ff5a4a"); bs.position.set(0, 7.4, 0.3); ba.add(bs);
-    rbProst(330, -262, 18, 1); rbProst(321, -256, 1, 12); rbProst(339, -256, 1, 12);
-    // kopalnia lodu: zuraw za burte, kubel w gruzie pierscienia, sterta brył lodu
-    var kl = rbG(150, D.z1 - 10), zolty = new THREE.MeshStandardMaterial({ color: 0xf2c21b, roughness: 0.6, metalness: 0.3 });
-    marsBox(kl, 6, 60, 6, zolty, 0, 30, 0); var ram = new THREE.Group(); ram.position.set(0, 58, 0); kl.add(ram);
-    marsBox(ram, 3, 3, 120, zolty, 0, 0, 55); var lina = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 64, 6), stal); lina.position.set(0, -32, 112); ram.add(lina);
-    marsBox(ram, 8, 5, 8, stal, 0, -66, 112);
-    var lod = new THREE.MeshStandardMaterial({ color: 0xdfe9f2, roughness: 0.35, metalness: 0.0 });
-    for(var li=0; li<26; li++){ var lx2 = -30 + rnd()*60, lz2 = -40 - rnd()*30, ls = 1.5 + rnd()*4; var bl = new THREE.Mesh(new THREE.IcosahedronGeometry(ls, 0), lod); bl.position.set(lx2, ls*0.7, lz2); bl.rotation.set(rnd()*3, rnd()*3, rnd()*3); kl.add(bl); rbKolo(150 + lx2, D.z1 - 10 + lz2, ls*0.8); }
-    var kls = marsSignMesh("KOPALNIA LODU", "pierścień B · 99,9% wody", 16, 3, "#0f3a5a", "#ffffff"); kls.position.set(0, 8, -2); kl.add(kls);
-    rbKolo(150, D.z1 - 10, 4);
-    // wielki neon
-    var ng = rbG(-60, 330);
-    marsBox(ng, 1.5, 40, 1.5, stal, -55, 20, 0); marsBox(ng, 1.5, 40, 1.5, stal, 55, 20, 0);
-    var neon = marsSignMesh("DJ WODA · BAZA PIERŚCIEŃ B", "105 000 km od środka Saturna · Kraków 1,3 mld km", 120, 18, "#14082a", "#ff5ad8", "#ff5ad8"); neon.position.set(0, 46, 0); ng.add(neon);
-    rbKolo(-115, 330, 1.5); rbKolo(-5, 330, 1.5);
-    // maszty antenowe w naroznikach
-    [[D.x0 + 25, D.z0 + 25], [D.x1 - 25, D.z0 + 25], [D.x0 + 25, D.z1 - 25], [D.x1 - 25, D.z1 - 25]].forEach(function(m){
-      var g = rbG(m[0], m[1]); marsBox(g, 2, 90, 2, stal, 0, 45, 0); marsBox(g, 2.4, 2.4, 2.4, lamp, 0, 91, 0); rbKolo(m[0], m[1], 2);
-    });
-    // skrzydla baterii slonecznych poza plyta (od strony orbity)
-    var pan = new THREE.MeshStandardMaterial({ color: 0x1a2a5a, roughness: 0.3, metalness: 0.7, emissive: 0x050a1a });
-    [-1, 1].forEach(function(sg){
-      var g = rbG(sg*(D.x1 + 230), 0); marsBox(g, 460, 3, 6, stal, -sg*0, -2, 0);
-      for(var pr=-4; pr<=4; pr++){ var p = new THREE.Mesh(new THREE.BoxGeometry(420, 0.8, 80), pan); p.position.set(0, 4, pr*95); p.rotation.x = 0.25; g.add(p); marsBox(g, 4, 6, 4, stal, 0, 1, pr*95); }
-      marsBox(g, 440, 2, 2, stal, 0, 0, 0);
-    });
-    // Traveller na drugim ladowisku (ozdoba) — kadlub i skrzydla
-    var tv = rbG(RB.PAD.x, -RB.PAD.z), tvm = new THREE.MeshStandardMaterial({ color: 0xf2f2f2, roughness: 0.4, metalness: 0.5 });
-    var kad = new THREE.Mesh(new THREE.CylinderGeometry(4, 6, 46, 16), tvm); kad.position.y = 26; tv.add(kad);
-    var nos = new THREE.Mesh(new THREE.ConeGeometry(4, 12, 16), tvm); nos.position.y = 55; tv.add(nos);
-    for(var fi=0; fi<4; fi++){ var fn = new THREE.Mesh(new THREE.BoxGeometry(1, 14, 12), tvm); fn.position.set(Math.cos(fi*Math.PI/2)*8, 8, Math.sin(fi*Math.PI/2)*8); fn.rotation.y = -fi*Math.PI/2; tv.add(fn); }
-    rbKolo(RB.PAD.x, -RB.PAD.z, 10);
+    /*BAZY: rb baza*/
+    var BZ = window.__bazy, rs = 3; function rnd(){ rs = (rs*16807) % 2147483647; return rs/2147483647; }
+    function kol(x, z, T){ T.forEach(function(k){ rbKolo(x + k[0], z + k[1], k[2]); }); }
+    BZ.burty(rbG(0, 0), { D: D, rim: RB.RIM, pl: "rb" });
+    for(var bi=0; bi<9; bi++){ var bx = -320 + bi*80, nr = 1 + 2*bi; BZ.blok(rbG(bx, -380), { w: 60, h: 34, d: 14, nr: nr, spec: nr === 5, sub: nr === 5 ? "pierścień B" : "Baza Pierścień B", pl: "rb" }); rbProst(bx, -380, 60, 14); if(bi < 8) BZ.latarnia(rbG(bx + 40, -360), "rb", 0, 0, bi*0.9, 9); }
+    var wz = rbG(0, -170); BZ.wieza(wz, { h: 170, nazwa: "BAZA PIERŚCIEŃ B", sub: "DJ WODA · kontrola lotów", pl: "rb" }); RB.radar = new THREE.Group(); RB.radar.position.y = 189; wz.add(RB.radar); BZ.radar(RB.radar, { pl: "rb" }); rbKolo(0, -170, 17);
+    kol(400, 140, BZ.kopula(rbG(400, 140), { r: 110, nazwa: "KOZŁÓWKA POD KOPUŁĄ", sub: "trawa z Ziemi · 21 °C", pl: "rb" }));
+    var hg = rbG(-300, 200); BZ.hangar(hg, { w: 160, h: 48, z0: -45, z1: 45, nazwa: "HANGAR TRAVELLERÓW", sub: "start tylko w próżni · W = ciąg", pl: "rb" }); rbProst(-300, 155, 160, 4); rbProst(-380, 200, 4, 90); rbProst(-220, 200, 4, 90);
+    [[-54, 14, "traveller"], [-27, 14, "traveller"], [27, 14, "traveller"], [54, 14, "traveller"], [-46, -18, "jet"], [0, -20, "shuttle"], [46, -18, "jet"]].forEach(function(q){ BZ.samolot(hg, q[2], q[0], q[1], 0, 1); rbKolo(-300 + q[0], 200 + q[1], q[2] === "jet" ? 10 : 6); });
+    BZ.cpn(rbG(220, -170), { tex: marsCpnTex(), pl: "rb" }); kol(220, -170, BZ.cpnKola);
+    BZ.garaz(rbG(120, -250), { w: 24, d: 16, h: 9, dz: -8, sub: "serwis · baza pierścień B", pl: "rb" }); rbProst(120, -258, 24, 16);
+    BZ.bar(rbG(330, -250), { w: 18, d: 12, h: 6, dz: -6, sub: "z lodu pierścienia · 0-24", pl: "rb" }); kol(330, -256, BZ.barKola(18, 12));
+    // kopalnia lodu: zuraw za burte, czerpak w gruzie pierscienia, sterta bryl
+    var kl = rbG(150, D.z1 - 18); BZ.zuraw(kl, { pl: "rb" }); rbKolo(150, D.z1 - 18, 7); for(var li=0; li<34; li++){ var lx2 = -34 + rnd()*68, lz2 = -34 - rnd()*30, ls = 1.0 + Math.pow(rnd(), 2)*4; BZ.lod(kl, "rb", lx2, ls*0.45, lz2, ls, li); rbKolo(150 + lx2, D.z1 - 18 + lz2, ls*0.85); }
+    BZ.tablica(rbG(120, D.z1 - 26), { w: 14, h: 2.8, y: 4.2, nazwa: "KOPALNIA LODU", sub: "pierścień B · 99,9% wody", tlo: "#0f3a5a", rur: [0.1, 0.7, 1.0], pl: "rb" });
+    BZ.neon(rbG(-60, 330), { nazwa: "DJ WODA · BAZA PIERŚCIEŃ B", sub: "105 000 km od środka Saturna · Kraków 1,3 mld km", pl: "rb" }); rbKolo(-115, 330, 3); rbKolo(-5, 330, 3);
+    [[D.x0 + 25, D.z0 + 25], [D.x1 - 25, D.z0 + 25], [D.x0 + 25, D.z1 - 25], [D.x1 - 25, D.z1 - 25]].forEach(function(m){ BZ.antena(rbG(m[0], m[1]), { pl: "rb" }); rbKolo(m[0], m[1], 3); });
+    [-1, 1].forEach(function(sg){ BZ.panele(rbG(sg*(D.x1 + 230), 0), { strona: sg, pl: "rb" }); });
+    BZ.samolot(rbG(RB.PAD.x, -RB.PAD.z), "traveller", 0, 0, 0.6, 1); rbKolo(RB.PAD.x, -RB.PAD.z, 7);
+    for(var la=-640; la<=640; la+=64){ if(Math.abs(la) < 30) continue; BZ.latarnia(rbG(la, 22), "rb", 0, 0, Math.PI/2, 9); rbKolo(la, 22, 0.4); }
+    for(var lb=-400; lb<=400; lb+=64){ if(Math.abs(lb) < 30 || Math.abs(lb + 170) < 30) continue; BZ.latarnia(rbG(22, lb), "rb", 0, 0, Math.PI, 9); rbKolo(22, lb, 0.4); }
     // gruz pierscienia B wokol bazy: bryly lodu 1-9 m w warstwie pierscienia (y = -DH)
-    var NB = 16000, geoB = new THREE.IcosahedronGeometry(1, 1), lodB = new THREE.MeshStandardMaterial({ color: 0xd6dde4, roughness: 0.85, metalness: 0 });
+    var NB = 16000, geoB = new THREE.IcosahedronGeometry(1, 1), lodB = window.__bazy.odb(new THREE.MeshStandardMaterial({ color: 0xd6dde4, roughness: 0.45, metalness: 0, flatShading: true }), 0.7); /*BAZY: gruz*/ (function(){ var a = geoB.attributes.position, i; for(i=0;i<a.count;i++){ var x = a.getX(i), y = a.getY(i), z = a.getZ(i), q = 0.82 + 0.26*Math.sin(x*3.1 + y*5.3)*Math.sin(z*4.7 - x*2.2) + 0.10*Math.sin(y*9.1 + z*7.3); a.setXYZ(i, x*q, y*q, z*q); } geoB.computeVertexNormals(); })();
     var im = new THREE.InstancedMesh(geoB, lodB, NB), mm = new THREE.Matrix4(), qq = new THREE.Quaternion(), ee = new THREE.Euler(), vv = new THREE.Vector3(), ss = new THREE.Vector3();
     var n = 0, guard = 0;
     while(n < NB && guard++ < NB*4){
@@ -55823,7 +55719,7 @@ var MARS_DATA = {
       vv.set(x, -RB.DH + (rnd() - 0.5)*4, z); ee.set(rnd()*6, rnd()*6, rnd()*6); qq.setFromEuler(ee); ss.set(sc, sc*(0.6 + rnd()*0.5), sc*(0.7 + rnd()*0.4));
       mm.compose(vv, qq, ss); im.setMatrixAt(n++, mm);
     }
-    im.count = n; im.instanceMatrix.needsUpdate = true; im.frustumCulled = false; RB.grp.add(im);
+    im.count = n; im.instanceMatrix.needsUpdate = true; im.frustumCulled = false; RB.grp.add(im); /*BAZY: rb koniec*/ window.__bazy.koniec(RB.grp); im.castShadow = false;
     RB.grp.traverse(function(o){ o.userData._geoBaked = 1; });
     scene.add(RB.root);
     rbUstawGrp(Date.now());
@@ -55951,7 +55847,7 @@ var MARS_DATA = {
     var sunW = stnLightTick();
     var lit = rbOswietlona(F.O.clone().sub(STN.C), sunW);                                     // cien Saturna: noc na bazie
     STN.sun.position.set(pos.x + sunW.x*1000, pos.y + sunW.y*1000, pos.z + sunW.z*1000); STN.sun.target.position.copy(pos);
-    STN.sun.intensity = 1.6*lit; STN.hemi.intensity = 0.42 + 0.10*lit;                      // w prozni: Slonce + naswietlacze bazy (Slonce 8 st. nad pierscieniem)
+    STN.sun.intensity = 2.7*lit; RB.dayMix = lit; STN.hemi.intensity = 0.62 + 0.15*lit;                      // w prozni: Slonce + naswietlacze bazy (Slonce 8 st. nad pierscieniem)
     STN.eLight.position.copy(STN.sunWorld).multiplyScalar(60000);
     STN.fogObj.density = 0;
     STN.skyU.uUp.value.copy(F.U); STN.skyU.uAir.value = 0; STN.skyU.uFog.value = 0;
@@ -56157,7 +56053,7 @@ var MARS_DATA = {
     c.h = new Float32Array(W*W);
     for(var l=0;l<W;l++) for(var k=0;k<W;k++){
       var b = l*PW + k;
-      c.h[l*W+k] = (a[b] + a[b+1] + a[b+PW] + a[b+PW+1])*0.25;                   // wierzcholek w narozu 4 pikseli: wspolny brzeg z sasiadami
+      c.h[l*W+k] = bzPlat(PLU, pluDemM, PLU_MPU, c.lon0 + k*PLU.CELL/N, c.lat1 - l*PLU.CELL/N, (a[b] + a[b+1] + a[b+PW] + a[b+PW+1])*0.25);                   // wierzcholek w narozu 4 pikseli: wspolny brzeg z sasiadami
     }
   }
   function pluCellMesh(c){
@@ -56291,18 +56187,21 @@ var MARS_DATA = {
   function pluTerrainMat(map){
     var U = pluUniforms();
     return new THREE.ShaderMaterial({
-      uniforms: { map: { value: map }, uDet: U.uDet, uSun: U.uSun, uCamRel: U.uCamRel, uR: U.uR, uSwiatlo: U.uSwiatlo },
+      uniforms: bzUni({ map: { value: map }, uGlob: { value: PLU.texG || map }, uKom: { value: arguments.length > 1 ? 1 : 0 }, uDet: U.uDet, uSun: U.uSun, uCamRel: U.uCamRel, uR: U.uR, uSwiatlo: U.uSwiatlo }),
       vertexShader: [
         "varying vec2 vUv; varying vec3 vN; varying vec3 vP;",
         "void main(){ vUv = uv; vN = normal; vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }"
       ].join("\n"),
       fragmentShader: [
-        "uniform sampler2D map; uniform sampler2D uDet; uniform vec3 uSun; uniform vec3 uCamRel; uniform float uR; uniform float uSwiatlo;",
+        "uniform sampler2D uGlob; uniform float uKom; uniform sampler2D map; uniform sampler2D uDet; uniform vec3 uSun; uniform vec3 uCamRel; uniform float uR; uniform float uSwiatlo;",
         "varying vec2 vUv; varying vec3 vN; varying vec3 vP;",
+        BZ_GLSL,
         "void main(){",
         "  vec3 up = normalize(vP), n = normalize(vN);",
         "  float dist = length(vP - uCamRel);",
         "  float a = texture2D(map, vUv).r;",                                                   // jasnosc (albedo) z mozaiki New Horizons
+        "  if(uKom > 0.5){ vec2 gv = vec2(atan(-up.z, up.x)/6.2831853 + 0.5, asin(clamp(up.y, -1.0, 1.0))/3.1415927 + 0.5); a = clamp(a - texture2DLodEXT(map, vUv, 5.0).r + texture2DLodEXT(uGlob, gv, 0.0).r, 0.0, 1.0); }",
+        // uniform float uKom;
         "  vec3 w = pow(abs(up), vec3(4.0)); w /= (w.x + w.y + w.z);",
         "  float d1 = texture2D(uDet, vP.yz/6.0).b*w.x + texture2D(uDet, vP.xz/6.0).b*w.y + texture2D(uDet, vP.xy/6.0).b*w.z;",
         "  float f1 = 1.0 - smoothstep(15.0, 120.0, dist);",
@@ -56312,7 +56211,8 @@ var MARS_DATA = {
         "  alb *= (1.0 + (d1 - 0.5)*0.5*f1);",
         "  float mu0 = max(dot(n, uSun), 0.0), lg = dot(up, uSun);",
         "  float dzien = smoothstep(-0.03, 0.05, lg);",
-        "  vec3 col = alb*(vec3(1.0, 0.98, 0.95)*mu0*dzien*1.15*uSwiatlo + vec3(0.010, 0.012, 0.018));",
+        "  vec3 col = alb*(vec3(1.0, 0.98, 0.95)*mu0*dzien*1.15*uSwiatlo*bzCien(vP) + vec3(0.010, 0.012, 0.018));",
+        "  col += alb*bzLampy(vP, n)*0.8;",
         "  gl_FragColor = vec4(col, 1.0);",
         "}"
       ].join("\n"),
@@ -56360,7 +56260,7 @@ var MARS_DATA = {
       try{
         PLU.demG = pluDekoduj(PLU_DEM_G); PLU.demR = pluDekoduj(PLU_DEM_R);
         var W = PLU.GN + 1, H = PLU.GM + 1; PLU.gd = new Float32Array(W*H);
-        for(var j=0;j<H;j++) for(var i=0;i<W;i++) PLU.gd[j*W + i] = pluDemM(-180 + i*PLU.GSTEP, 90 - j*PLU.GSTEP)/PLU_MPU;
+        for(var j=0;j<H;j++) for(var i=0;i<W;i++) PLU.gd[j*W + i] = bzPlat(PLU, pluDemM, PLU_MPU, -180 + i*PLU.GSTEP, 90 - j*PLU.GSTEP, pluDemM(-180 + i*PLU.GSTEP, 90 - j*PLU.GSTEP)/PLU_MPU);
         PLU.cells = new Array(180*90); PLU.cellList = [];
         PLU.texG = tex;
         var g = pluSphereGeo();
@@ -56460,40 +56360,19 @@ var MARS_DATA = {
   function pluBuildBaza(){
     var L = PLU.LAND, R = PLU.R;
     function w(dE, dN){ var p = marsMove(L.lat, L.lon, 1, 0, dE, R); return marsMove(p.lat, p.lon, 0, 1, dN, R); }
-    var kw = new THREE.MeshStandardMaterial({ color: 0x8a8476, roughness: 0.9 }), biel = new THREE.MeshStandardMaterial({ color: 0xe8e6e0, roughness: 0.6, metalness: 0.2 });
-    var szklo = new THREE.MeshStandardMaterial({ color: 0x3a6a9a, roughness: 0.15, metalness: 0.4, emissive: 0x1a3050, emissiveIntensity: 0.5 });
-    var zolty = new THREE.MeshStandardMaterial({ color: 0xf2c21b, roughness: 0.6, metalness: 0.2, emissive: 0x3a2a00, emissiveIntensity: 0.4 });
-    // moduly mieszkalne (cylindry), kopula, CPN, bar, garaz, maszt z lampa
-    [[-18, 6], [-18, 22], [-2, 22]].forEach(function(p, i){
-      var g = pluGroupAt(w(p[0], p[1]).lat, w(p[0], p[1]).lon);
-      var mod = new THREE.Mesh(new THREE.CylinderGeometry(5, 5, 14, 24), biel); mod.rotation.z = Math.PI/2; mod.position.y = 5.2; g.add(mod);
-      marsBox(g, 1.4, 1.4, 10.6, szklo, 0, 5.2, 0);
-      var s = marsSignMesh("ul. Seweryna " + (1 + 2*i), i === 1 ? "blok Seby ZIOMa · Pluton" : "Baza DJ WODA · Sputnik Planitia", 9, 2, i === 1 ? "#b0302a" : "#1c2a44", "#ffffff"); s.position.set(0, 5.2, 5.1); g.add(s);
-    });
-    var kop = pluGroupAt(w(14, 10).lat, w(14, 10).lon);
-    var k = new THREE.Mesh(new THREE.SphereGeometry(12, 32, 16, 0, 2*Math.PI, 0, Math.PI/2), new THREE.MeshStandardMaterial({ color: 0xbfe0ff, transparent: true, opacity: 0.3, roughness: 0.05, metalness: 0.2, side: THREE.DoubleSide, depthWrite: false })); kop.add(k);
-    var tr = new THREE.Mesh(new THREE.CircleGeometry(11.5, 32), new THREE.MeshStandardMaterial({ color: 0x3f8a3a, roughness: 1 })); tr.rotation.x = -Math.PI/2; tr.position.y = 0.1; kop.add(tr);
-    var ks = marsSignMesh("SZKLARNIA", "pomidory z Brwinowa · 21 °C", 10, 2, "#1c4a24", "#ffffff"); ks.position.set(0, 3, 12.2); kop.add(ks);
-    var cp = pluGroupAt(w(4, -14).lat, w(4, -14).lon), red = new THREE.MeshStandardMaterial({ color: 0xef6a12, roughness: 0.6 });
-    marsBox(cp, 20, 0.7, 11, biel, 0, 5.2, 0); marsBox(cp, 20.2, 0.45, 11.2, red, 0, 4.7, 0);
-    [[-8,-4],[8,-4],[-8,4],[8,4]].forEach(function(q){ marsBox(cp, 0.5, 5, 0.5, kw, q[0], 2.5, q[1]); });
-    var cs = new THREE.Mesh(new THREE.PlaneGeometry(6.5, 3.25), new THREE.MeshStandardMaterial({ map: marsCpnTex(), roughness: 0.7 })); cs.position.set(0, 7.6, 5.4); cp.add(cs); marsBox(cp, 0.5, 6.5, 0.5, kw, 0, 3.25, 5.4);
-    var ba = pluGroupAt(w(24, -14).lat, w(24, -14).lon); marsBox(ba, 12, 5, 9, new THREE.MeshStandardMaterial({ color: 0x6a3a30, roughness: 0.9 }), 0, 2.5, 0);
-    var bs = marsSignMesh("BAR · WÓDKA", "na lodzie azotowym · 40 K za oknem", 8, 1.9, "#14100e", "#ff5a4a"); bs.position.set(0, 6.0, 4.6); ba.add(bs);
-    var ga = pluGroupAt(w(-14, -14).lat, w(-14, -14).lon); marsBox(ga, 16, 6, 11, new THREE.MeshStandardMaterial({ color: 0x8a8576, roughness: 0.9 }), 0, 3, 0);
-    var gs = marsSignMesh("GARAŻ", "serwis · baza Pluton", 8, 1.8, "#2a2f36", "#ffd24a"); gs.position.set(0, 6.9, 5.7); ga.add(gs);
-    var mast = pluGroupAt(w(0, 0).lat, w(0, 0).lon); marsBox(mast, 0.6, 18, 0.6, kw, 0, 9, 0);
-    var lamp = new THREE.Mesh(new THREE.SphereGeometry(0.8, 12, 8), new THREE.MeshStandardMaterial({ color: 0xffeecc, emissive: 0xffd890, emissiveIntensity: 2.0 })); lamp.position.y = 18.5; mast.add(lamp);
-    var dj = marsSignMesh("BAZA DJ WODA · PLUTON", "Sputnik Planitia · 5,9 mld km od Krakowa", 20, 3.4, "#1d2a3a", "#ffe9a8", "#ffe9a8"); dj.position.set(0, 13, 0.4); mast.add(dj);
-    PLU_SKLEPY = [{ k: "cpn", ll: w(4, -14), r: 12 }, { k: "bar", ll: w(24, -14), r: 8 }, { k: "gar", ll: w(-14, -14), r: 10 }];
-    // pomnik New Horizons (sonda: antena 2,1 m, RTG) — przelot 14 VII 2015, 12 500 km nad powierzchnia
-    var nh = pluGroupAt(w(-6, 40).lat, w(-6, 40).lon), zl = new THREE.MeshStandardMaterial({ color: 0xd8b24a, metalness: 0.8, roughness: 0.3 });
-    marsBox(nh, 3, 3, 3, kw, 0, 1.5, 0);
-    var kor = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.1, 0.8, 3), zl); kor.position.y = 4; nh.add(kor);
-    var ant = new THREE.Mesh(new THREE.SphereGeometry(1.05, 20, 10, 0, 2*Math.PI, 0, 0.7), new THREE.MeshStandardMaterial({ color: 0xf0f0f0, side: THREE.DoubleSide, roughness: 0.5 })); ant.rotation.x = Math.PI; ant.position.y = 5.4; nh.add(ant);
-    var rtg = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 1.8, 10), new THREE.MeshStandardMaterial({ color: 0x2a2a2a, metalness: 0.6 })); rtg.rotation.z = 1.1; rtg.position.set(1.2, 3.8, 0); nh.add(rtg);
-    var tab = marsSignMesh("NEW HORIZONS · 14 VII 2015", "12 500 km nad Plutonem · na pokładzie prochy Clyde'a Tombaugha", 12, 2.2, "#0b1f44", "#ffffff"); tab.position.set(0, 1.5, 1.6); nh.add(tab);
-    PLU.baseGrp.traverse(function(o){ o.userData._geoBaked = 1; });
+    /*BAZY: plu baza*/
+    var BZ = window.__bazy; function G(dE, dS){ var p = w(dE, -dS); return pluGroupAt(p.lat, p.lon); }
+    [[-18, -6], [-18, -22], [-2, -22]].forEach(function(p, i){ BZ.modul(G(p[0], p[1]), { nr: 1 + 2*i, spec: i === 1, sub: i === 1 ? "blok Seby ZIOMa · Pluton" : "Baza DJ WODA · Sputnik Planitia", tarcza: false, pl: "plu" }); BZ.dodajKola("plu", p[0], p[1], BZ.modulKola); });
+    BZ.szklarnia(G(20, -12), { sub: "pomidory z Brwinowa · 21 °C", pl: "plu" }); BZ.dodajKola("plu", 20, -12, BZ.szklarniaKola);
+    BZ.cpn(G(4, 14), { tex: marsCpnTex(), pl: "plu" }); BZ.dodajKola("plu", 4, 14, BZ.cpnKola);
+    var gb = G(26, 15); BZ.bar(gb, { w: 12, d: 9, ry: Math.PI, sub: "na lodzie azotowym · 40 K za oknem", pl: "plu" }); BZ.dodajKola("plu", 26, 15, BZ.barKola(12, 9), Math.PI);
+    BZ.garaz(G(-20, 15), { ry: Math.PI, sub: "serwis · baza Pluton", pl: "plu" }); BZ.dodajKola("plu", -20, 15, BZ.rectKola(16, 11));
+    var gm = G(41, 2); gm.rotateY(-Math.PI/2); BZ.maszt(gm, { h: 18, nazwa: "BAZA DJ WODA · PLUTON", sub: "Sputnik Planitia · 5,9 mld km od Krakowa", pl: "plu" }); BZ.dodajKola("plu", 41, 2, [[0, 0, 1.1]]);
+    [[8, -28], [-32, 4], [12, 2], [6, 26]].forEach(function(p, i){ BZ.latarnia(G(p[0], p[1]), "plu", 0, 0, i*1.7, 7); BZ.dodajKola("plu", p[0], p[1], [[0, 0, 0.3]]); });
+    PLU_SKLEPY = [{ k: "cpn", ll: w(4, -14), r: 12 }, { k: "bar", ll: w(26, -15), r: 8 }, { k: "gar", ll: w(-20, -15), r: 11 }];
+    // pomnik New Horizons (trojkatny korpus w zlotej folii, antena 2,1 m, RTG) — przelot 14 VII 2015, 12 500 km nad powierzchnia
+    BZ.pomnik(G(-6, -44), { nazwa: "NEW HORIZONS · 14 VII 2015", sub: "12 500 km nad Plutonem · prochy Clyde'a Tombaugha", pl: "plu", f: function(S, K){ S.rura([0,2.9,0],[0,3.9,0],0.12,12,K.STA,K.mM); S.obr(0, 0, [[0,3.9],[1.25,3.9],[1.25,4.6],[0,4.6]], 3, K.ZLO, K.mZ, 1); S.rura([0,4.6,0],[0,4.95,0],0.16,12,K.STA,K.mM); S.obr(0, 0, [[0.2,4.95],[0.6,5.05],[1.05,5.35],[1.06,5.38]], 36, K.BIA, K.mF); [0,1,2].forEach(function(i){ var a = i*2.09; S.rura([Math.sin(a)*0.9,5.25,Math.cos(a)*0.9],[0,6.0,0],0.02,5,K.STA,K.mM); }); S.kula(0, 6.0, 0, 0.12, 10, K.BIA, K.mF); S.rura([0.9,4.2,-0.4],[2.7,4.0,-1.2],0.22,12,K.CIE,K.mF); for(var i=0;i<6;i++){ var t = i/6; S.w(function(x, y, z){ return [x+1.3+t*1.3, y+4.15-t*0.15, z-0.58-t*0.55]; }, function(){ S.box(0, -0.4, 0, 0.03, 0.8, 0.5, K.CIE, K.mF, 0); }); } S.box(-0.9, 4.0, 0.75, 0.4, 0.4, 0.35, K.BIA, K.mF, 0.03); S.rura([-0.9,4.2,0.9],[-0.9,4.2,1.25],0.13,12,K.CIE,K.mF); } }); BZ.dodajKola("plu", -6, -44, [[0, 0, 2.6]]);
+    BZ.koniec(PLU.baseGrp);
   }
   // ---- AUTO: FizAuto w ukladzie lokalnym przekotwiczanym pod autem (jak Mars i Jowisz) ----
   var PLF = { S: null, F: null, zapis: null, uderzCd: 0, nitroT: 0 };
@@ -56561,7 +56440,7 @@ var MARS_DATA = {
     if(nitroOn){ PLF.nitroT += dt; if(PLF.nitroT > 0.9){ PLF.nitroT = 0; fajki = Math.max(0, fajki - 1); } }
     var pw0 = mfDoSwiata(PLF.F, S.p);
     S.grawitacja = pluG(Math.hypot(pw0.x - PLU.C.x, pw0.y - PLU.C.y, pw0.z - PLU.C.z));
-    var sr = { wys: plfWys, lamMu: function(){ return 1; }, budynki: [], wysM: function(){ return 0; }, punktowo: true };
+    var sr = { wys: plfWys, lamMu: function(){ return 1; }, budynki: bzKola("plu", PLF.F), wysM: function(){ return 0; }, punktowo: true };
     var kopia = JSON.stringify({ p: S.p, v: S.v, w: S.w, q: S.q });
     FizAuto.klatka(S, dt, wej, sr);
     if(![S.p.x, S.p.y, S.p.z, S.v.x, S.v.y, S.v.z, S.w.x, S.w.y, S.w.z, S.q.w].every(isFinite)){ var k0 = JSON.parse(kopia); S.p = k0.p; S.v = FizAuto.V(0, 0, 0); S.w = FizAuto.V(0, 0, 0); S.q = k0.q; }
@@ -56916,7 +56795,7 @@ var MARS_DATA = {
     var el = cr.dot(sunW), dayT = Math.max(0, Math.min(1, (el + 0.03)/0.08)); dayT = dayT*dayT*(3 - 2*dayT);
     // Slonce z 33,7 AU: natezenie 1/1100 ziemskiego (oko sie przystosowuje — jasnosc gry obnizona do ok. polowy)
     PLU.sun.position.set(pos.x + sunW.x*1000, pos.y + sunW.y*1000, pos.z + sunW.z*1000); PLU.sun.target.position.copy(pos);
-    PLU.sun.intensity = 0.85*dayT; PLU.hemi.intensity = 0.05 + 0.10*dayT;
+    PLU.sun.intensity = 0.85*dayT; PLU.dayMix = dayT; PLU.hemi.intensity = 0.05 + 0.10*dayT;
     PLU.eLight.position.copy(PLU.sunWorld).multiplyScalar(60000);
     U.uSwiatlo.value = 0.9;
     PLU.fogObj.density = 0;
@@ -57183,7 +57062,7 @@ var MARS_DATA = {
   function urnExt(h){
     var K = URN.KS, km = h*JOW_MPU/1000/K, ch = URN.CH*JOW_MPU/1000/K;          // "kilometry Jowisza"
     function warstwa(c, s, k){ var q = (km - c)/s; return k*Math.exp(-q*q); }
-    var e = 1.04*Math.exp(-(km - ch)/24.4);
+    /*BAZY: mgielka*/ var e = 0.02*Math.exp(-(km - ch)/24.4);
     e += warstwa(ch - 3.5, 3.5, 207) + warstwa(-17.4, 5.8, 173) + warstwa(-49, 8.7, 276);
     if(h < 0) e += 20.7*urnAtm(h).p;
     return e/K*JOW_MPU/1000;
@@ -57477,7 +57356,7 @@ var MARS_DATA = {
         "  col *= (0.02 + 0.98*day);",
         "  float disc = smoothstep(0.9999985, 0.9999993, mu)*step(-0.03, sunEl);",                 // Slonce z Urana: 0,1 st.
         "  col = mix(col, vec3(1.0, 0.98, 0.94), disc);",
-        "  float a = uAir*(0.02 + 0.98*day)*(0.80 + 0.20*am); a = max(a, uAir*g2*0.5*step(-0.05, sunEl));",
+        /*BAZY: dzien olbrzymy*/ "  float a = uAir*(0.02 + 0.98*day)*(0.80 + 0.20*am); a = 1.0 - pow(max(1.0 - a, 0.0), 1.0 + 8.0*uAir*day); a = max(a, uAir*g2*0.5*step(-0.05, sunEl));",
         "  col = mix(col, uFogC, uFog); a = mix(a, 1.0, uFog);",
         "  gl_FragColor = vec4(col, clamp(max(a, disc*(1.0 - uFog)), 0.0, 1.0));",
         "}"
@@ -57558,7 +57437,7 @@ var MARS_DATA = {
       g.setIndex(idx); g.computeBoundingSphere();
       var m = new THREE.Mesh(g, mat); m.userData._geoBaked = 1; m.frustumCulled = false; URN.baseGrp.add(m); return m;
     }
-    siatka(idxT, new THREE.MeshStandardMaterial({ map: urnPokladTex(), roughness: 0.75, metalness: 0.35 }));
+    siatka(idxT, /*BAZY: poklad urn*/ window.__bazy.poklad(new THREE.MeshStandardMaterial({ map: urnPokladTex(), roughness: 0.62, metalness: 0.35 }), URN.DECK.x1 - URN.DECK.x0, URN.DECK.z1 - URN.DECK.z0));
     siatka(idxB, new THREE.MeshStandardMaterial({ color: 0x3a3c40, roughness: 0.8, metalness: 0.5 }));
     // burty pokladu (3,2 jedn. kratownicy)
     var burta = new THREE.MeshStandardMaterial({ color: 0x55595f, roughness: 0.7, metalness: 0.6, side: THREE.DoubleSide });
@@ -57576,6 +57455,7 @@ var MARS_DATA = {
   }
   function urnBlok(x, z, nr, special){
     var g = urnGroundGroup(x, z), W = 26, Hh = 14, Dd = 6;
+    /*BAZY: urn blok*/ window.__bazy.blok(g, { nr: nr, spec: special, sub: special ? "Uran" : "Stacja DJ WODA", pl: "urn" }); for(var bq=-2;bq<=2;bq++) URN.budynki.push({ x: x + bq*5.2, z: z, r: 3.4 }); return g;
     var side = new THREE.MeshStandardMaterial({ color: 0xb8b2a2, roughness: 0.95 }), fac = marsFacadeMat();
     var b = new THREE.Mesh(new THREE.BoxGeometry(W, Hh, Dd), [side, side, side, side, fac, fac]); b.position.set(0, Hh/2, 0); b.userData._geoBaked = 1; g.add(b);
     marsBox(g, 27, 0.4, 7, new THREE.MeshStandardMaterial({ color: 0x4a4540 }), 0, Hh + 0.2, 0);
@@ -57589,48 +57469,19 @@ var MARS_DATA = {
     urnBuildPoklad();
     var kw = new THREE.MeshStandardMaterial({ color: 0x7a7468, roughness: 0.9 });
     urnBlok(-100, -95, 3, false); urnBlok(-60, -95, 5, true); urnBlok(-20, -95, 7, false); urnBlok(20, -95, 9, false);
-    var gt = urnGroundGroup(-60, -45);
-    marsBox(gt, 0.6, 7, 0.6, kw, -11, 3.5, 0); marsBox(gt, 0.6, 7, 0.6, kw, 11, 3.5, 0);
-    var big = marsSignMesh("STACJA DJ WODA", "Uran · 20° N · planeta leży na boku", 22, 3.6, "#1d2a3a", "#ffe9a8", "#ffe9a8"); big.position.set(0, 7.8, 0); gt.add(big);
-    URN.budynki.push({ x: -71, z: -45, r: 0.6 }, { x: -49, z: -45, r: 0.6 });
-    var ga = urnGroundGroup(70, -40);
-    marsBox(ga, 16, 6, 11, new THREE.MeshStandardMaterial({ color: 0x8a8576, roughness: 0.9 }), 0, 3, 0);
-    marsBox(ga, 9, 4.6, 0.3, new THREE.MeshStandardMaterial({ color: 0x2a2f36, roughness: 0.6, metalness: 0.4 }), 0, 2.4, 5.65);
-    var gs = marsSignMesh("GARAŻ", "serwis · stacja DJ WODA", 8, 1.8, "#2a2f36", "#ffd24a"); gs.position.set(0, 6.9, 5.7); ga.add(gs);
-    URN.budynki.push({ x: 64, z: -40, r: 5.6 }, { x: 76, z: -40, r: 5.6 });
-    var ba = urnGroundGroup(105, -40), barM = new THREE.MeshStandardMaterial({ color: 0x6a3a30, roughness: 0.9, side: THREE.DoubleSide });
-    marsBox(ba, 14, 5, 0.3, barM, 0, 2.5, -4.35); marsBox(ba, 0.3, 5, 9, barM, -6.85, 2.5, 0); marsBox(ba, 0.3, 5, 9, barM, 6.85, 2.5, 0);
-    marsBox(ba, 5.8, 5, 0.3, barM, -4.1, 2.5, 4.35); marsBox(ba, 5.8, 5, 0.3, barM, 4.1, 2.5, 4.35); marsBox(ba, 2.4, 1.6, 0.3, barM, 0, 4.2, 4.35);
-    marsBox(ba, 14.2, 0.3, 9.2, barM, 0, 5.1, 0);
-    var bs = marsSignMesh("BAR · WÓDKA", "zakąski · 0-24", 8, 1.9, "#14100e", "#ff5a4a"); bs.position.set(0, 6.0, 4.7); ba.add(bs);
-    var cp = urnGroundGroup(-110, 55);
-    var red = new THREE.MeshStandardMaterial({ color: 0xef6a12, roughness: 0.6 }), white = new THREE.MeshStandardMaterial({ color: 0xf6f3ea, roughness: 0.6 });
-    marsBox(cp, 20, 0.7, 11, white, 0, 5.2, 0); marsBox(cp, 20.2, 0.45, 11.2, red, 0, 4.7, 0);
-    [[-8,-4],[8,-4],[-8,4],[8,4]].forEach(function(s){ marsBox(cp, 0.5, 5, 0.5, kw, s[0], 2.5, s[1]); URN.budynki.push({ x: -110 + s[0], z: 55 + s[1], r: 0.5 }); });
-    for(var pi=-1; pi<=1; pi+=2) for(var pj=-1; pj<=1; pj+=2){ marsBox(cp, 0.9, 2.3, 0.9, red, pi*4, 1.15, pj*2); marsBox(cp, 1.0, 0.5, 1.0, white, pi*4, 2.4, pj*2); URN.budynki.push({ x: -110 + pi*4, z: 55 + pj*2, r: 0.7 }); }
-    marsBox(cp, 9, 4, 6, new THREE.MeshStandardMaterial({ color: 0xd9d4c4, roughness: 0.9 }), 0, 2, -9);
-    URN.budynki.push({ x: -112, z: 46, r: 3.3 }, { x: -108, z: 46, r: 3.3 });
-    var cs = new THREE.Mesh(new THREE.PlaneGeometry(6.5, 3.25), new THREE.MeshStandardMaterial({ map: marsCpnTex(), roughness: 0.7, metalness: 0 }));
-    cs.userData._geoBaked = 1; cs.position.set(0, 7.6, 5.4); cp.add(cs); marsBox(cp, 0.5, 6.5, 0.5, kw, 0, 3.25, 5.4);
-    var term = urnGroundGroup(0, URN_RWZ - 32);
-    marsBox(term, 22, 6, 9, new THREE.MeshStandardMaterial({ color: 0xcfc9b8, roughness: 0.9 }), 0, 3, 0);
-    marsBox(term, 22.4, 0.6, 9.4, new THREE.MeshStandardMaterial({ color: 0x24456e }), 0, 6.3, 0);
-    var ts = marsSignMesh("LOTNISKO DJ WODA", "Kraków-Uran · KRK-U", 12, 2.4, "#24456e", "#ffffff"); ts.position.set(0, 8.1, 4.6); term.add(ts);
-    for(var tq=-2; tq<=2; tq++) URN.budynki.push({ x: tq*4.6, z: URN_RWZ - 32, r: 4.6 });
-    // balony nosne (goracy wodor nad chmurami): dwie powloki poza pokladem, liny do naroznikow
-    var pow = marsCanvasTex(256, 128, function(cx, W, H){ for(var s=0;s<16;s++){ cx.fillStyle = (s % 2) ? "#e8e2d4" : "#c8402e"; cx.fillRect(s*W/16, 0, W/16 + 1, H); } });
-    var balM = new THREE.MeshStandardMaterial({ map: pow, roughness: 0.55, metalness: 0.05 }), lin = new THREE.LineBasicMaterial({ color: 0x222222 });
-    [[-330, 30], [330, 30]].forEach(function(bp){
-      var g = urnGroundGroup(bp[0], bp[1]);
-      var b = new THREE.Mesh(new THREE.SphereGeometry(55, 32, 20), balM); b.position.set(0, 95, 0); b.scale.set(1, 1.15, 1); b.userData._geoBaked = 1; g.add(b);
-      var P = [];
-      [[D_X(bp[0]) , -140], [D_X(bp[0]), 200]].forEach(function(c){ P.push(0, 33, 0, (c[0] - bp[0]), 0, (c[1] - bp[1])); });
-      var lg = new THREE.BufferGeometry(); lg.setAttribute("position", new THREE.Float32BufferAttribute(P, 3));
-      var L = new THREE.LineSegments(lg, lin); L.userData._geoBaked = 1; g.add(L);
-    });
-    function D_X(x){ return x < 0 ? URN.DECK.x0 : URN.DECK.x1; }
-    var znak = marsSignMesh("UWAGA: KONIEC POKŁADU", "pod spodem 40 km do chmur metanu · dna nie ma", 12, 2.6, "#d23b2a", "#ffffff");
-    var zg = urnGroundGroup(0, URN.DECK.z0 + 6); znak.position.set(0, 2.2, 0); zg.add(znak); marsBox(zg, 0.4, 1.6, 0.4, kw, 0, 0.8, -0.2);
+    /*BAZY: urn baza*/
+    var BZ = window.__bazy, G = urnGroundGroup, RP = Math.hypot(G(0, 0).position.x, G(0, 0).position.y, G(0, 0).position.z), ap = G(0, URN_RWZ), D = URN.DECK;
+    function kol(x, z, T){ T.forEach(function(k){ URN.budynki.push({ x: x + k[0], z: z + k[1], r: k[2] }); }); }
+    BZ.brama(G(-60, -45), { nazwa: "STACJA DJ WODA", sub: "Uran · 20° N · planeta leży na boku", pl: "urn" }); kol(-60, -45, [[-11, 0, 0.8], [11, 0, 0.8]]);
+    BZ.garaz(G(70, -40), { sub: "serwis · stacja DJ WODA", pl: "urn" }); kol(70, -40, BZ.rectKola(16, 11));
+    BZ.bar(G(105, -40), { sub: "zakąski · 0-24", pl: "urn" }); kol(105, -40, BZ.barKola(14, 9));
+    BZ.cpn(G(-110, 55), { tex: marsCpnTex(), pl: "urn" }); kol(-110, 55, BZ.cpnKola);
+    BZ.terminal(G(0, URN_RWZ - 32), { nazwa: "LOTNISKO DJ WODA", sub: "Kraków-Uran · KRK-U", pl: "urn" }); kol(0, URN_RWZ - 32, BZ.rectKola(22, 9));
+    BZ.pas(ap, { l: URN_RWX, sz: 14.6, R: RP, pl: "urn" }); BZ.krawedz(G(0, 0), { D: D, R: RP, pl: "urn" });
+    [[-80, -78], [-40, -78], [4.5, -78], [40, -60], [-90, 20], [20, 20], [88, -20], [150, -40], [-190, -60], [60, 110], [-60, 110], [180, 60], [-215, 65]].forEach(function(p, i){ BZ.latarnia(G(p[0], p[1]), "urn", 0, 0, i*1.3, 7); kol(p[0], p[1], [[0, 0, 0.3]]); });
+    [[-330, 30], [330, 30]].forEach(function(b){ var kr = b[0] < 0 ? D.x0 + 2 : D.x1 - 2; BZ.balon(G(b[0], b[1]), { naz: [-130, -60, 10, 90, 190].map(function(z){ return [kr - b[0], z - b[1]]; }), pl: "urn" }); });
+    BZ.tablica(G(0, D.z0 + 6), { w: 9, h: 2.0, y: 2.3, nazwa: "UWAGA: KONIEC POKŁADU", sub: "pod spodem 40 km do chmur metanu · dna nie ma", tlo: "#b3261a", rur: [1.0, 0.25, 0.1], pl: "urn" });
+    BZ.koniec(URN.baseGrp);
     URN.baseGrp.traverse(function(o){ o.userData._geoBaked = 1; });
   }
 
@@ -58541,7 +58392,7 @@ var MARS_DATA = {
     c.h = new Float32Array(W*W);
     for(var l=0;l<W;l++) for(var k=0;k<W;k++){
       var b = l*PW + k;
-      c.h[l*W+k] = (a[b] + a[b+1] + a[b+PW] + a[b+PW+1])*0.25;                   // wierzcholek w narozu 4 pikseli: wspolny brzeg z sasiadami
+      c.h[l*W+k] = bzPlat(MRK, mrkDemM, MRK_MPU, c.lon0 + k*MRK.CELL/N, c.lat1 - l*MRK.CELL/N, (a[b] + a[b+1] + a[b+PW] + a[b+PW+1])*0.25);                   // wierzcholek w narozu 4 pikseli: wspolny brzeg z sasiadami
     }
   }
   function mrkCellMesh(c){
@@ -58679,7 +58530,7 @@ var MARS_DATA = {
   function mrkTerrainMat(map){
     var U = mrkUniforms();
     return new THREE.ShaderMaterial({
-      uniforms: { map: { value: map }, uCol: U.uCol, uDet: U.uDet, uSun: U.uSun, uCamRel: U.uCamRel, uR: U.uR, uSwiatlo: U.uSwiatlo, uLampP: U.uLampP, uLampD: U.uLampD, uLampI: U.uLampI, uLod: U.uLod },
+      uniforms: bzUni({ map: { value: map }, uCol: U.uCol, uDet: U.uDet, uSun: U.uSun, uCamRel: U.uCamRel, uR: U.uR, uSwiatlo: U.uSwiatlo, uLampP: U.uLampP, uLampD: U.uLampD, uLampI: U.uLampI, uLod: U.uLod }),
       vertexShader: [
         "varying vec2 vUv; varying vec3 vN; varying vec3 vP;",
         "void main(){ vUv = uv; vN = normal; vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }"
@@ -58688,6 +58539,7 @@ var MARS_DATA = {
         "uniform sampler2D map; uniform sampler2D uCol; uniform sampler2D uDet; uniform vec3 uSun; uniform vec3 uCamRel; uniform float uR; uniform float uSwiatlo;",
         "uniform vec3 uLampP; uniform vec3 uLampD; uniform float uLampI; uniform vec3 uLod;",
         "varying vec2 vUv; varying vec3 vN; varying vec3 vP;",
+        BZ_GLSL,
         "void main(){",
         "  vec3 up = normalize(vP), n = normalize(vN);",
         "  vec3 toC = uCamRel - vP; float dist = length(toC); toC /= dist;",
@@ -58705,12 +58557,12 @@ var MARS_DATA = {
         // sfotografowal go w swietle odbitym od scian krateru (Chabot i in. 2014); ciemny, w plamach pod regolitem na brzegach
         "  float dl = dot(up, uLod), lod = smoothstep(0.999790, 0.999915, dl)*smoothstep(0.30, 0.52, d1);",
         "  alb = mix(alb, vec3(0.82, 0.86, 0.92), lod*0.9);",
-        "  float mu0 = max(dot(n, uSun), 0.0), mu = max(dot(n, toC), 0.0), lg = dot(up, uSun);",
+        "  float mu0 = (max(dot(n, uSun), 0.0)*bzCien(vP)), mu = max(dot(n, toC), 0.0), lg = dot(up, uSun);",
         "  float ls = 2.0*mu0/(mu0 + mu + 1e-4);",                                               // Lommel-Seeliger
         "  float dzien = smoothstep(-0.02, 0.03, lg);",
-        "  vec3 col = alb*(vec3(1.0, 0.985, 0.96)*(0.62*ls + 0.38*mu0)*dzien*uSwiatlo + vec3(0.004, 0.0045, 0.006));",
+        "  vec3 col = alb*(vec3(1.0, 0.985, 0.96)*(0.62*ls + 0.38*mu0)*1.35*dzien*uSwiatlo + vec3(0.004, 0.0045, 0.006));",
         // reflektory auta (polowa planety ma noc trwajaca 88 dni ziemskich)
-        "  if(uLampI > 0.001){ vec3 Lv = uLampP - vP; float ld = length(Lv); Lv /= ld;",
+        "  col += max(alb, vec3(0.10))*bzLampy(vP, n); if(uLampI > 0.001){ vec3 Lv = uLampP - vP; float ld = length(Lv); Lv /= ld;",
         "    float sp = smoothstep(0.80, 0.93, dot(-Lv, uLampD)) + 0.06*smoothstep(0.40, 0.80, dot(-Lv, uLampD));",
         "    col += max(alb, vec3(0.10))*vec3(1.0, 0.95, 0.86)*uLampI*sp*(0.35 + 0.65*max(dot(n, Lv), 0.0))/(1.0 + ld*ld/2500.0); }",
         "  gl_FragColor = vec4(col, 1.0);",
@@ -58731,7 +58583,7 @@ var MARS_DATA = {
       try{
         MRK.demG = mrkDekoduj(MRK_DEM_G); MRK.demR = mrkDekoduj(MRK_DEM_R);
         var W = MRK.GN + 1, H = MRK.GM + 1; MRK.gd = new Float32Array(W*H);
-        for(var j=0;j<H;j++) for(var i=0;i<W;i++) MRK.gd[j*W + i] = mrkDemM(-180 + i*MRK.GSTEP, 90 - j*MRK.GSTEP)/MRK_MPU;
+        for(var j=0;j<H;j++) for(var i=0;i<W;i++) MRK.gd[j*W + i] = bzPlat(MRK, mrkDemM, MRK_MPU, -180 + i*MRK.GSTEP, 90 - j*MRK.GSTEP, mrkDemM(-180 + i*MRK.GSTEP, 90 - j*MRK.GSTEP)/MRK_MPU);
         MRK.cells = new Array(180*90); MRK.cellList = [];
         MRK.texG = tex; mrkUniforms().uCol.value = texC;
         var g = mrkSphereGeo();
@@ -58805,56 +58657,21 @@ var MARS_DATA = {
   function mrkBuildBaza(){
     var L = MRK.LAND, R = MRK.R;
     function w(dE, dN){ var p = marsMove(L.lat, L.lon, 1, 0, dE, R); return marsMove(p.lat, p.lon, 0, 1, dN, R); }
-    var kw = new THREE.MeshStandardMaterial({ color: 0x8a8476, roughness: 0.9 }), biel = new THREE.MeshStandardMaterial({ color: 0xe8e6e0, roughness: 0.6, metalness: 0.2 });
-    var szklo = new THREE.MeshStandardMaterial({ color: 0x3a6a9a, roughness: 0.15, metalness: 0.4, emissive: 0x1a3050, emissiveIntensity: 0.5 });
-    var mli = new THREE.MeshStandardMaterial({ color: 0xd9c38a, roughness: 0.35, metalness: 0.75 });   // folia izolacyjna (MLI) jak na sondach
-    var rad = new THREE.MeshStandardMaterial({ color: 0xf4f6f8, roughness: 0.25, metalness: 0.3 });    // radiatory (biale, odbijaja)
-    // moduly mieszkalne pod ekranem termicznym na slupach
-    [[-18, 6], [-18, 22], [-2, 22]].forEach(function(p, i){
-      var g = mrkGroupAt(w(p[0], p[1]).lat, w(p[0], p[1]).lon);
-      var mod = new THREE.Mesh(new THREE.CylinderGeometry(5, 5, 14, 24), biel); mod.rotation.z = Math.PI/2; mod.position.y = 5.2; g.add(mod);
-      marsBox(g, 1.4, 1.4, 10.6, szklo, 0, 5.2, 0);
-      marsBox(g, 18, 0.35, 13, mli, 0, 12.4, 0);
-      [[-8,-5.6],[8,-5.6],[-8,5.6],[8,5.6]].forEach(function(q){ marsBox(g, 0.45, 12.4, 0.45, kw, q[0], 6.2, q[1]); });
-      var s = marsSignMesh("ul. Seweryna " + (1 + 2*i), i === 1 ? "blok Seby ZIOMa · Merkury" : "Baza DJ WODA · Caloris Planitia", 9, 2, i === 1 ? "#b0302a" : "#1c2a44", "#ffffff"); s.position.set(0, 5.2, 5.1); g.add(s);
-    });
-    // radiatory: pionowe plyty krawedzia do Slonca
-    var rd = mrkGroupAt(w(-34, 14).lat, w(-34, 14).lon);
-    for(var k=0;k<5;k++) marsBox(rd, 0.25, 9, 7, rad, k*2.2 - 4.4, 5.5, 0);
-    var rs = marsSignMesh("RADIATORY", "oddają ciepło w czarne niebo · 4 K", 9, 1.8, "#2a2f36", "#ffffff"); rs.position.set(0, 1.4, 4); rd.add(rs);
-    // szklarnia pod kopula z filtrem (Slonce 6,7 x jasniejsze niz w Krakowie)
-    var kop = mrkGroupAt(w(14, 10).lat, w(14, 10).lon);
-    var kp = new THREE.Mesh(new THREE.SphereGeometry(12, 32, 16, 0, 2*Math.PI, 0, Math.PI/2), new THREE.MeshStandardMaterial({ color: 0xc8a050, transparent: true, opacity: 0.45, roughness: 0.1, metalness: 0.6, side: THREE.DoubleSide, depthWrite: false }));
-    kop.add(kp);
-    var tr = new THREE.Mesh(new THREE.CircleGeometry(11.5, 32), new THREE.MeshStandardMaterial({ color: 0x3f8a3a, roughness: 1 })); tr.rotation.x = -Math.PI/2; tr.position.y = 0.1; kop.add(tr);
-    var ks = marsSignMesh("SZKLARNIA", "złoty filtr · pomidory z Brwinowa · 21 °C", 10, 2, "#1c4a24", "#ffffff"); ks.position.set(0, 3, 12.2); kop.add(ks);
-    var cp = mrkGroupAt(w(4, -14).lat, w(4, -14).lon), red = new THREE.MeshStandardMaterial({ color: 0xef6a12, roughness: 0.6 });
-    marsBox(cp, 20, 0.7, 11, biel, 0, 5.2, 0); marsBox(cp, 20.2, 0.45, 11.2, red, 0, 4.7, 0);
-    [[-8,-4],[8,-4],[-8,4],[8,4]].forEach(function(q){ marsBox(cp, 0.5, 5, 0.5, kw, q[0], 2.5, q[1]); });
-    var cs = new THREE.Mesh(new THREE.PlaneGeometry(6.5, 3.25), new THREE.MeshStandardMaterial({ map: marsCpnTex(), roughness: 0.7 })); cs.position.set(0, 7.6, 5.4); cp.add(cs); marsBox(cp, 0.5, 6.5, 0.5, kw, 0, 3.25, 5.4);
-    var ba = mrkGroupAt(w(24, -14).lat, w(24, -14).lon); marsBox(ba, 12, 5, 9, new THREE.MeshStandardMaterial({ color: 0x6a3a30, roughness: 0.9 }), 0, 2.5, 0);
-    marsBox(ba, 14, 0.3, 11, mli, 0, 6.2, 0);
-    var bs = marsSignMesh("BAR · WÓDKA", "z chłodziarki · za oknem 430 °C w południe", 8, 1.9, "#14100e", "#ff5a4a"); bs.position.set(0, 4.0, 4.6); ba.add(bs);
-    var ga = mrkGroupAt(w(-14, -14).lat, w(-14, -14).lon); marsBox(ga, 16, 6, 11, new THREE.MeshStandardMaterial({ color: 0x8a8576, roughness: 0.9 }), 0, 3, 0);
-    var gs = marsSignMesh("GARAŻ", "serwis · baza Merkury", 8, 1.8, "#2a2f36", "#ffd24a"); gs.position.set(0, 6.9, 5.7); ga.add(gs);
-    var mast = mrkGroupAt(w(0, 0).lat, w(0, 0).lon); marsBox(mast, 0.6, 18, 0.6, kw, 0, 9, 0);
-    var lamp = new THREE.Mesh(new THREE.SphereGeometry(0.8, 12, 8), new THREE.MeshStandardMaterial({ color: 0xffeecc, emissive: 0xffd890, emissiveIntensity: 2.0 })); lamp.position.y = 18.5; mast.add(lamp);
-    var dj = marsSignMesh("BAZA DJ WODA · MERKURY", "Caloris Planitia · 91 mln km od Krakowa (średnio)", 20, 3.4, "#1d2a3a", "#ffe9a8", "#ffe9a8"); dj.position.set(0, 13, 0.4); mast.add(dj);
-    MRK_SKLEPY = [{ k: "cpn", ll: w(4, -14), r: 12 }, { k: "bar", ll: w(24, -14), r: 8 }, { k: "gar", ll: w(-14, -14), r: 10 }];
-    // pomnik MESSENGER: korpus 1,85 x 1,42 m, ekran przeciwsloneczny z tkaniny ceramicznej 2,5 x 2 m, dwa skrzydla
-    // ogniw (1,5 x 1,75 m, 70% luster), maszt magnetometru 3,6 m — model w skali 1:1 na cokole
-    var ms = mrkGroupAt(w(-6, 40).lat, w(-6, 40).lon), zl = new THREE.MeshStandardMaterial({ color: 0xd8b24a, metalness: 0.8, roughness: 0.3 });
-    marsBox(ms, 3, 3, 3, kw, 0, 1.5, 0);
-    marsBox(ms, 1.42, 1.85, 1.27, zl, 0, 4.0, 0);
-    var ekr = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 2.5, 24, 1, true, -0.9, 1.8), new THREE.MeshStandardMaterial({ color: 0xf2f0ea, roughness: 0.8, side: THREE.DoubleSide }));
-    ekr.position.set(0, 4.0, -0.4); ms.add(ekr);
-    var ogn = new THREE.MeshStandardMaterial({ color: 0x1b2a55, roughness: 0.25, metalness: 0.6, emissive: 0x060a18 });
-    marsBox(ms, 1.75, 0.05, 1.5, ogn, 1.75, 4.0, 0); marsBox(ms, 1.75, 0.05, 1.5, ogn, -1.75, 4.0, 0);
-    var mag = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 3.6, 6), kw); mag.rotation.x = Math.PI/2; mag.position.set(0, 4.6, 2.4); ms.add(mag);
-    var tab = marsSignMesh("MESSENGER · 2011–2015", "4105 okrążeń · uderzył w Merkurego 30 IV 2015 przy kraterze Janáček · 3,91 km/s", 13, 2.2, "#0b1f44", "#ffffff"); tab.position.set(0, 1.5, 1.6); ms.add(tab);
-    var bc = mrkGroupAt(w(10, 40).lat, w(10, 40).lon); marsBox(bc, 2.4, 2.0, 0.4, kw, 0, 1.0, 0);
-    var tb = marsSignMesh("BEPICOLOMBO · ESA / JAXA", "MPO i Mio na orbicie Merkurego od 2026 · pozdrowienia z Caloris", 11, 2.0, "#123a2a", "#ffffff"); tb.position.set(0, 1.2, 0.3); bc.add(tb);
-    MRK.baseGrp.traverse(function(o){ o.userData._geoBaked = 1; });
+    /*BAZY: mrk baza*/
+    var BZ = window.__bazy; function G(dE, dS){ var p = w(dE, -dS); return mrkGroupAt(p.lat, p.lon); }
+    [[-18, -6], [-18, -22], [-2, -22]].forEach(function(p, i){ BZ.modul(G(p[0], p[1]), { nr: 1 + 2*i, spec: i === 1, sub: i === 1 ? "blok Seby ZIOMa · Merkury" : "Baza DJ WODA · Caloris Planitia", tarcza: true, pl: "mrk" }); BZ.dodajKola("mrk", p[0], p[1], BZ.modulKola); });
+    BZ.szklarnia(G(20, -12), { sub: "złoty filtr · pomidory z Brwinowa · 21 °C", pl: "mrk", szklo: 0xc8a050, op: 0.34 }); BZ.dodajKola("mrk", 20, -12, BZ.szklarniaKola);
+    BZ.cpn(G(4, 14), { tex: marsCpnTex(), pl: "mrk" }); BZ.dodajKola("mrk", 4, 14, BZ.cpnKola);
+    var gb = G(26, 15); BZ.bar(gb, { w: 12, d: 9, ry: Math.PI, sub: "z chłodziarki · za oknem 430 °C w południe", pl: "mrk" }); BZ.dodajKola("mrk", 26, 15, BZ.barKola(12, 9), Math.PI);
+    BZ.garaz(G(-20, 15), { ry: Math.PI, sub: "serwis · baza Merkury", pl: "mrk" }); BZ.dodajKola("mrk", -20, 15, BZ.rectKola(16, 11));
+    var gm = G(41, 2); gm.rotateY(-Math.PI/2); BZ.maszt(gm, { h: 18, nazwa: "BAZA DJ WODA · MERKURY", sub: "Caloris Planitia · 91 mln km od Krakowa (średnio)", pl: "mrk" }); BZ.dodajKola("mrk", 41, 2, [[0, 0, 1.1]]);
+    [[8, -28], [-32, 4], [12, 2], [6, 26]].forEach(function(p, i){ BZ.latarnia(G(p[0], p[1]), "mrk", 0, 0, i*1.7, 7); BZ.dodajKola("mrk", p[0], p[1], [[0, 0, 0.3]]); });
+    MRK_SKLEPY = [{ k: "cpn", ll: w(4, -14), r: 12 }, { k: "bar", ll: w(26, -15), r: 8 }, { k: "gar", ll: w(-20, -15), r: 11 }];
+    BZ.radiatory(G(-36, -16), { sub: "oddają ciepło w czarne niebo · 4 K", pl: "mrk" }); BZ.dodajKola("mrk", -36, -16, BZ.rectKola(10, 7));
+    // MESSENGER 1:1: korpus 1,85 x 1,42 m, ekran przeciwsloneczny 2,5 x 2 m, ogniwa 1,5 x 1,75 m, maszt magnetometru 3,6 m
+    BZ.pomnik(G(-6, -44), { nazwa: "MESSENGER · 2011–2015", sub: "4105 okrążeń · uderzył w Merkurego 30 IV 2015 · 3,91 km/s", pl: "mrk", f: function(S, K){ S.rura([0,2.9,0],[0,3.4,0],0.14,12,K.STA,K.mM); S.box(0, 3.4, 0, 1.42, 1.85, 1.27, K.ZLO, K.mZ, 0.05); S.plat(8, 20, function(u, v){ var a = (v - 0.5)*1.9; return [Math.sin(a)*1.45, 3.05 + u*2.5, -Math.cos(a)*1.45 + 0.35]; }, K.BIA, [0.8, 0, 0]); [-1,1].forEach(function(s){ S.rura([s*0.7,4.3,0],[s*1.2,4.3,0],0.04,8,K.STA,K.mM); for(var i=0;i<6;i++) for(var j=0;j<5;j++) S.box(s*(1.34+i*0.29), 4.29, -0.6+j*0.3, 0.27, 0.03, 0.28, i%3 === 2 ? K.FOL : K.STA, i%3 === 2 ? K.mP : K.mZ, 0); S.obr(s*0.4, 0.3, [[0.1,5.25],[0.16,5.4],[0.05,5.5],[0.05,5.6]], 14, K.STA, K.mM); }); S.rura([0,4.6,0.6],[0,4.6,4.2],0.035,8,K.STA,K.mM); S.kula(0, 4.6, 4.25, 0.1, 10, K.BIA, K.mF); } }); BZ.dodajKola("mrk", -6, -44, [[0, 0, 2.6]]);
+    BZ.tablica(G(10, -42), { w: 8, h: 1.7, y: 1.9, nazwa: "BEPICOLOMBO · ESA / JAXA", sub: "MPO i Mio na orbicie Merkurego od 2026", tlo: "#123a2a", rur: [0.1, 0.9, 0.5], pl: "mrk" });
+    BZ.koniec(MRK.baseGrp);
   }
   // ---- AUTO: FizAuto w ukladzie lokalnym przekotwiczanym pod autem (jak Mars i Jowisz) ----
   var MKF = { S: null, F: null, zapis: null, uderzCd: 0, nitroT: 0 };
@@ -58922,7 +58739,7 @@ var MARS_DATA = {
     if(nitroOn){ MKF.nitroT += dt; if(MKF.nitroT > 0.9){ MKF.nitroT = 0; fajki = Math.max(0, fajki - 1); } }
     var pw0 = mfDoSwiata(MKF.F, S.p);
     S.grawitacja = mrkG(Math.hypot(pw0.x - MRK.C.x, pw0.y - MRK.C.y, pw0.z - MRK.C.z));
-    var sr = { wys: mkfWys, lamMu: function(){ return 1; }, budynki: [], wysM: function(){ return 0; }, punktowo: true };
+    var sr = { wys: mkfWys, lamMu: function(){ return 1; }, budynki: bzKola("mrk", MKF.F), wysM: function(){ return 0; }, punktowo: true };
     var kopia = JSON.stringify({ p: S.p, v: S.v, w: S.w, q: S.q });
     FizAuto.klatka(S, dt, wej, sr);
     if(![S.p.x, S.p.y, S.p.z, S.v.x, S.v.y, S.v.z, S.w.x, S.w.y, S.w.z, S.q.w].every(isFinite)){ var k0 = JSON.parse(kopia); S.p = k0.p; S.v = FizAuto.V(0, 0, 0); S.w = FizAuto.V(0, 0, 0); S.q = k0.q; }
@@ -59279,16 +59096,16 @@ var MARS_DATA = {
     // bez atmosfery cienie sa czarne: zadnego swiatla nieba, tylko odbite od gruntu
     var jasn = Math.min(1.25, 0.72 + 0.30*(0.387/(MRK.rAU || 0.387))*(0.387/(MRK.rAU || 0.387)));
     MRK.sun.position.set(pos.x + sunW.x*1000, pos.y + sunW.y*1000, pos.z + sunW.z*1000); MRK.sun.target.position.copy(pos);
-    MRK.sun.intensity = 1.55*jasn*dayT; MRK.hemi.intensity = 0.01 + 1.0*jasn*dayT;      // odbicie od gruntu (fizycznie ok. 5% na sciane w cieniu, gra 25%)
+    MRK.sun.intensity = 1.55*jasn*dayT; MRK.dayMix = dayT; MRK.hemi.intensity = 0.01 + 1.0*jasn*dayT;      // odbicie od gruntu (fizycznie ok. 5% na sciane w cieniu, gra 25%)
     MRK.eLight.position.copy(MRK.sunWorld).multiplyScalar(60000);
     U.uSwiatlo.value = jasn;
     MRK.fogObj.density = 0;
     MRK.skyU.uUp.value.copy(cr);
     // reflektory: w nocy (88 dni ziemskich) jedyne swiatlo — grunt (shader) i budynki (SpotLight auta)
     var noc = 1 - dayT, kAuto = (inPlane || (typeof onFoot !== "undefined" && onFoot)) ? 0 : 1;
-    U.uLampI.value = 5.5*noc*kAuto;
+    U.uLampI.value = 0; /*BAZY: reflektor z bazy.js*/
     if(kAuto && car){ U.uLampP.value.copy(pos).sub(MRK.C).addScaledVector(car.up, 1.2).addScaledVector(car.fwd, 1.8); U.uLampD.value.copy(car.fwd).addScaledVector(car.up, -0.12).normalize(); }
-    if(typeof headlight !== "undefined" && headlight){ headlight.intensity = 3.0*noc*kAuto; headlight.distance = 140; }
+    if(typeof headlight !== "undefined" && headlight){ /*BAZY: moc mrk*/ headlight.intensity = 260*noc*kAuto; }
     var carPos = pos.clone();
     if(inPlane){ if(typeof carObj !== "undefined" && carObj) carObj.visible = false; carHead.pos.copy(carPos); carHead.vel.copy(car.fwd).multiplyScalar(P.spd); carHead.heading = P.heading; try{ if(typeof marsPlaneFx === "function") marsPlaneFx(dt); }catch(eFx){} }
     else {
@@ -59657,13 +59474,10 @@ var MARS_DATA = {
     HEL.grp = new THREE.Group(); HEL.grp.userData._geoBaked = 1; HEL.root.add(HEL.grp);
     var D = HEL.DECK, W = D.x1 - D.x0, Dd = D.z1 - D.z0, kw = new THREE.MeshStandardMaterial({ color: 0x7a7468, roughness: 0.9 });
     var stal = new THREE.MeshStandardMaterial({ color: 0x5a5e66, roughness: 0.6, metalness: 0.6 });
-    var top = new THREE.MeshStandardMaterial({ map: helDeckTex(), roughness: 0.75, metalness: 0.15 });
+    var top = /*BAZY: poklad hel*/ window.__bazy.poklad(new THREE.MeshStandardMaterial({ map: helDeckTex(), roughness: 0.66, metalness: 0.2 }), HEL.DECK.x1 - HEL.DECK.x0, HEL.DECK.z1 - HEL.DECK.z0);
     var plyta = new THREE.Mesh(new THREE.BoxGeometry(W, 14, Dd), [stal, stal, top, stal, stal, stal]); plyta.position.set((D.x0 + D.x1)/2, -7, (D.z0 + D.z1)/2); HEL.grp.add(plyta);
-    var bar = new THREE.MeshStandardMaterial({ color: 0xd8d8d8, roughness: 0.5, metalness: 0.5 }), lamp = helEm(0xff3a2a), lampB = helEm(0xffc070);
-    marsBox(HEL.grp, W, 3.2, HEL.RIM, bar, 0, 1.6, D.z0 + HEL.RIM/2); marsBox(HEL.grp, W, 3.2, HEL.RIM, bar, 0, 1.6, D.z1 - HEL.RIM/2);
-    marsBox(HEL.grp, HEL.RIM, 3.2, Dd, bar, D.x0 + HEL.RIM/2, 1.6, 0); marsBox(HEL.grp, HEL.RIM, 3.2, Dd, bar, D.x1 - HEL.RIM/2, 1.6, 0);
-    for(var lx=D.x0; lx<=D.x1; lx+=50){ marsBox(HEL.grp, 1.2, 1.2, 1.2, lamp, lx, 4, D.z0 + 3); marsBox(HEL.grp, 1.2, 1.2, 1.2, lamp, lx, 4, D.z1 - 3); }
-    for(var lz=D.z0; lz<=D.z1; lz+=50){ marsBox(HEL.grp, 1.2, 1.2, 1.2, lampB, D.x0 + 3, 4, lz); marsBox(HEL.grp, 1.2, 1.2, 1.2, lampB, D.x1 - 3, 4, lz); }
+    /*BAZY: hel burty*/ var BZ = window.__bazy; function kol(x, z, T){ T.forEach(function(k){ helKolo(x + k[0], z + k[1], k[2]); }); }
+    BZ.burty(helG(0, 0), { D: D, rim: HEL.RIM, kol: [1.0, 0.42, 0.06], pl: "hel" });
     // TARCZA TERMICZNA: kolista oslona 1600 jedn. pod pokladem, zwrocona do Slonca (7 MW/m^2 — 5100 x tyle co na Ziemi)
     var tarcza = new THREE.Mesh(new THREE.CylinderGeometry(800, 800, 6, 96, 1), [new THREE.MeshStandardMaterial({ color: 0xd8c9a0, roughness: 0.35, metalness: 0.8 }),
       new THREE.MeshStandardMaterial({ color: 0xfff1d0, emissive: 0xff9a40, emissiveIntensity: 0.55, roughness: 0.25, metalness: 0.9 }), new THREE.MeshStandardMaterial({ color: 0x3a3632, roughness: 0.8 })]);
@@ -59682,66 +59496,21 @@ var MARS_DATA = {
     var szklo = new THREE.Mesh(new THREE.SphereGeometry(RK, 48, 20, 0, 2*Math.PI, 0, Math.PI/2), new THREE.MeshStandardMaterial({ color: 0xffb648, transparent: true, opacity: 0.30, roughness: 0.05, metalness: 0.7, side: THREE.DoubleSide, depthWrite: false }));
     ob.add(szklo);
     var pod = new THREE.Mesh(new THREE.CircleGeometry(RK - 1, 48), new THREE.MeshStandardMaterial({ color: 0x2a2724, roughness: 0.9 })); pod.rotation.x = -Math.PI/2; pod.position.y = 0.05; ob.add(pod);
-    var bialy = new THREE.MeshStandardMaterial({ color: 0xf2f2ee, roughness: 0.4, metalness: 0.3 });
-    for(var li=0; li<3; li++){ var lg = helG(-40 + li*40, -10, ob); marsBox(lg, 3, 8, 3, stal, 0, 4, 0);
-      var tub = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.2, 26, 20), bialy); tub.position.y = 12; tub.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), HEL.sL); lg.add(tub);
-      var obj = new THREE.Mesh(new THREE.CircleGeometry(3.1, 20), helEm(0xffa030, 1.6)); obj.position.copy(tub.position).addScaledVector(HEL.sL, 13.05); obj.lookAt(obj.position.clone().add(HEL.sL)); lg.add(obj);
-      helKolo(OBX - 40 + li*40, OBZ - 10, 3.5); }
+    /*BAZY: hel lunety*/ BZ.obserwatorium(ob, { r: RK, pl: "hel" }); pod.visible = false; for(var li=0; li<3; li++){ BZ.luneta(helG(-40 + li*40, -10, ob), { kr: HEL.sL, pl: "hel" }); helKolo(OBX - 40 + li*40, OBZ - 10, 4.4); }
     for(var ki=0; ki<72; ki++){ var aa = ki/72*2*Math.PI; if(Math.abs(aa - Math.PI/2) < 0.18) continue; helKolo(OBX + Math.cos(aa)*RK, OBZ + Math.sin(aa)*RK, 5); }
-    var obs = marsSignMesh("OBSERWATORIUM · FILTR ZŁOTY", "tarcza Słońca 38,9° · nie patrz bez filtra", 30, 4, "#3a1a06", "#ffd38a"); obs.position.set(0, 13, RK + 2); ob.add(obs);
-    marsBox(ob, 0.6, 13, 0.6, kw, -12, 6.5, RK + 1.5); marsBox(ob, 0.6, 13, 0.6, kw, 12, 6.5, RK + 1.5);
-    // wieza kontroli z radarem
-    var wz = helG(-250, -60);
-    var wt = new THREE.Mesh(new THREE.CylinderGeometry(9, 13, 150, 24), new THREE.MeshStandardMaterial({ color: 0xe6e0d2, roughness: 0.5, metalness: 0.3 })); wt.position.y = 75; wz.add(wt);
-    var kab = new THREE.Mesh(new THREE.CylinderGeometry(24, 18, 16, 24), new THREE.MeshStandardMaterial({ color: 0x5a3010, roughness: 0.2, metalness: 0.8, emissive: 0x2a1404, emissiveIntensity: 0.6 })); kab.position.y = 158; wz.add(kab);
-    HEL.radar = new THREE.Group(); HEL.radar.position.y = 172; wz.add(HEL.radar);
-    var talerz = new THREE.Mesh(new THREE.SphereGeometry(16, 24, 12, 0, 2*Math.PI, 0, 0.9), new THREE.MeshStandardMaterial({ color: 0xf0f0f0, roughness: 0.5, metalness: 0.4, side: THREE.DoubleSide }));
-    talerz.rotation.x = -1.2; talerz.position.set(0, 6, 0); HEL.radar.add(talerz); marsBox(HEL.radar, 1.5, 8, 1.5, stal, 0, 2, 0);
-    var ws = marsSignMesh("STACJA HELIOS", "DJ WODA · 1 391 400 km nad fotosferą", 44, 7, "#2a1406", "#ffe0a0", "#ffb040"); ws.position.set(0, 130, 13.5); wz.add(ws);
-    helKolo(-250, -60, 14);
-    // hangar rakiet (otwarty od z+)
-    var hg = helG(-380, 170), hgm = new THREE.MeshStandardMaterial({ color: 0xa8a49a, roughness: 0.6, metalness: 0.5, side: THREE.DoubleSide });
-    marsBox(hg, 160, 46, 2, hgm, 0, 23, -45); marsBox(hg, 2, 46, 90, hgm, -80, 23, 0); marsBox(hg, 2, 46, 90, hgm, 80, 23, 0); marsBox(hg, 162, 3, 92, hgm, 0, 47.5, 0);
-    var hs = marsSignMesh("HANGAR RAKIET", "start: przyciąganie Słońca 30 m/s² — pełny ciąg", 40, 6, "#5a2408", "#ffffff"); hs.position.set(0, 40, 46.5); hg.add(hs);
-    helProst(-380, 125, 160, 4); helProst(-460, 170, 4, 90); helProst(-300, 170, 4, 90);
-    // CPN, bar, garaz
-    var cp = helG(250, 130), red = new THREE.MeshStandardMaterial({ color: 0xef6a12, roughness: 0.6 }), white = new THREE.MeshStandardMaterial({ color: 0xf6f3ea, roughness: 0.6 });
-    marsBox(cp, 30, 0.9, 16, white, 0, 7, 0); marsBox(cp, 30.4, 0.6, 16.4, red, 0, 6.4, 0);
-    [[-12,-6],[12,-6],[-12,6],[12,6]].forEach(function(s){ marsBox(cp, 0.7, 7, 0.7, kw, s[0], 3.5, s[1]); helKolo(250 + s[0], 130 + s[1], 0.7); });
-    for(var pi=-1; pi<=1; pi+=2) for(var pj=-1; pj<=1; pj+=2){ marsBox(cp, 1.2, 2.6, 1.2, red, pi*6, 1.3, pj*3); helKolo(250 + pi*6, 130 + pj*3, 0.9); }
-    var csn = new THREE.Mesh(new THREE.PlaneGeometry(9, 4.5), new THREE.MeshStandardMaterial({ map: marsCpnTex(), roughness: 0.7 })); csn.position.set(0, 10.5, 8.2); cp.add(csn); marsBox(cp, 0.6, 9, 0.6, kw, 0, 4.5, 8.2);
-    var ga = helG(150, 60);
-    marsBox(ga, 24, 9, 16, new THREE.MeshStandardMaterial({ color: 0x8a8576, roughness: 0.9 }), 0, 4.5, -8); marsBox(ga, 14, 7, 0.4, new THREE.MeshStandardMaterial({ color: 0x2a2f36, metalness: 0.4 }), 0, 3.5, 0.2);
-    var gs = marsSignMesh("GARAŻ", "opony z ceramiki · stacja Helios", 10, 2.2, "#2a2f36", "#ffd24a"); gs.position.set(0, 10.2, 0.4); ga.add(gs); helProst(150, 52, 24, 16);
-    var ba = helG(360, 60), barM = new THREE.MeshStandardMaterial({ color: 0x6a3a30, roughness: 0.9, side: THREE.DoubleSide });
-    marsBox(ba, 18, 6, 0.4, barM, 0, 3, -12); marsBox(ba, 0.4, 6, 12, barM, -9, 3, -6); marsBox(ba, 0.4, 6, 12, barM, 9, 3, -6); marsBox(ba, 18.4, 0.4, 12.4, barM, 0, 6.2, -6);
-    var bs = marsSignMesh("BAR · WÓDKA Z LODEM", "lód z Ziemi · chłodziarka 7 MW", 10, 2.2, "#14100e", "#ff5a4a"); bs.position.set(0, 7.4, 0.3); ba.add(bs);
-    helProst(360, 48, 18, 1); helProst(351, 54, 1, 12); helProst(369, 54, 1, 12);
-    // osiedle: 5 blokow (ul. Seweryna) od strony cienia
-    var fac = marsFacadeMat(), sciana = new THREE.MeshStandardMaterial({ color: 0xd4cebe, roughness: 0.95 });
-    for(var bi=0; bi<5; bi++){
-      var bx = -160 + bi*80, bz = 300, nr = 1 + 2*bi, spec = (nr === 5), g = helG(bx, bz);
-      var b = new THREE.Mesh(new THREE.BoxGeometry(60, 30, 14), [sciana, sciana, sciana, sciana, fac, fac]); b.position.set(0, 15, 0); g.add(b);
-      marsBox(g, 61, 0.8, 15, new THREE.MeshStandardMaterial({ color: 0x4a4540 }), 0, 30.4, 0);
-      var s = marsSignMesh("ul. Seweryna " + nr, spec ? "blok Seby ZIOMa · Helios" : "Stacja Helios", 11, 2.6, spec ? "#b0302a" : "#4a2a10", "#ffffff");
-      s.position.set(0, 5.6, -7.7); s.rotation.y = Math.PI; g.add(s);
-      helProst(bx, bz, 60, 14);
-    }
-    // neon (czytelny jadac na poludnie)
-    var ng = helG(-60, -120);
-    marsBox(ng, 1.5, 40, 1.5, stal, -55, 20, 0); marsBox(ng, 1.5, 40, 1.5, stal, 55, 20, 0);
-    var neon = marsSignMesh("DJ WODA · STACJA HELIOS", "2 promienie Słońca nad fotosferą · Kraków 1 AU", 120, 18, "#2a0a04", "#ffb030", "#ffb030"); neon.position.set(0, 46, 0); ng.add(neon);
-    helKolo(-115, -120, 1.5); helKolo(-5, -120, 1.5);
-    // maszty z pyranometrami
-    [[D.x0 + 25, D.z0 + 25], [D.x1 - 25, D.z0 + 25], [D.x0 + 25, D.z1 - 25], [D.x1 - 25, D.z1 - 25]].forEach(function(m){
-      var g = helG(m[0], m[1]); marsBox(g, 2, 90, 2, stal, 0, 45, 0); marsBox(g, 2.4, 2.4, 2.4, lamp, 0, 91, 0); helKolo(m[0], m[1], 2);
-    });
-    // rakieta na ladowisku (ozdoba przy hangarze)
-    var tv = helG(HEL.PAD.x + 110, HEL.PAD.z), tvm = new THREE.MeshStandardMaterial({ color: 0xf2f2f2, roughness: 0.4, metalness: 0.5 });
-    var kad = new THREE.Mesh(new THREE.CylinderGeometry(4, 6, 46, 16), tvm); kad.position.y = 26; tv.add(kad);
-    var nos = new THREE.Mesh(new THREE.ConeGeometry(4, 12, 16), tvm); nos.position.y = 55; tv.add(nos);
-    for(var fi=0; fi<4; fi++){ var fn = new THREE.Mesh(new THREE.BoxGeometry(1, 14, 12), tvm); fn.position.set(Math.cos(fi*Math.PI/2)*8, 8, Math.sin(fi*Math.PI/2)*8); fn.rotation.y = -fi*Math.PI/2; tv.add(fn); }
-    helKolo(HEL.PAD.x + 110, HEL.PAD.z, 10);
+    /*BAZY: hel baza*/
+    BZ.tablica(helG(0, RK + 4, ob), { w: 26, h: 3.6, y: 13, nazwa: "OBSERWATORIUM · FILTR ZŁOTY", sub: "tarcza Słońca 38,9° · nie patrz bez filtra", tlo: "#3a1a06", kol: "#ffd38a", rur: [1.0, 0.5, 0.1], pl: "hel" });
+    var wz = helG(-250, -60); BZ.wieza(wz, { h: 150, nazwa: "STACJA HELIOS", sub: "DJ WODA · 1 391 400 km nad fotosferą", pl: "hel" }); HEL.radar = new THREE.Group(); HEL.radar.position.y = 169; wz.add(HEL.radar); BZ.radar(HEL.radar, { pl: "hel" }); helKolo(-250, -60, 17);
+    var hg = helG(-380, 170); BZ.hangar(hg, { w: 160, h: 48, z0: -45, z1: 45, nazwa: "HANGAR RAKIET", sub: "start: przyciąganie Słońca 30 m/s² — pełny ciąg", pl: "hel" }); helProst(-380, 125, 160, 4); helProst(-460, 170, 4, 90); helProst(-300, 170, 4, 90);
+    [[-54, 14, "traveller"], [-27, 14, "traveller"], [27, 14, "traveller"], [54, 14, "traveller"], [-46, -18, "jet"], [0, -20, "shuttle"], [46, -18, "jet"]].forEach(function(q){ BZ.samolot(hg, q[2], q[0], q[1], 0, 1); helKolo(-380 + q[0], 170 + q[1], q[2] === "jet" ? 10 : 6); });
+    BZ.cpn(helG(250, 130), { tex: marsCpnTex(), pl: "hel" }); kol(250, 130, BZ.cpnKola);
+    BZ.garaz(helG(150, 60), { w: 24, d: 16, h: 9, dz: -8, sub: "opony z ceramiki · stacja Helios", pl: "hel" }); helProst(150, 52, 24, 16);
+    BZ.bar(helG(360, 60), { w: 18, d: 12, h: 6, dz: -6, nazwa: "BAR · WÓDKA Z LODEM", sub: "lód z Ziemi · chłodziarka 7 MW", pl: "hel" }); kol(360, 54, BZ.barKola(18, 12));
+    for(var bi=0; bi<5; bi++){ var bx = -160 + bi*80, nr = 1 + 2*bi; BZ.blok(helG(bx, 300), { w: 60, h: 30, d: 14, nr: nr, spec: nr === 5, sub: nr === 5 ? "Stacja Helios · Słońce" : "Stacja Helios", ry: Math.PI, pl: "hel" }); helProst(bx, 300, 60, 14); }
+    BZ.neon(helG(-60, -120), { nazwa: "DJ WODA · STACJA HELIOS", sub: "2 promienie Słońca nad fotosferą · Kraków 1 AU", tlo: "#2a0a04", kol: "#ffb030", rur: [1.0, 0.45, 0.05], lk: [1.0, 0.55, 0.2], pl: "hel" }); helKolo(-115, -120, 3); helKolo(-5, -120, 3);
+    [[D.x0 + 25, D.z0 + 25], [D.x1 - 25, D.z0 + 25], [D.x0 + 25, D.z1 - 25], [D.x1 - 25, D.z1 - 25]].forEach(function(m){ BZ.antena(helG(m[0], m[1]), { pl: "hel" }); helKolo(m[0], m[1], 3); });
+    BZ.samolot(helG(HEL.PAD.x + 110, HEL.PAD.z), "traveller", 0, 0, 0.6, 1); helKolo(HEL.PAD.x + 110, HEL.PAD.z, 7);
+    BZ.koniec(HEL.grp);
     HEL.grp.traverse(function(o){ o.userData._geoBaked = 1; });
     // swiatla pokladu
     HEL.sun = new THREE.DirectionalLight(0xfff3e2, 2.1); HEL.sun.target = new THREE.Object3D();
@@ -62355,6 +62124,7 @@ var MARS_DATA = {
     r.setRenderTarget = function(t, a, b){ if((t === null || t === undefined) && G.wRamce) t = G.rt; return sRT.call(this, t, a, b); };
     r.render = function(s, c){
       if(G.wRamce) G.brudny = true;
+      if(window.__bazy && s === window.scene && c === window.camera && c.near < 1){ if(G.planeta) window.__bazy.klatka(c); else if(window.__bazy.pl) window.__bazy.zgas(); }   // bazy.js: swiatla, cienie i odbicia na planetach
       var w = sRender.call(this, s, c);
       if(G.wRamce && s === window.scene && c === window.camera && !G.planeta && c.near < 1 && c.far < 20001 && this.getRenderTarget() === G.rt){ try{ licOkluzje(c); }catch(eA){ G.ao = false; console.warn("grafika: okluzja", eA); } }
       return w; };
@@ -62431,8 +62201,9 @@ var MARS_DATA = {
       if(!G.planeta) zbudujEnv();
       // odbicia tylko na materialach blyszczacych (lista ODB): mapa otoczenia na calej scenie (scene.environment)
       // czernila teren i drzewa (szorstkie materialy z wlasnymi wstawkami shadera biora najrozmytsze poziomy PMREM)
-      var chce = !G.planeta;
-      if(chce !== G.envNa){ G.envNa = chce; for(var k=0;k<ODB.length;k++){ ODB[k].envMap = chce ? G.env : null; ODB[k].needsUpdate = true; } }
+      // na planetach: mapa odbic z barw miejscowego nieba i gruntu (bazy.js)
+      var chce = !G.planeta, EV = chce ? G.env : ((window.__bazy && window.__bazy.pl && window.__bazy.env) || null);
+      if(chce !== G.envNa || (!chce && EV !== G.envP)){ G.envNa = chce; G.envP = EV; for(var k=0;k<ODB.length;k++){ var bylo = !!ODB[k].envMap; ODB[k].envMap = EV; if(bylo !== !!EV) ODB[k].needsUpdate = true; } }
       UNK.value = G.noc;
       for(var i=0;i<FAS_MAT.length;i++) FAS_MAT[i].userData.uNoc.value = G.noc;
       niebo();
@@ -62975,6 +62746,7 @@ var MARS_DATA = {
         " pl: [" + ["MARS:MARS_SP:MARS_EL_MARS", "JOW:JOW_SP:JOW_EL", "WEN:WEN_SP:WEN_EL", "STN:STN_SP:STN_EL", "URN:URN_SP:URN_EL", "PLU:PLU_SP:PLU_EL", "MRK:MRK_SP:MRK_EL"]
           .map(function(s){ var a = s.split(":"); return "(typeof " + a[0] + "!=='undefined'&&typeof " + a[2] + "!=='undefined')?{n:'" + a[0] + "',X:" + a[0] + ",SP:(typeof " + a[1] + "!=='undefined'?" + a[1] + ":null),EL:" + a[2] + "}:null"; }).join(",") + "]" +
         "})");
+      R.rb = function(){ try{ return ev("typeof RB!=='undefined'?RB:null"); }catch(e){ return null; } }; (function(f){ var o = null; R.rb = function(){ return o || (o = f()); }; })(R.rb);
       R.pl = R.pl.filter(function(p){ return p && p.X && p.X.C; });
       // stala skala odleglosci planet (ta sama co w uklInit i *SpaceInit: Mars = 600 000 jedn. w chwili startu)
       var d0 = R.dzien(R.U.t0), rE0 = R.helio(R.EE, d0), rM0 = R.helio(R.pl[0] && R.pl[0].n === "MARS" ? R.pl[0].EL : R.EE, d0);
@@ -62997,6 +62769,16 @@ var MARS_DATA = {
   // obiekty dalej niz 3e4 jedn. od srodka Ziemi — jeden przeglad sceny na klatke zamiast osobnego dla kazdej planety
   var dalekie = null;
   function zbierzDalekie(){ var c = window.scene.children, L = []; for(var i=0;i<c.length;i++){ var q = c[i].position; if(q.x > 3e4 || q.x < -3e4 || q.y > 3e4 || q.y < -3e4 || q.z > 3e4 || q.z < -3e4) L.push(c[i]); } dalekie = L; }
+  // budynki baz na odleglych planetach (ponad 2e5 jedn. od kamery — nie maja nawet piksela): bez rysowania i bez liczenia macierzy
+  // co klatke; przy zblizaniu wracaja z aktualnym polozeniem
+  var WN = null;
+  function wnetrza(cam){
+    if(!cam) return; if(!WN) WN = {};
+    function daleko(k, o, x, on, ukryj){ if(!o) return; var dx = cam.position.x - x.x, dy = cam.position.y - x.y, dz = cam.position.z - x.z, d = !on && dx*dx + dy*dy + dz*dz > 4e10;
+      if(d === !!WN[k]) return; WN[k] = d; if(ukryj) o.visible = !d; o._wydDalej = d; if(!d) o.updateMatrixWorld(true); }
+    for(var i=0;i<R.pl.length;i++){ var X = R.pl[i].X; if(!X.baseGrp) continue; var mars = X.farMesh && X.moons; daleko(i, mars ? X.grp : X.baseGrp, X.C, X.on, !mars); }
+    var B = R.rb && R.rb(); if(B && B.grp && B.root) daleko("rb", B.grp, B.root.position, B.on, true);
+  }
   function przesunPlanete(p, nC){
     // Gracz NA planecie: modul liczy scene w ukladzie planety, ale czesc stanu trzyma w swiecie (rama fizyki auta,
     // kamera, samolot). Obrot ukladu i swiatlo ida na zywo (uklQ, uklSlonceEf), a przesuniecie orbitalne srodka
@@ -63057,7 +62839,7 @@ var MARS_DATA = {
       if(U.sunGrp){ U.sunGrp.position.copy(U.S); U.sunGrp.updateMatrixWorld(true); }
       var l = Math.hypot(sS[0], sS[1], sS[2]); R.MSD.x = sS[0]/l; R.MSD.y = sS[1]/l; R.MSD.z = sS[2]/l;
       // planety na orbitach: C = kd * WM * (r_planety - r_Ziemi)
-      zbierzDalekie();
+      wnetrza(cam); zbierzDalekie();
       for(var i=0;i<R.pl.length;i++){
         var p = R.pl[i], rp = R.helio(p.EL, d), v = [rp[0]-rE[0], rp[1]-rE[1], rp[2]-rE[2]], c = app(WM, v);
         przesunPlanete(p, [c[0]*R.kd, c[1]*R.kd, c[2]*R.kd]);
@@ -63747,7 +63529,7 @@ var MARS_DATA = {
   }
 
   // ---------------------------------------------------------------- 2. SWIATLA: stala pula, zawsze przy najblizszych lampach
-  var SW = { N: 8, P: [], zr: [], cel: [], cd: 0 }, _v = new THREE.Vector3();
+  var SW = { N: 8, P: [], zr: [], cel: [], cd: 0 }, _v = new THREE.Vector3(); M.SW = SW;
   function swiatlaStart(){
     scene.traverse(function(o){ if(!o.isPointLight || o.intensity < 0.5 || o.distance > 60 || o.distance === 0) return; var p = o, w = true; while(p){ if(!p.visible) w = false; p = p.parent; } if(!w) return;
       SW.zr.push({ o: o, k: o.color.clone(), i: o.intensity, r: o.distance, d: o.decay }); o.visible = false; });
@@ -64299,7 +64081,7 @@ var MARS_DATA = {
       // pyl ksiezycowy: osiada nisko na wszystkim, plamami; powierzchnie swiecace zostaja czyste
       sh.fragmentShader = "varying vec3 vKm; varying vec3 vKp;\n" + SZUM + sh.fragmentShader.replace("#include <color_fragment>", "#include <color_fragment>\n float kbA = kbN(vKp*1.1)*0.6 + kbN(vKp*5.3)*0.4, kbS = vKm.z > 0.15 ? 0.0 : 1.0; diffuseColor.rgb *= mix(1.0, 0.84+0.30*kbA, kbS); float kbP = kbS*clamp(smoothstep(1.5, 0.0, vKp.y)*(0.25+0.9*kbA) + smoothstep(0.62, 0.85, kbA)*0.09, 0.0, 0.8); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.150,0.142,0.132), kbP);")
         .replace("#include <roughnessmap_fragment>", "float roughnessFactor = mix(clamp(vKm.x + (kbA-0.5)*0.14, 0.04, 1.0), 0.97, kbP);").replace("#include <metalnessmap_fragment>", "float metalnessFactor = vKm.y*(1.0-kbP);").replace("#include <emissivemap_fragment>", "totalEmissiveRadiance = diffuseColor.rgb*vKm.z;"); };
-    mat.customProgramCacheKey = function(){ return "kbaza1"; }; return mat; }
+    mat.customProgramCacheKey = function(){ return "kbaza1"; }; if(window.__bazy) window.__bazy.odb(mat, 0.9); return mat; }
   function siatka(S, nazwa){ var o = new THREE.Mesh(S.geo(), material()); o.castShadow = o.receiveShadow = true; o.name = nazwa || "kbaza"; ozn(o); return o; }
   function ozn(o){ o.userData._geoBaked = 1; o.userData._fasada = 1; o.userData._zabOK = 1; o.__wydBK = null; o.__wydDal = 1; o._wydRuch = 1; return o; }
   // barwy liniowe
@@ -64341,6 +64123,7 @@ var MARS_DATA = {
     var zb = Math.max(2, Math.round((z1-z0)/2.6)); for(var i=0;i<=zb;i++){ var z = z0+0.2+(z1-z0-0.4)*i/zb; S.plat(3, N, function(u, v, a){ return F(v, [-0.14,-0.30,-0.30,-0.14][a], z+[-0.09,-0.09,0.09,0.09][a]); }, STA, mM); }
     S.plat(3, N, function(u, v, a){ return F(v, [-0.2,0.30,0.30,-0.2][a], z1+[0.16,0.16,-0.14,-0.14][a]); }, o.rama || SZA, mF); }
 
+  L.K = K; L.napis = napis; L.luk = luk; L.ozn = ozn; L.kosmita = kosmita;
   // ---- STACJA ----
   L.stacja = function(api, parent, sx, sz){ A = api; var g = osadz(parent, sx, sz, 7, 0), S = new K(), gr0 = g.userData.gr, gr = g.userData.gr = function(x, z){ var d = Math.max(0, Math.hypot(Math.max(0, Math.abs(x+0.6)-10.4), Math.max(0, Math.abs(z)-9)))/3.6; d = Math.min(1, d); d = d*d*(3-2*d); return 0.12+(gr0(x, z)-0.12)*d; }; plyta(S, gr, -14, 14, -11, 11, 0.02, 2, SPI, 1.4); g.add(siatka(S, "kb-plac"));
     L.doda.push({ o: g.position.toArray(), r: 19, f: function(a, b, c){ var q = g.userData.lok(a, b, c), x = q.x, z = q.z, y = q.y, s = 0.2-0.25*Math.hypot(Math.max(0, Math.abs(x)-8), Math.max(0, Math.abs(z)-6)), p = Math.abs(x) < 14 && Math.abs(z) < 11 ? gr(x, z)+0.02 : -9; return Math.max(0, Math.max(s, p)-y); } });
@@ -64459,6 +64242,274 @@ var MARS_DATA = {
   L.wys = function(api, x, z){ A = api; var l = A.lok(x, z), g = grunt(l.mx, l.mz); return g[1]; };
 })();
 // ==== KONIEC KSIEZYC_BAZA ====
+</script>
+<script>
+// ==== MODUL BAZY START ====
+// Bazy DJ WODA na planetach (Mars, Jowisz, Saturn, pierscien B, Uran, Pluton, Merkury, Helios): bloki, garaz, bar z wnetrzem, stacja CPN,
+// terminal z wieza, brama, balony, moduly, szklarnia, hangary, zuraw, panele. Do tego swiatla nocne, reflektory, cienie i odbicia na planetach.
+(function(){
+  "use strict";
+  var PI = Math.PI, KB = window.__kbaza, L = window.__bazy = { n: 0, blad: null, lampy: [], kola: {}, env: null, U: null, pl: "" }, K = KB.K, GE = {}, MT = {};
+  var BIA = [0.62,0.62,0.60], BIA2 = [0.46,0.46,0.45], SZA = [0.24,0.25,0.26], CIE = [0.022,0.023,0.026], STA = [0.42,0.43,0.45], ZLO = [0.62,0.36,0.08], CZE = [0.45,0.03,0.025], POM = [0.62,0.17,0.02], ZOL = [0.65,0.44,0.03], DRE = [0.20,0.11,0.05], DR2 = [0.10,0.05,0.022], FOL = [0.02,0.05,0.16],
+      CIW = [1.0,0.70,0.36], ZIM = [0.78,0.89,1.0], CYA = [0.06,0.80,0.85], ROZ = [1.0,0.07,0.32], ZIE = [0.04,0.75,0.16], CER = [1.0,0.04,0.02], CEG = [0.30,0.085,0.045], BET = [0.30,0.295,0.28], ASF = [0.045,0.046,0.048],
+      mF = [0.55,0.05,0], mB = [0.92,0,0], mM = [0.32,0.9,0], mZ = [0.22,0.95,0], mG = [0.9,0,0], mSz = [0.05,0.4,0], mP = [0.16,0.55,0], mC = [0.9,-1,0], mD = [0.62,0,0];
+  function sw(e){ return [0.35, 0, e]; }
+  function los(s){ s = s*7919 % 2147483646 + 1; return function(){ s = s*16807 % 2147483647; return s/2147483647; }; }
+  L.noc = { value: 0 };
+  // ---- material: kolor wierzcholkow, aM = (szorstkosc, metal | -1 cegla, swiecenie), pyl miejscowego gruntu do 1,5 m ----
+  var SZUM = "float bzH(vec3 p){ p = fract(p*0.3183099+0.1); p *= 17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); } float bzN(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.0-2.0*f); return mix(mix(mix(bzH(i),bzH(i+vec3(1,0,0)),f.x),mix(bzH(i+vec3(0,1,0)),bzH(i+vec3(1,1,0)),f.x),f.y),mix(mix(bzH(i+vec3(0,0,1)),bzH(i+vec3(1,0,1)),f.x),mix(bzH(i+vec3(0,1,1)),bzH(i+vec3(1,1,1)),f.x),f.y),f.z); }\n";
+  var PYL = { mars: [0.30,0.12,0.055,0.85], plu: [0.55,0.50,0.46,0.45], mrk: [0.13,0.12,0.11,0.75], wen: [0.20,0.14,0.09,0.7] };
+  function material(pl){ var q = PYL[pl] || [0.05,0.05,0.05,0.16], k = q.join(); if(MT[k]) return MT[k]; var m = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, side: THREE.DoubleSide, roughness: 0.6, metalness: 0.4 });
+    m.onBeforeCompile = function(sh){ sh.uniforms.uBzN = L.noc; sh.uniforms.uBzPy = { value: new THREE.Vector4(q[0], q[1], q[2], q[3]) };
+      sh.vertexShader = "attribute vec3 aM; varying vec3 vKm; varying vec3 vKp; varying vec3 vKo;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vKm = aM; vKp = position; vKo = normal;");
+      sh.fragmentShader = "varying vec3 vKm; varying vec3 vKp; varying vec3 vKo; uniform float uBzN; uniform vec4 uBzPy;\n" + SZUM + sh.fragmentShader.replace("#include <color_fragment>", ["#include <color_fragment>",
+        " float bzA = bzN(vKp*0.9)*0.6 + bzN(vKp*4.7)*0.4, bzS = vKm.z > 0.12 ? 0.0 : 1.0, bzR = 0.0;",
+        " if(vKm.y < -0.5){ vec2 c = vec2(abs(vKo.x) > abs(vKo.z) ? vKp.z : vKp.x, vKp.y)/vec2(0.26, 0.085); float w = floor(c.y); c.x += mod(w, 2.0)*0.5; vec2 f = fract(c), fw = fwidth(c); float h = bzH(vec3(floor(c.x), w, 3.7));",
+        "   float bl = 1.0 - smoothstep(0.3, 1.1, max(fw.x, fw.y)); float fu = 1.0 - smoothstep(0.03, 0.07, min(f.x, 1.0-f.x))*smoothstep(0.08, 0.17, min(f.y, 1.0-f.y)); diffuseColor.rgb *= mix(1.0, 0.68+0.64*h, bl); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.33,0.31,0.28), mix(0.18, fu, bl)); bzR = fu*bl*0.1; }",
+        " diffuseColor.rgb *= mix(1.0, 0.86+0.26*bzA, bzS); float bzP = bzS*clamp(smoothstep(1.4, 0.0, vKp.y)*(0.2+0.9*bzA) + smoothstep(0.62, 0.85, bzA)*0.10, 0.0, 1.0)*uBzPy.w; diffuseColor.rgb = mix(diffuseColor.rgb, uBzPy.rgb, bzP);"].join("\n"))
+        .replace("#include <roughnessmap_fragment>", "float roughnessFactor = mix(clamp(vKm.x + bzR + (bzA-0.5)*0.12, 0.04, 1.0), 0.95, bzP);").replace("#include <metalnessmap_fragment>", "float metalnessFactor = max(vKm.y, 0.0)*(1.0-bzP);").replace("#include <emissivemap_fragment>", "totalEmissiveRadiance = diffuseColor.rgb*vKm.z*(0.35+0.85*uBzN);"); };
+    m.customProgramCacheKey = function(){ return "bazy1"; }; L.odb(m, 0.9); return MT[k] = m; }
+  var ODB = []; L.odb = function(m, k){ m.envMapIntensity = k; ODB.push(m); if(L.env){ m.envMap = L.env; m.needsUpdate = true; } return m; };
+  function ozn(o){ return KB.ozn(o); }
+  function geo(k, f){ if(GE[k]) return GE[k]; var S = new K(); f(S); return GE[k] = S.geo(); }
+  function siatka(g, ge, pl, nazwa){ var o = new THREE.Mesh(ge.p ? ge.geo() : ge, material(pl)); o.castShadow = o.receiveShadow = true; o.name = "bz-" + (nazwa || ""); ozn(o); g.add(o); L.n++; return o; }
+  function gr(g, x, y, z, ry){ var o = ozn(new THREE.Group()); o.position.set(x, y, z); o.rotation.y = ry || 0; g.add(o); return o; }
+  function lampa(g, pl, x, y, z, k, i, r){ var o = ozn(new THREE.Object3D()); o.position.set(x, y, z); g.add(o); L.lampy.push({ o: o, pl: pl, k: k || CIW, i: i || 1, r: r || 45 }); }
+  function tab(g, w, h, a, b, tlo, kol, x, y, z, ry, s){ var n = KB.napis(w, h, a, b, tlo, kol, { sw: s == null ? 0.55 : s }); n.position.set(x, y, z); n.rotation.y = ry || 0; g.add(n); return n; }
+  // tablica w skrzynce z rurka swietlna (kol = barwa rurki)
+  function kaseton(S, x, y, z, w, h, k){ S.box(x, y-h/2-0.1, z-0.12, w+0.24, h+0.2, 0.2, CIE, mF, 0.03); if(k) [y-h/2-0.13, y+h/2+0.13].forEach(function(Y){ S.rura([x-w/2, Y, z], [x+w/2, Y, z], 0.035, 8, k, sw(2.4)); }); }
+  // ---- klocki ----
+  function fala(S, x0, z0, x1, z1, y0, y1, k, m, t){ var l = Math.hypot(x1-x0, z1-z0), n = Math.max(2, Math.round(l/(t || 0.2))), a = -(z1-z0)/l, b = (x1-x0)/l; S.plat(1, n, function(u, v, i, j){ var e = j % 2 ? 0.045 : 0; return [x0+(x1-x0)*v+a*e, u ? (typeof y1 === "function" ? y1(v) : y1) : y0, z0+(z1-z0)*v+b*e]; }, k, m || [0.45,0.55,0]); }
+  function ramka(S, x, y, z, w, h, r, k, m){ var X = w/2, Y = h/2, a = X-r, b = Y-r; S.q([x-X,y-Y,z],[x+X,y-Y,z],[x+a,y-b,z],[x-a,y-b,z],k,m); S.q([x-a,y+b,z],[x+a,y+b,z],[x+X,y+Y,z],[x-X,y+Y,z],k,m); S.q([x-X,y-Y,z],[x-a,y-b,z],[x-a,y+b,z],[x-X,y+Y,z],k,m); S.q([x+a,y-b,z],[x+X,y-Y,z],[x+X,y+Y,z],[x+a,y+b,z],k,m); }
+  function okno(S, x, y, z, w, h, k, m, dz){ ramka(S, x, y, z+0.09, w, h, 0.08, BIA, mF); S.q([x-w/2,y-h/2,z+0.09],[x-w/2,y+h/2,z+0.09],[x-w/2,y+h/2,z],[x-w/2,y-h/2,z],BIA,mF); S.q([x+w/2,y-h/2,z],[x+w/2,y+h/2,z],[x+w/2,y+h/2,z+0.09],[x+w/2,y-h/2,z+0.09],BIA,mF); S.q([x-w/2+0.08,y-h/2+0.08,z+0.055],[x+w/2-0.08,y-h/2+0.08,z+0.055],[x+w/2-0.08,y+h/2-0.08,z+0.055],[x-w/2+0.08,y+h/2-0.08,z+0.055],k,m); if(dz) S.q([x-0.035,y-h/2+0.05,z+0.085],[x+0.035,y-h/2+0.05,z+0.085],[x+0.035,y+h/2-0.05,z+0.085],[x-0.035,y+h/2-0.05,z+0.085],BIA,mF); }
+  function porecz(S, a, b, h, n, k){ S.rura([a[0],a[1]+h,a[2]], [b[0],b[1]+h,b[2]], 0.025, 6, k||STA, mM); for(var i=0;i<=n;i++){ var t = i/n, x = a[0]+(b[0]-a[0])*t, y = a[1]+(b[1]-a[1])*t, z = a[2]+(b[2]-a[2])*t; S.rura([x,y,z],[x,y+h,z],0.016,5,k||STA,mM); } }
+  function krata(S, x, z, y0, y1, a0, a1, k, m, r){ var h = y1-y0, n = Math.max(2, Math.round(h/(a0*2.2))), i, j; r = r || 0.05; function V(t, q){ var a = (a0+(a1-a0)*t)/2, s = [[-1,-1],[1,-1],[1,1],[-1,1]][q%4]; return [x+s[0]*a, y0+h*t, z+s[1]*a]; }   // slup kratowy
+    for(j=0;j<4;j++){ S.rura(V(0,j), V(1,j), r, 6, k, m); for(i=0;i<n;i++){ S.rura(V(i/n,j), V((i+1)/n,j+1), r*0.55, 5, k, m); S.rura(V((i+1)/n,j), V((i+1)/n,j+1), r*0.55, 5, k, m); } } }
+  function belka(S, a, b, s, k, m, r){ var d = new THREE.Vector3(b[0]-a[0], b[1]-a[1], b[2]-a[2]), l = d.length(), n = Math.max(1, Math.round(l/(s*1.3))), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0), d.normalize()), v = new THREE.Vector3(); S.w(function(x, y, z){ v.set(x, y, z).applyQuaternion(q); return [a[0]+v.x, a[1]+v.y, a[2]+v.z]; }, function(){ krata(S, 0, 0, 0, l, s, s, k, m, r); }); }
+  function latarnia(g, pl, x, z, ry, h){ h = h || 7; var ge = geo("lat"+h, function(S){ S.obr(0, 0, [[0.26,0],[0.26,0.12],[0.10,0.22],[0.085,1.2],[0.055,h-0.3],[0.05,h]], 12, STA, mM); S.rura([0,h-0.05,0],[1.5,h+0.12,0],0.04,8,STA,mM); S.box(1.55, h+0.06, 0, 0.75, 0.10, 0.28, SZA, mM, 0.02); S.box(1.55, h+0.045, 0, 0.62, 0.02, 0.2, ZIM, sw(3.2), 0); }); var o = gr(g, x, 0, z, ry); siatka(o, ge, pl, "latarnia"); lampa(o, pl, 1.55, h-0.15, 0, [0.86,0.93,1.0], 1.1, 60); return o; }
+
+  // ---- BLOK z wielkiej plyty: okna z ramami, balkony, klatka, dach z nadbudowka ----
+  var AKC = [[0.52,0.20,0.06],[0.10,0.26,0.20],[0.10,0.20,0.40],[0.46,0.07,0.05]];
+  function blokGeo(w, h, d, va){ return geo(["blok",w,h,d,va].join("_"), function(S){ var r = los(va*31+7), n = Math.max(2, Math.round(h/2.8)), m = 2*Math.floor(w/5.2)+1, fh = (h-0.55)/n, cw = w/m, i, c, A = AKC[va%4], W = [0.50,0.475,0.41], ws = Math.min(1.7, cw*0.64);
+      S.box(0, 0, 0, w, h, d, W, mB, 0.05); S.box(0, 0, 0, w+0.18, 0.55, d+0.18, [0.09,0.09,0.09], mB, 0.03); S.box(0, 0, 0, cw*0.96, h+0.75, d+0.26, A, mB, 0.04); [-1,1].forEach(function(s){ S.box(s*(w/2-cw*0.5), 0.5, 0, cw*0.97, h-0.5, d+0.14, A.map(function(q){ return q*0.45+0.24; }), mB, 0.03); });
+      for(i=1;i<=n;i++) S.box(0, 0.55+i*fh-0.02, 0, w+0.05, 0.035, d+0.05, [0.17,0.16,0.14], mG, 0); for(c=1;c<m;c++) S.box((c-m/2)*cw, 0.55, 0, 0.035, h-0.55, d+0.05, [0.17,0.16,0.14], mG, 0);
+      function szk(p){ return r() < p ? [[1.0,0.68,0.34],[1.0,0.80,0.52],[0.62,0.78,1.0],[1.0,0.58,0.30]][Math.floor(r()*4)] : null; }
+      function sciana(tyl){ var Z = d/2+0.01; for(i=0;i<n;i++) for(c=0;c<m;c++){ var x = (c-(m-1)/2)*cw, y = 0.55+i*fh+fh*0.54, q = c-(m-1)/2, zz = Z, sk = q === 0 || Math.abs(q) === (m-1)/2; if(sk) zz += q === 0 ? 0.12 : 0.06; if(q === 0){ if(i === 0 && !tyl) continue; S.w(function(a,b,e){ return [a,b,e]; }, function(){ okno(S, x, y-fh*0.45, zz, Math.min(1.3, cw*0.5), 1.0, [1.0,0.86,0.62], sw(0.55), 1); }); continue; }
+            var o = szk(0.42), bal = Math.abs(q) % 3 === 2 && i > 0; okno(S, x, y, zz, ws, 1.42, o || [0.02,0.028,0.04], o ? [0.25,0,0.45+r()*0.5] : [0.06,0.25,0], 1); if(o && r() < 0.5){ var zs = r()*0.5+0.2; S.q([x-ws/2+0.09,y+0.62-1.2*zs,zz+0.062],[x+ws/2-0.09,y+0.62-1.2*zs,zz+0.062],[x+ws/2-0.09,y+0.62,zz+0.062],[x-ws/2+0.09,y+0.62,zz+0.062],[0.75,0.62,0.45],sw(0.25)); }
+            if(!bal){ S.box(x, y-0.80, zz+0.10, ws+0.16, 0.05, 0.24, BIA2, mF, 0); continue; } var y0 = 0.55+i*fh, bw = cw*0.94; S.box(x, y0-0.08, zz+0.58, bw, 0.14, 1.16, BET, mB, 0.02); S.box(x, y0+0.12, zz+1.12, bw, 0.86, 0.05, A, mF, 0.01); [-1,1].forEach(function(s){ S.box(x+s*(bw/2-0.03), y0+0.12, zz+0.58, 0.05, 0.86, 1.06, W, mF, 0.01); }); S.rura([x-bw/2,y0+1.03,zz+1.12],[x+bw/2,y0+1.03,zz+1.12],0.03,6,STA,mM);
+            var co = r(); if(co < 0.28){ S.plat(3, 14, function(u, v){ var t = v*2*PI, R = 0.34*u; return [x+0.3+Math.cos(t)*R, y0+1.45+Math.sin(t)*R, zz+1.05+0.28*u*u]; }, BIA, mF); S.rura([x+0.3,y0+0.95,zz+1.1],[x+0.3,y0+1.45,zz+1.06],0.02,5,STA,mM); } else if(co < 0.52){ for(var k=0;k<4;k++) S.box(x-bw*0.32+k*bw*0.2, y0+1.0, zz+0.92, 0.34, 0.5, 0.02, [BIA,CZE,[0.05,0.12,0.35],ZOL][(k+i)%4], mB, 0); S.rura([x-bw/2,y0+1.52,zz+0.92],[x+bw/2,y0+1.52,zz+0.92],0.008,4,CIE,mG); } else if(co < 0.7) for(k=0;k<3;k++){ S.box(x-0.6+k*0.6, y0+0.98, zz+1.0, 0.4, 0.16, 0.16, CEG, mB, 0.02); S.kula(x-0.6+k*0.6, y0+1.24, zz+1.0, 0.2, 8, [0.05,0.20,0.04], mG); } } }
+      sciana(false); S.prz(0, 0, 0, PI, function(){ sciana(true); });
+      // klatka: wiatrolap ze szklanymi drzwiami, daszek, lampa, domofon, lawka
+      var Z = d/2+0.13; S.box(0, 0, Z+0.10, 2.9, 2.75, 0.26, BET, mB, 0.03); [-0.62,0.62].forEach(function(x){ ramka(S, x, 1.22, Z+0.26, 1.16, 2.35, 0.10, SZA, mM); S.q([x-0.48,0.15,Z+0.245],[x+0.48,0.15,Z+0.245],[x+0.48,2.29,Z+0.245],[x-0.48,2.29,Z+0.245],[1.0,0.80,0.50],sw(0.55)); S.rura([x*0.28,0.85,Z+0.31],[x*0.28,1.35,Z+0.31],0.02,6,STA,mZ); }); S.box(0, 2.72, Z+0.42, 3.5, 0.14, 0.95, SZA, mF, 0.03); S.box(0, 2.69, Z+0.45, 1.4, 0.03, 0.16, CIW, sw(3.0), 0); S.box(1.36, 1.25, Z+0.24, 0.16, 0.34, 0.04, STA, mM, 0.01); S.box(1.36, 1.46, Z+0.262, 0.10, 0.07, 0.01, CYA, sw(1.0), 0);
+      S.box(0, -0.25, d/2+1.5, w*0.94, 0.28, 2.6, [0.22,0.215,0.205], mB, 0.02);
+      // dach: attyka, papa, nadbudowka dzwigu, kominy, anteny, swiatla przeszkodowe
+      S.box(0, h-0.02, 0, w-0.3, 0.06, d-0.3, [0.035,0.035,0.037], mG, 0); [[0,1],[0,-1]].forEach(function(s){ S.box(0, h, s[1]*(d/2-0.08), w+0.1, 0.45, 0.2, BIA2, mB, 0.02); }); [-1,1].forEach(function(s){ S.box(s*(w/2-0.08), h, 0, 0.2, 0.45, d, BIA2, mB, 0.02); }); S.box(0, h, -d*0.08, Math.min(4.2, w*0.18), 2.3, d*0.55, W, mB, 0.05); S.box(0, h+2.3, -d*0.08, Math.min(4.6, w*0.2), 0.12, d*0.6, SZA, mF, 0.02); S.box(0.7, h+0.1, -d*0.08+d*0.275+0.02, 0.85, 1.9, 0.05, SZA, mM, 0.01);
+      for(i=0;i<Math.max(2, Math.round(w/11));i++) [-1,1].forEach(function(s){ var x = s*(3.6+i*Math.min(5.5,(w/2-4.5)/Math.max(1, Math.round(w/11)-1 || 1))); if(Math.abs(x) > w/2-1) return; S.box(x, h, d*0.10*s, 1.1, 1.15, 0.7, CEG, mC, 0.02); S.box(x, h+1.15, d*0.10*s, 1.25, 0.08, 0.85, BET, mB, 0.01); [-0.3,0,0.3].forEach(function(e){ S.rura([x+e,h+1.2,d*0.10*s],[x+e,h+1.55,d*0.10*s],0.09,8,SZA,mM); }); });
+      [-1,1].forEach(function(s){ var x = s*w*0.30; S.rura([x,h,-d*0.2],[x,h+4.6,-d*0.2],0.045,8,STA,mM); for(i=0;i<5;i++) S.rura([x-0.55+i*0.05,h+3.0+i*0.32,-d*0.2],[x+0.55-i*0.05,h+3.0+i*0.32,-d*0.2],0.014,5,STA,mM); S.kula(x, h+4.68, -d*0.2, 0.11, 10, CER, sw(3.6)); S.rura([s*(w/2+0.07),0.4,d*0.35],[s*(w/2+0.07),h,d*0.35],0.06,8,BIA2,mF); }); }); }
+  L.blok = function(g, o){ var w = o.w||26, h = o.h||14, d = o.d||6, r = gr(g, 0, 0, 0, o.ry); siatka(r, blokGeo(w, h, d, ((o.nr||1)>>1)%2 + (o.spec ? 2 : 0)), o.pl, "blok"); var Z = d/2+0.62; tab(r, 3.4, 0.82, "ul. Seweryna " + o.nr, o.spec ? "blok Seby ZIOMa" : o.sub, o.spec ? "#b0302a" : "#17324f", "#ffffff", 0, 3.32, Z+0.32);
+    if(o.spec){ var S = new K(); kaseton(S, 0, h+1.6, d/2-0.2, 9.4, 1.9, ROZ); [-3.6,3.6].forEach(function(x){ S.rura([x,h,d/2-0.4],[x,h+2.5,d/2-0.4],0.07,8,STA,mM); S.rura([x,h,d/2-1.8],[x,h+2.2,d/2-0.45],0.05,8,STA,mM); }); siatka(r, S, o.pl, "neon"); tab(r, 9.2, 1.75, "SEBA ZIOM · 5", o.sub, "#1a0510", "#ff5aa8", 0, h+1.6, d/2-0.08, 0, 1.0); }
+    lampa(r, o.pl, 0, 2.55, Z+0.5, CIW, 0.7, 26); return r; };
+
+  // ---- GARAZ: hala z blachy, jedna brama otwarta, w srodku podnosnik i warsztat ----
+  L.garaz = function(g, o){ var w = o.w||16, d = o.d||11, h = (o.h||6)*0.82, pd = (o.h||6)*0.26, r = gr(g, 0, 0, o.dz||0, o.ry), Z = d/2, X = w/2, ge = geo(["gar",w,d,h].join("_"), function(S){ var B = [0.17,0.20,0.25], bw = w*0.36, bh = h*0.80, bx = w*0.235, i, k; function dy(v){ return h+pd*(1-Math.abs(2*v-1)); }
+      S.box(0, -0.4, 0, w+0.5, 0.43, d+0.5, BET, mB, 0.03); S.box(0, -0.4, Z+2.0, w+0.2, 0.42, 3.6, [0.20,0.195,0.185], mB, 0.03); fala(S, X, -Z, -X, -Z, 0, dy, B); fala(S, -X, -Z, -X, Z, 0, h, B); fala(S, X, Z, X, -Z, 0, h, B); fala(S, -X, Z, X, Z, bh+0.02, dy, B); [[-X,-bx-bw/2],[-bx+bw/2,bx-bw/2],[bx+bw/2,X]].forEach(function(q){ fala(S, q[0], Z, q[1], Z, 0, bh+0.02, B); });
+      fala(S, -X+0.12, -Z+0.12, X-0.12, -Z+0.12, 0, function(v){ return dy(v)-0.15; }, BIA2, mF, 0.5); [-1,1].forEach(function(s){ S.q([s*(X-0.12),0,-Z],[s*(X-0.12),0,Z],[s*(X-0.12),h,Z],[s*(X-0.12),h,-Z],BIA2,mF); S.plat(Math.round(d/0.24), 1, function(u, v, i){ return [s*(X+0.45)*v, h+pd*(1-v)+(i%2 ? 0.05 : 0)+0.06, -Z-0.4+(d+0.8)*u]; }, SZA, [0.42,0.7,0]); S.plat(1, 1, function(u, v){ return [s*(X-0.1)*v, h+pd*(1-v)-0.10, -Z+d*u]; }, BIA2, mF); S.rura([s*(X+0.45),h+0.0,-Z-0.4],[s*(X+0.45),h+0.0,Z+0.4],0.09,8,BIA2,mM); S.rura([s*(X+0.38),0.1,Z-0.2],[s*(X+0.38),h,Z-0.2],0.055,8,BIA2,mM); });
+      S.rura([0,h+pd+0.10,-Z-0.4],[0,h+pd+0.10,Z+0.4],0.13,8,SZA,mM); for(i=0;i<3;i++){ var zv = -Z*0.6+i*Z*0.6; S.obr(w*0.2, zv, [[0.32,h+pd*0.58],[0.32,h+pd*0.60+0.45],[0.48,h+pd*0.60+0.5],[0.42,h+pd*0.60+0.75],[0,h+pd*0.60+0.85]], 16, STA, mM); }
+      // brama zamknieta (segmentowa z paskiem okien) i otwarta (zwinieta pod stropem)
+      [-1,1].forEach(function(s){ var x = s*bx; S.box(x-bw/2-0.10, 0, Z+0.04, 0.22, bh+0.1, 0.26, ZOL, mF, 0.02); S.box(x+bw/2+0.10, 0, Z+0.04, 0.22, bh+0.1, 0.26, ZOL, mF, 0.02); S.box(x, bh, Z+0.04, bw+0.42, 0.26, 0.26, ZOL, mF, 0.02); for(i=0;i<5;i++) [-1,1].forEach(function(t){ S.box(x+t*(bw/2+0.10), 0.12+i*bh*0.2, Z+0.175, 0.20, bh*0.09, 0.012, CIE, mG, 0); }); S.box(x, bh+0.55, Z+0.32, 0.6, 0.12, 0.34, SZA, mM, 0.02); S.box(x, bh+0.535, Z+0.34, 0.5, 0.02, 0.26, CIW, sw(3.0), 0); });
+      for(i=0;i<5;i++){ S.box(-bx, 0.03+i*bh/5, Z-0.03, bw, bh/5-0.03, 0.08, [0.36,0.37,0.38], [0.4,0.6,0], 0.02); if(i === 3) for(k=0;k<4;k++) S.box(-bx-bw*0.375+k*bw*0.25, 0.10+i*bh/5, Z+0.012, bw*0.19, bh/5-0.2, 0.012, [1.0,0.72,0.38], sw(0.7), 0); } S.box(-bx, 0.5, Z+0.03, 0.5, 0.05, 0.05, CIE, mF, 0);
+      // wnetrze: stanowisko, podnosnik, stol, szafki, regal, opony, butle, lampy
+      S.q([bx-bw*0.42,0.035,Z],[bx-bw*0.42+0.1,0.035,Z],[bx-bw*0.42+0.1,0.035,-Z+2],[bx-bw*0.42,0.035,-Z+2],ZOL,mB); S.q([bx+bw*0.42-0.1,0.035,Z],[bx+bw*0.42,0.035,Z],[bx+bw*0.42,0.035,-Z+2],[bx+bw*0.42-0.1,0.035,-Z+2],ZOL,mB); [-1,1].forEach(function(s){ S.box(bx+s*1.5, 0, 0, 0.32, Math.min(3.4, h-0.4), 0.4, [0.03,0.10,0.35], mF); S.box(bx+s*0.95, 0.12, 0, 0.9, 0.09, 0.12, ZOL, mF); });
+      S.box(bx, 0.85, -Z+0.62, bw*0.95, 0.07, 0.8, DRE, mD); for(i=0;i<3;i++){ S.box(bx-bw*0.35+i*bw*0.35, 0, -Z+0.62, 0.55, 0.85, 0.7, CZE, mF); for(k=0;k<4;k++) S.box(bx-bw*0.35+i*bw*0.35, 0.10+k*0.19, -Z+0.98, 0.4, 0.03, 0.03, STA, mM); } S.box(bx, 1.35, -Z+0.24, bw*0.95, 1.3, 0.05, SZA, mF); for(i=0;i<16;i++) S.box(bx-bw*0.43+i*bw*0.057, 1.65+(i%3)*0.07, -Z+0.29, 0.05, 0.55-(i%4)*0.09, 0.02, i%5 ? STA : CZE, mM);
+      for(k=0;k<4;k++){ S.box(-bx, 0.35+k*0.8, -Z+0.6, bw, 0.05, 0.7, STA, mM); for(i=0;i<5;i++) S.box(-bx-bw*0.4+i*bw*0.2, 0.40+k*0.8, -Z+0.6, 0.42, 0.3+((i+k)%3)*0.12, 0.45, [CZE,[0.04,0.12,0.35],ZOL,SZA,DRE][(i*2+k)%5], mF, 0.01); }
+      function opona(x, y, z){ S.w(function(a, b, c){ return [a+x, b+y, c+z]; }, function(){ S.obr(0, 0, [[0.19,-0.1],[0.31,-0.11],[0.36,-0.06],[0.36,0.06],[0.31,0.11],[0.19,0.1],[0.17,0]], 20, CIE, mG); }); } for(i=0;i<4;i++){ opona(-0.2, 0.14+i*0.23, -Z+1.4); opona(X+0.75, 0.14+i*0.23, Z-1.4); if(i < 3) opona(X+0.75, 0.14+i*0.23, Z-2.3); }
+      for(i=0;i<3;i++){ var c = [CZE,[0.05,0.16,0.42],BIA][i]; S.rura([-X-0.6,0,Z-1.2-i*0.42],[-X-0.6,1.4,Z-1.2-i*0.42],0.17,14,c,mF); S.kula(-X-0.6, 1.4, Z-1.2-i*0.42, 0.17, 12, c, mF); S.rura([-X-0.6,1.5,Z-1.2-i*0.42],[-X-0.6,1.68,Z-1.2-i*0.42],0.05,8,STA,mM); } S.box(-X-0.6, 0.7, Z-1.62, 0.5, 0.05, 1.4, SZA, mM, 0.01);
+      for(i=0;i<2;i++) S.obr(X+0.8, -1-i*0.75, [[0,0],[0.29,0],[0.29,0.28],[0.31,0.30],[0.29,0.32],[0.29,0.58],[0.31,0.60],[0.29,0.62],[0.29,0.88],[0.27,0.90],[0,0.88]], 18, i ? [0.03,0.12,0.4] : CZE, mF); [-1,1].forEach(function(s){ for(i=0;i<2;i++){ S.box(s*bx, h-0.25, -Z*0.45+i*Z*0.9, 0.3, 0.09, 2.2, STA, mM); S.box(s*bx, h-0.27, -Z*0.45+i*Z*0.9, 0.2, 0.03, 2.1, ZIM, sw(2.4), 0); } });
+      for(i=0;i<3;i++) S.prz(X+0.02, 0, 0, PI/2, function(){ okno(S, -Z*0.4+i*Z*0.4, h*0.72, 0.03, 1.3, 0.8, [1.0,0.76,0.44], sw(0.6), 1); }); for(i=0;i<Math.floor(w);i++){ var a = -X+0.2+i; S.q([a,0.03,Z+3.7],[a+0.45,0.03,Z+3.7],[a+0.8,0.03,Z+3.3],[a+0.35,0.03,Z+3.3],i%2 ? ZOL : CIE,mB); } });
+    siatka(r, ge, o.pl, "garaz"); var S = new K(), y = h+pd*0.42; kaseton(S, 0, y+0.45, Z+0.25, Math.min(8, w*0.55), 1.35, [1.0,0.55,0.05]); siatka(r, S, o.pl, "szyld"); tab(r, Math.min(7.8, w*0.53), 1.22, "GARAŻ", o.sub, "#1b1f26", "#ffd24a", 0, y+0.45, Z+0.37, 0, 0.8); lampa(r, o.pl, w*0.235, h*0.8+0.3, Z+1.4, CIW, 1.1, 40); lampa(r, o.pl, w*0.235, h-0.6, 0, ZIM, 0.8, 24); return r; };
+
+  // ---- BAR: ceglany parterowy lokal z prawdziwym wnetrzem ----
+  L.bar = function(g, o){ var w = o.w||14, d = o.d||9, h = o.h||5, r = gr(g, 0, 0, o.dz||0, o.ry), X = w/2, Z = d/2, ge = geo(["bar",w,d,h].join("_"), function(S){ var R = los(5), i, k, dw = 1.2, oy = 1.0, oh = Math.min(2.0, h*0.42), ox = (X+dw)/2+0.1, ow = X-dw-1.5; function mur(x0, x1, y0, y1, z, gl){ S.box((x0+x1)/2, y0, z, x1-x0, y1-y0, gl||0.3, CEG, mC, 0); }
+      S.box(0, -0.4, 0, w+0.6, 0.43, d+0.6, BET, mB, 0.03); S.box(0, -0.4, Z+1.5, 5, 0.42, 2.6, BET, mB, 0.03); mur(-X, X, 0, h, -Z+0.15); [-1,1].forEach(function(s){ S.box(s*(X-0.15), 0, 0, 0.3, h, d-0.6, CEG, mC, 0); });
+      [-1,1].forEach(function(s){ var a = s*dw, b = s*(ox-ow/2), c = s*(ox+ow/2), e = s*X; function M(p, q, y0, y1){ mur(Math.min(p, q), Math.max(p, q), y0, y1, Z-0.15); } M(a, b, 0, h); M(c, e, 0, h); M(b, c, 0, oy); M(b, c, oy+oh, h); S.box(s*ox, oy-0.08, Z-0.05, ow+0.3, 0.09, 0.42, BET, mB, 0.02); S.box(s*ox, oy+oh, Z-0.10, ow+0.4, 0.22, 0.42, BET, mB, 0.02); ramka(S, s*ox, oy+oh/2, Z-0.12, ow, oh, 0.09, DR2, mD); S.box(s*ox, oy, Z-0.14, 0.07, oh, 0.05, DR2, mD, 0); S.box(s*ox, oy+oh*0.66, Z-0.14, ow, 0.06, 0.05, DR2, mD, 0); });
+      mur(-dw, dw, 2.55, h, Z-0.15); S.box(0, 2.45, Z-0.12, 2*dw+0.3, 0.14, 0.42, DR2, mD, 0.02); [-1,1].forEach(function(s){ S.box(s*(dw+0.05), 0, Z-0.12, 0.12, 2.5, 0.40, DR2, mD, 0.02); S.w(function(x, y, z){ return [s*dw+z*s*0.0+(x)*0.17*s, y, Z+0.02+Math.abs(x)*0.98]; }, function(){ S.box(0.55, 0.05, 0, 1.05, 2.36, 0.06, DR2, mD, 0.01); }); });
+      // dach, attyka, markiza, wentylacja, neon-butelka
+      S.box(0, h, 0, w+0.1, 0.22, d+0.1, SZA, mG, 0.02); [[0,Z],[0,-Z]].forEach(function(q){ S.box(0, h+0.2, q[1]-Math.sign(q[1])*0.12, w+0.2, 0.42, 0.3, CEG, mC, 0); S.box(0, h+0.62, q[1]-Math.sign(q[1])*0.12, w+0.34, 0.09, 0.42, BET, mB, 0.02); }); [-1,1].forEach(function(s){ S.box(s*(X-0.12), h+0.2, 0, 0.3, 0.42, d, CEG, mC, 0); S.box(s*(X-0.12), h+0.62, 0, 0.42, 0.09, d+0.2, BET, mB, 0.02); });
+      for(i=0;i<Math.round(w/0.5);i++) S.q([-X+0.1+i*0.5,oy+oh+0.62,Z+0.02],[-X+0.6+i*0.5,oy+oh+0.62,Z+0.02],[-X+0.6+i*0.5,oy+oh+0.22,Z+1.15],[-X+0.1+i*0.5,oy+oh+0.22,Z+1.15],i%2 ? BIA : CZE,mB); S.rura([-X+0.1,oy+oh+0.21,Z+1.15],[X-0.1,oy+oh+0.21,Z+1.15],0.03,6,STA,mM); S.box(X*0.5, h+0.22, -Z*0.3, 1.8, 0.9, 1.2, BIA2, mM, 0.04); S.rura([-X*0.6,h+0.2,-Z*0.5],[-X*0.6,h+1.5,-Z*0.5],0.16,12,STA,mM); S.obr(-X*0.6, -Z*0.5, [[0.30,h+1.5],[0,h+1.72]], 12, STA, mM);
+      [-1,1].forEach(function(s){ S.box(s*(dw+0.45), 2.2, Z+0.10, 0.18, 0.34, 0.2, CIE, mF, 0.02); S.box(s*(dw+0.45), 2.25, Z+0.12, 0.13, 0.24, 0.17, CIW, sw(2.6), 0.02); S.obr(s*(X-0.7), Z+0.7, [[0.34,0],[0.40,0.25],[0.40,0.55],[0.34,0.82],[0.30,0.82],[0,0.78]], 16, DRE, mD); [0.14,0.40,0.66].forEach(function(y){ S.obr(s*(X-0.7), Z+0.7, [[0.405,y],[0.41,y+0.06]], 16, CIE, mM); }); });
+      // srodek: szachownica, lada z mosiadzem, regal z butelkami i lustrem, stolki, stoliki, lampy, dart
+      var nx = Math.round(w-0.6), nz = Math.round(d-0.6); for(i=0;i<nx;i++) for(k=0;k<nz;k++){ var a = -X+0.3+i*(w-0.6)/nx, b = -Z+0.3+k*(d-0.6)/nz, e = (w-0.6)/nx, f = (d-0.6)/nz; S.q([a,0.04,b+f],[a+e,0.04,b+f],[a+e,0.04,b],[a,0.04,b],(i+k)%2 ? [0.30,0.28,0.24] : [0.035,0.03,0.03],[0.28,0.05,0]); }
+      S.q([-X+0.31,h-0.02,-Z+0.3],[X-0.31,h-0.02,-Z+0.3],[X-0.31,h-0.02,Z-0.3],[-X+0.31,h-0.02,Z-0.3],DR2,mD); var lz = -Z+2.1; S.box(0, 0, lz, 8, 1.08, 0.75, DR2, mD, 0.03); S.box(0, 1.08, lz+0.05, 8.3, 0.08, 1.05, DRE, [0.25,0.05,0], 0.03); S.rura([-4,0.22,lz+0.55],[4,0.22,lz+0.55],0.03,8,ZLO,mZ); for(i=0;i<9;i++) S.box(-3.6+i*0.9, 0.15, lz+0.385, 0.76, 0.82, 0.02, DRE, mD, 0.01);
+      S.box(0, 0.4, -Z+0.42, 8.4, 3.1, 0.12, DR2, mD, 0.02); S.box(0, 1.1, -Z+0.49, 8.0, 2.1, 0.01, [0.45,0.48,0.5], [0.04,1,0], 0); var BU = [[0.55,0.75,0.85],[0.05,0.30,0.08],[0.50,0.22,0.03],[0.6,0.6,0.58],[0.35,0.03,0.03],[0.65,0.42,0.08]]; for(k=0;k<3;k++){ S.box(0, 1.05+k*0.72, -Z+0.66, 8.0, 0.05, 0.36, DRE, mD, 0.01); S.box(0, 1.045+k*0.72, -Z+0.84, 8.0, 0.02, 0.02, ROZ, sw(1.8), 0); for(i=0;i<26;i++){ var q = BU[(i*5+k*3)%6], bx = -3.8+i*0.305, y = 1.10+k*0.72, u = 0.9+R()*0.2; S.obr(bx, -Z+0.66, [[0.062,y],[0.065,y+0.24*u],[0.022,y+0.33*u],[0.020,y+0.41*u],[0.026,y+0.42*u],[0,y+0.44*u]], 10, q, [0.06,0.1,0.16]); } }
+      for(i=0;i<3;i++){ S.rura([-1+i*0.35,1.16,lz],[-1+i*0.35,1.62,lz],0.035,10,ZLO,mZ); S.rura([-1+i*0.35,1.52,lz],[-1+i*0.35,1.50,lz+0.22],0.02,8,ZLO,mZ); S.box(-1+i*0.35, 1.62, lz, 0.06, 0.22, 0.06, [CZE,ZOL,CIE][i], mF, 0.01); } for(i=0;i<6;i++){ var sx = -3.4+i*1.36, sz = lz+1.15; S.obr(sx, sz, [[0.22,0.04],[0.22,0.07],[0.03,0.10],[0.03,0.74],[0.20,0.76],[0.21,0.84],[0,0.86]], 16, i%2 ? CZE : [0.30,0.02,0.02], mF); }
+      [-1,1].forEach(function(s){ var tx = s*(X-1.9), tz = Z-1.8; S.obr(tx, tz, [[0.3,0.04],[0.28,0.08],[0.05,0.12],[0.05,0.72],[0.55,0.74],[0.55,0.79],[0,0.80]], 20, DRE, mD); for(i=0;i<3;i++){ var t = i/3*2*PI+0.4; S.obr(tx+Math.sin(t)*0.95, tz+Math.cos(t)*0.95, [[0.20,0.44],[0.20,0.49],[0,0.50]], 12, DR2, mD); for(k=0;k<3;k++){ var u = t+k*2.09; S.rura([tx+Math.sin(t)*0.95+Math.sin(u)*0.18,0.04,tz+Math.cos(t)*0.95+Math.cos(u)*0.18],[tx+Math.sin(t)*0.95+Math.sin(u)*0.12,0.45,tz+Math.cos(t)*0.95+Math.cos(u)*0.12],0.015,5,DR2,mD); } S.obr(tx+Math.sin(t)*0.3, tz+Math.cos(t)*0.3, [[0.028,0.80],[0.032,0.92]], 10, [0.7,0.75,0.8], [0.05,0.1,0.1]); } S.rura([tx,h-0.05,tz],[tx,2.55,tz],0.01,5,CIE,mG); S.obr(tx, tz, [[0.04,2.55],[0.10,2.50],[0.30,2.28]], 18, [0.04,0.16,0.08], mF); S.kula(tx, 2.33, tz, 0.09, 12, CIW, sw(4.0)); });
+      for(i=0;i<4;i++){ var x = -3+i*2; S.rura([x,h-0.05,lz+0.2],[x,2.45,lz+0.2],0.01,5,CIE,mG); S.obr(x, lz+0.2, [[0.03,2.45],[0.08,2.42],[0.22,2.22]], 16, ZLO, mZ); S.kula(x, 2.27, lz+0.2, 0.07, 10, CIW, sw(4.0)); } S.w(function(x, y, z){ return [X-0.33, y+1.7, x]; }, function(){ for(i=5;i>0;i--) S.plat(1, 20, function(u, v){ var t = v*2*PI; return [Math.sin(t)*0.05*i*u, Math.cos(t)*0.05*i*u, 0]; }, i%2 ? CZE : BIA, mB); }); });
+    siatka(r, ge, o.pl, "bar"); var S = new K(), sy = h+0.75; kaseton(S, 0, sy, Z+0.22, 7.6, 1.45, ROZ); siatka(r, S, o.pl, "szyld"); tab(r, 7.4, 1.32, o.nazwa||"BAR · WÓDKA", o.sub, "#14060a", "#ff5a4a", 0, sy, Z+0.34, 0, 1.0); lampa(r, o.pl, 0, h*0.6, -Z+3.0, CIW, 1.2, 20); lampa(r, o.pl, 0, 2.8, Z+1.6, [1.0,0.5,0.4], 0.8, 28);
+    if(o.barman !== false) try{ var b = window.__ev("typeof makePedestrian==='function'?makePedestrian('radek'):null"); if(b){ b.position.set(0, 0.04, -Z+1.25); b.traverse(function(q){ q.userData._geoBaked = 1; }); r.add(b); } }catch(e){} return r; };
+  // sciany baru jako kola (dla swiatow z kolami): zwraca [x, z, r]
+  L.barKola = function(w, d){ var X = w/2, Z = d/2, k = [], i; function m(x0, z0, x1, z1){ var n = Math.ceil(Math.hypot(x1-x0, z1-z0)/0.45); for(i=0;i<=n;i++) k.push([x0+(x1-x0)*i/n, z0+(z1-z0)*i/n, 0.3]); } m(-X,-Z,X,-Z); m(-X,-Z,-X,Z); m(X,-Z,X,Z); m(-X,Z,-1.3,Z); m(1.3,Z,X,Z); m(-4,-Z+2.1,4,-Z+2.1); return k; };
+
+  // ---- STACJA CPN: ta sama stacja co na Ziemi, w barwach CPN, z pylonem ----
+  L.cpn = function(g, o){ var st = window.__stacja.buduj("cpn", "CPN", 0xef6a12, "PALIWO I FAJKI"), r = gr(g, 0, 0, 0, o.ry); st.position.y = -0.16; st.traverse(ozn); r.add(st); var S = new K(); S.box(-10.5, -0.3, 5.0, 2.6, 0.5, 1.0, BET, mB, 0.03); [-0.95,0.95].forEach(function(x){ S.box(-10.5+x, 0.1, 5.0, 0.22, 7.6, 0.22, STA, mM, 0.02); }); S.box(-10.5, 4.1, 5.0, 3.9, 2.3, 0.3, CIE, mF, 0.04); [4.05,6.45].forEach(function(y){ S.rura([-12.4,y,5.0],[-8.6,y,5.0],0.05,8,[1.0,0.25,0.02],sw(2.6)); }); siatka(r, S, o.pl, "pylon");
+    if(o.tex){ var m = new THREE.MeshStandardMaterial({ map: o.tex, emissive: 0xffffff, emissiveMap: o.tex, emissiveIntensity: 0.5, roughness: 0.5 }); [0.16,-0.16].forEach(function(z){ var p = ozn(new THREE.Mesh(new THREE.PlaneGeometry(3.7, 2.1), m)); p.position.set(-10.5, 5.25, 5.0+z); if(z < 0) p.rotation.y = PI; r.add(p); }); } lampa(r, o.pl, -1, 4.7, 0, ZIM, 1.5, 40); lampa(r, o.pl, 5.8, 2.8, 0, ZIM, 0.7, 18); return r; };
+  L.cpnKola = [[-6,-3,0.4],[-6,3,0.4],[4,-3,0.4],[4,3,0.4],[-3.2,-2,0.6],[-2.1,-2,0.6],[-1,-2,0.6],[0.1,-2,0.6],[1.1,-2,0.6],[-3.2,2,0.6],[-2.1,2,0.6],[-1,2,0.6],[0.1,2,0.6],[1.1,2,0.6],[4.7,-2.4,1.1],[4.7,-0.8,1.1],[4.7,0.8,1.1],[4.7,2.4,1.1],[7.4,-2.4,1.1],[7.4,-0.8,1.1],[7.4,0.8,1.1],[7.4,2.4,1.1],[6,0,1.4],[-8.1,-4.9,0.9],[-11.4,5,0.4],[-9.6,5,0.4]];
+
+  // ---- TERMINAL z wieza kontroli ----
+  L.terminal = function(g, o){ var r = gr(g, 0, 0, 0, o.ry), ge = geo("term", function(S){ var w = 22, d = 9, X = 11, Z = 4.5, i, k; S.box(0, -0.4, 0, w+1, 0.44, d+1, BET, mB, 0.03); S.box(0, -0.4, Z+2, w, 0.42, 3.6, [0.2,0.195,0.185], mB, 0.03); function dh(x, z){ return 5.0+1.15*Math.sin((x/X*0.5+0.5)*PI*0.9+0.2)+(z/Z)*0.45; }
+      S.box(0, 0, -Z+0.15, w, 5.2, 0.3, BIA2, mB, 0.03); [-1,1].forEach(function(s){ S.box(s*(X-0.15), 0, 0, 0.3, 5.0, d, BIA2, mB, 0.03); });
+      for(i=0;i<10;i++){ var a = -X+0.35+i*2.13, b = a+2.13, m = (a+b)/2; if(i !== 4 && i !== 5){ S.q([a,0.25,Z],[b,0.25,Z],[b,dh(b,Z)-0.2,Z],[a,dh(a,Z)-0.2,Z],[0.30,0.42,0.50],[0.05,0.3,0.30]); S.box(m, 0.04, Z, 2.1, 0.24, 0.16, SZA, mM, 0.01); } else { S.q([a,2.6,Z],[b,2.6,Z],[b,dh(b,Z)-0.2,Z],[a,dh(a,Z)-0.2,Z],[0.30,0.42,0.50],[0.05,0.3,0.30]); S.box(m, 0.04, Z-0.05, 1.0, 2.5, 0.06, [1.0,0.82,0.55], sw(0.45), 0); } S.box(a, 0.04, Z+0.03, 0.10, dh(a,Z)-0.1, 0.16, STA, mM, 0.01); if(i !== 4 && i !== 5) S.box(m, 2.55, Z+0.03, 2.13, 0.09, 0.12, STA, mM, 0); }
+      S.box(X-0.35, 0.04, Z+0.03, 0.10, 5.6, 0.16, STA, mM, 0.01); for(i=0;i<5;i++){ S.box(-7.5+i*3.6, 4.55, 2.4, 1.4, 0.05, 0.35, ZIM, sw(2.2), 0); }
+      S.plat(28, 10, function(u, v){ var x = (u-0.5)*(w+1.8), z = -Z-0.5+(d+3.4)*v; return [x, dh(x, z)+0.34, z]; }, BIA, [0.35,0.4,0]); S.plat(28, 10, function(u, v){ var x = (u-0.5)*(w+1.8), z = -Z-0.5+(d+3.4)*v; return [x, dh(x, z), z]; }, BIA2, mF); [[0,-1],[0,1]].forEach(function(q){ var z = q[1] < 0 ? -Z-0.5 : Z+2.9; S.plat(28, 1, function(u, v){ var x = (u-0.5)*(w+1.8); return [x, dh(x, z)+0.34*v, z]; }, [0.03,0.10,0.28], mF); }); [-1,1].forEach(function(s){ S.plat(10, 1, function(u, v){ var x = s*(X+0.9), z = -Z-0.5+(d+3.4)*u; return [x, dh(x, z)+0.34*v, z]; }, [0.03,0.10,0.28], mF); });
+      [-8.6,-3.2,3.2,8.6].forEach(function(x){ [-1,1].forEach(function(s){ S.rura([x,0.05,Z+2.2],[x+s*1.1,dh(x+s*1.1,Z+2.2)+0.02,Z+2.2],0.09,10,BIA,mM); }); }); for(i=0;i<4;i++){ S.box(-7+i*1.7, 0.42, Z+0.8, 1.5, 0.06, 0.45, DRE, mD, 0.01); [-0.6,0.6].forEach(function(e){ S.box(-7+i*1.7+e, 0.03, Z+0.8, 0.06, 0.4, 0.4, STA, mM, 0); }); }
+      for(i=0;i<3;i++){ S.box(-6+i*4.5, 5.35, -2.4, 1.6, 0.95, 1.4, BIA2, mM, 0.04); for(k=0;k<6;k++) S.box(-6+i*4.5, 5.45+k*0.12, -1.69, 1.3, 0.04, 0.02, CIE, mG, 0); }
+      // wieza: trzon, galeria, kabina z pochylonymi szybami, maszt, radar
+      var tx = 8.2, tz = -1.6; S.obr(tx, tz, [[1.75,0],[1.55,0.6],[1.25,6],[1.20,12.4]], 24, BIA, mB); for(i=0;i<5;i++) S.box(tx, 6.4+i*1.2, tz+1.18, 0.55, 0.8, 0.14, [1.0,0.78,0.45], sw(0.6), 0); S.obr(tx, tz, [[1.2,12.3],[2.3,13.2],[2.65,13.3],[2.65,13.45],[2.1,13.45]], 10, SZA, mF, 1); porecz3(S, tx, tz, 2.55, 13.45, 20); S.obr(tx, tz, [[1.95,13.45],[1.95,14.15]], 10, BIA, mF, 1); S.obr(tx, tz, [[1.95,14.15],[2.45,15.9]], 10, [0.10,0.30,0.34], [0.05,0.5,0.35], 1); for(i=0;i<10;i++){ var t = i/10*2*PI; S.rura([tx+Math.sin(t)*1.96,14.12,tz+Math.cos(t)*1.96],[tx+Math.sin(t)*2.46,15.92,tz+Math.cos(t)*2.46],0.05,6,CIE,mM); } S.obr(tx, tz, [[2.45,15.9],[2.75,15.95],[2.75,16.2],[0,16.55]], 10, [0.03,0.10,0.28], mF, 1); S.rura([tx,16.4,tz],[tx,19.6,tz],0.06,8,STA,mM); S.kula(tx, 19.7, tz, 0.14, 10, CER, sw(4)); S.w(function(x, y, z){ return [tx+0.9+x, 16.9+y, tz+z]; }, function(){ S.rura([0,-0.5,0],[0,0.1,0],0.08,8,STA,mM); S.plat(4, 12, function(u, v){ return [(v-0.5)*2.2, 0.15+0.7*u, 0.35*(1-4*(v-0.5)*(v-0.5))*0.6]; }, POM, mF); }); });
+    siatka(r, ge, o.pl, "terminal"); var S = new K(); kaseton(S, -2.2, 7.55, 4.9, 11.4, 1.8, [0.1,0.45,1.0]); [-6,1.6].forEach(function(x){ S.rura([x,5.6,3.4],[x,8.3,4.7],0.06,8,STA,mM); S.rura([x,5.8,4.75],[x,8.3,4.75],0.06,8,STA,mM); }); siatka(r, S, o.pl, "szyld"); tab(r, 11.2, 1.66, o.nazwa, o.sub, "#0f2746", "#ffffff", -2.2, 7.55, 5.02, 0, 0.8); lampa(r, o.pl, -4, 4.4, 5.6, ZIM, 1.2, 45); lampa(r, o.pl, 4, 4.4, 5.6, ZIM, 1.2, 45); return r; };
+  function porecz3(S, x, z, r, y, n){ S.obr(x, z, [[r-0.02,y+0.98],[r+0.02,y+1.02]], n*2, STA, mM); for(var i=0;i<n;i++){ var t = i/n*2*PI; S.rura([x+Math.sin(t)*r,y,z+Math.cos(t)*r],[x+Math.sin(t)*r,y+1,z+Math.cos(t)*r],0.018,5,STA,mM); } }
+  // swiatla pasa startowego: krawedziowe biale, prog zielony, koniec czerwony; R = promien planety (krzywizna)
+  L.pas = function(g, o){ var S = new K(), i, k; function y(x, z){ return o.R ? -(x*x+z*z)/(2*o.R) : 0; } function oc(x, z, c, e){ var Y = y(x, z); S.obr(x, z, [[0.16,Y],[0.15,Y+0.10],[0.09,Y+0.16],[0.09,Y+0.22]], 8, ZOL, mF); S.kula(x, Y+0.29, z, 0.10, 8, c, sw(e||4)); } for(i=-o.l;i<=o.l;i+=o.krok||20) [-1,1].forEach(function(s){ oc(i, s*o.sz, Math.abs(i) > o.l*0.72 ? [1.0,0.72,0.2] : ZIM); }); for(k=-5;k<=5;k++) [-1,1].forEach(function(s){ oc(s*(o.l+2), k*o.sz/5.5, k%2 ? CER : ZIE); }); for(k=0;k<4;k++) oc(-o.l*0.8, o.sz+3+k*1.6, k < 2 ? CER : ZIM, 6); siatka(g, S, o.pl, "swiatla-pasa"); };
+
+  L.asfalt = function(g, o){ var S = new K(), l = o.l+12, w = o.sz, i; function y(x, z, e){ return -(x*x+z*z)/(2*o.R)+e; } function P(x0, x1, z0, z1, e, k, m, n){ S.plat(n||Math.max(1, Math.round((x1-x0)/8)), Math.max(1, Math.round((z1-z0)/5)), function(u, v){ var x = x0+(x1-x0)*u, z = z0+(z1-z0)*v; return [x, y(x, z, e), z]; }, k, m); } var a = new K();
+    P(-l-3, l+3, -w-2.5, w+2.5, 0.05, [0.16,0.15,0.14], mB); P(-l, l, -w, w, 0.09, function(u, v){ var f = 0.85+0.3*Math.abs(Math.sin(u*97+v*13)*Math.sin(u*41)), q = Math.abs(u-0.5) > 0.32 && Math.abs(v-0.5) < 0.22 ? 0.55 : 1; return [0.047*f*q,0.048*f*q,0.052*f*q]; }, mB, 110); for(i=-o.l+34;i<o.l-34;i+=30) P(i, i+16, -0.35, 0.35, 0.115, BIA, [0.7,0,0.06]); [-1,1].forEach(function(s){ P(-l, l, s*(w-1)-0.2, s*(w-1)+0.2, 0.115, BIA, [0.7,0,0.06]); for(i=-5;i<=5;i++) if(i) P(s > 0 ? o.l-16 : -o.l+2, s > 0 ? o.l-2 : -o.l+16, i*w/6-0.55, i*w/6+0.55, 0.115, BIA, [0.7,0,0.06]); [1,-1].forEach(function(t){ P(s*(o.l-62)-8, s*(o.l-62)+8, t*4.2-1.1, t*4.2+1.1, 0.115, BIA, [0.7,0,0.06]); }); }); siatka(g, S, o.pl, "pas"); };
+  L.krawedz = function(g, o){ var S = new K(), D = o.D, i; function sl(x, z, q){ var Y = -(x*x+z*z)/(2*o.R); S.box(x, Y, z, 0.3, 1.0, 0.3, ZOL, mF, 0.04); S.box(x, Y+0.45, z, 0.32, 0.16, 0.32, CIE, mF, 0); S.kula(x, Y+1.12, z, 0.15, 8, q ? CER : ZIM, sw(4.5)); } for(i=D.x0+3;i<=D.x1-2;i+=19) [D.z0+1.2,D.z1-1.2].forEach(function(z, k){ sl(i, z, Math.round((i-D.x0)/19)%2); }); for(i=D.z0+20;i<=D.z1-10;i+=19) [D.x0+1.2,D.x1-1.2].forEach(function(x){ sl(x, i, Math.round((i-D.z0)/19)%2); }); siatka(g, S, o.pl, "krawedz"); };
+  L.rectKola = function(w, d, cx, cz){ var r = Math.min(w, d)/2, n = Math.max(1, Math.ceil(Math.max(w, d)/(r*1.1))), k = [], i; cx = cx||0; cz = cz||0; for(i=0;i<=n;i++){ var t = i/n-0.5; k.push(w >= d ? [cx+t*(w-2*r), cz, r] : [cx, cz+t*(d-2*r), r]); } [-1,1].forEach(function(a){ [-1,1].forEach(function(b){ k.push([cx+a*(w/2-r*0.35), cz+b*(d/2-r*0.35), r*0.35]); }); }); return k; };
+
+  // ---- BRAMA: dwa slupy kratowe, luk i tablica ----
+  L.brama = function(g, o){ var r = gr(g, 0, 0, 0, o.ry), w = o.w||22, ge = geo("brama"+w, function(S){ [-1,1].forEach(function(s){ S.box(s*w/2, -0.4, 0, 1.4, 0.9, 1.4, BET, mB, 0.04); krata(S, s*w/2, 0, 0.5, 10.4, 0.8, 0.8, STA, mM, 0.06); S.kula(s*w/2, 10.6, 0, 0.16, 10, CER, sw(4)); }); belka(S, [-w/2,5.6,0], [w/2,5.6,0], 0.7, STA, mM, 0.05); belka(S, [-w/2,10.0,0], [w/2,10.0,0], 0.7, STA, mM, 0.05); S.box(0, 6.0, 0, w-0.9, 3.7, 0.24, CIE, mF, 0.04); [6.02,9.68].forEach(function(y){ [-0.16,0.16].forEach(function(z){ S.rura([-w/2+0.6,y,z],[w/2-0.6,y,z],0.045,8,[1.0,0.62,0.15],sw(2.4)); }); }); for(var i=0;i<5;i++){ var x = -w*0.36+i*w*0.18; S.rura([x,9.95,0.3],[x,10.25,1.5],0.03,6,STA,mM); S.box(x, 10.15, 1.55, 0.5, 0.12, 0.3, SZA, mM, 0.02); S.box(x, 10.13, 1.5, 0.42, 0.02, 0.24, ZIM, sw(3), 0); } });
+    siatka(r, ge, o.pl, "brama"); [0.14,-0.14].forEach(function(z){ tab(r, w-1.2, 3.4, o.nazwa, o.sub, "#141d2a", "#ffe9a8", 0, 7.85, z, z < 0 ? PI : 0, 0.8); }); lampa(r, o.pl, 0, 5.2, 0.5, [1.0,0.85,0.6], 1.2, 50); return r; };
+
+  // ---- BALON nosny: 48 klinow, wieniec, liny do pokladu; naz = [[x, z], ...] punkty mocowania ----
+  L.balon = function(g, o){ var R = 55, cy = 95, ge = geo("balon", function(S){ var N = 48, k; S.plat(44, N*4, function(u, v){ var t = u*PI, s = Math.sin(t), kl = Math.abs(Math.sin(v*N*PI)), q = R*(0.968+0.036*Math.pow(kl, 0.6)*s); return [Math.sin(v*2*PI)*s*q, cy-Math.cos(t)*q*1.08, Math.cos(v*2*PI)*s*q]; }, function(u, v){ var b = Math.floor(v*N*0.9999); return u < 0.12 || u > 0.93 ? [0.30,0.02,0.015] : (u > 0.45 && u < 0.55 ? [0.62,0.44,0.05] : (b % 4 < 2 ? [0.60,0.57,0.50] : [0.46,0.045,0.025])); }, [0.42,0.02,0]); for(k=0;k<N;k+=2){ var a = k/N*2*PI; S.plat(24, 1, function(u, v){ var t = u*PI, s = Math.sin(t), w = a+(v-0.5)*0.004; return [Math.sin(w)*s*R*0.972, cy-Math.cos(t)*R*1.046, Math.cos(w)*s*R*0.972]; }, CIE, mG); }
+      S.obr(0, 0, [[5.2,cy-R*1.08-1.2],[5.6,cy-R*1.08-0.8],[5.6,cy-R*1.08-0.2],[5.2,cy-R*1.08+0.2]], 40, STA, mM); for(k=0;k<16;k++){ var t = k/16*2*PI, s = 0.32; S.rura([Math.sin(t)*5.4,cy-R*1.08-0.4,Math.cos(t)*5.4],[Math.sin(t)*R*s,cy-Math.cos(Math.asin(s))*R*1.05,Math.cos(t)*R*s],0.07,5,CIE,mG); S.kula(Math.sin(t)*5.75, cy-R*1.08-0.5, Math.cos(t)*5.75, 0.16, 8, k%2 ? CER : ZIM, sw(4)); } S.obr(0, 0, [[4.2,cy+R*1.08-1.0],[3.6,cy+R*1.08+0.2],[0,cy+R*1.08+0.5]], 30, STA, mM); S.kula(0, cy+R*1.08+0.9, 0, 0.5, 12, CER, sw(5)); });
+    siatka(g, ge, o.pl, "balon"); var S = new K(), y0 = cy-R*1.08-0.8; o.naz.forEach(function(p, i){ var l = Math.hypot(p[0], p[1]) || 1, A = [p[0]/l*5.4, y0, p[1]/l*5.4], N = 14; for(var k=0;k<N;k++){ var f = function(t){ return [A[0]+(p[0]-A[0])*t, A[1]+(0.9-A[1])*t-Math.sin(t*PI)*l*0.03, A[2]+(p[1]-A[2])*t]; }; S.rura(f(k/N), f((k+1)/N), 0.13, 6, CIE, mM); } S.box(p[0], -0.1, p[1], 1.8, 0.7, 1.8, ZOL, mF, 0.05); S.obr(p[0], p[1], [[0.5,0.6],[0.35,0.8],[0.35,1.2],[0.5,1.35],[0,1.4]], 14, STA, mM); }); siatka(g, S, o.pl, "liny"); return g; };
+
+  // ---- MODUL mieszkalny na podporach, ze sluza i trapem; tarcza = oslona cieplna (Merkury) ----
+  L.modul = function(g, o){ var ge = geo("modul"+(o.tarcza ? 1 : 0), function(S){ var i, k, R = los(9), W = [0.60,0.60,0.585]; S.walx(-7, 7, 5.2, 0, 4.4, 44, W, mF, 0.42); for(i=0;i<8;i++){ var x = -6.1+i*1.74; S.w(function(a, b, c){ return [b+x, 5.2+c, a]; }, function(){ S.obr(0, 0, [[4.42,-0.07],[4.52,-0.05],[4.52,0.05],[4.42,0.07]], 44, i%7 ? BIA2 : POM, mM); }); }
+      for(i=0;i<7;i++) for(k=0;k<20;k++){ if(R() < 0.35) continue; var a = k/20*2*PI, b = a+2*PI/20*0.92, x0 = -6.0+i*1.74, x1 = x0+1.54; S.plat(1, 3, function(u, v){ var t = a+(b-a)*v; return [x0+(x1-x0)*u, 5.2+Math.cos(t)*4.455, Math.sin(t)*4.455]; }, [0.52+R()*0.12,0.52+R()*0.1,0.52+R()*0.09], [0.45+R()*0.25,0.1,0]); }
+      for(i=0;i<5;i++) [1,-1].forEach(function(s){ if(s > 0 && i === 2) return; var x = -5.2+i*2.6; S.w(function(a, b, c){ return [x+a, 5.75+c*0.12+b, s*(4.40+c)]; }, function(){ for(k=0;k<1;k++) S.plat(3, 22, function(u, v, q){ var t = v*2*PI, r = [0,0.42,0.52,0.58][q], e = [0.06,0.08,0.14,0][q]; return [Math.sin(t)*r, Math.cos(t)*r, e]; }, function(u){ return u < 0.5 ? CIW : STA; }, sw(0.75)); }); });
+      [[-5,1],[-5,-1],[5,1],[5,-1],[0,1],[0,-1]].forEach(function(p){ S.rura([p[0],2.4,p[1]*2.6],[p[0],-0.2,p[1]*3.8],0.13,12,STA,mM); S.rura([p[0],1.6,p[1]*0.6],[p[0],0.5,p[1]*3.5],0.06,8,STA,mM); S.obr(p[0], p[1]*3.8, [[0.6,-0.3],[0.6,0.08],[0.3,0.16],[0,0.18]], 18, SZA, mM); });
+      // sluza i schody od frontu, porecze, lampa, radiatory, antena
+      S.box(0, 2.6, 4.6, 2.8, 2.9, 2.2, W, mF, 0.18); ramka(S, 0, 3.95, 5.73, 1.6, 2.3, 0.14, POM, mM); S.box(0, 2.85, 5.68, 1.32, 2.0, 0.06, SZA, mM, 0.03); S.box(0, 4.05, 5.73, 0.42, 0.42, 0.03, CIW, sw(1.2), 0.02); S.box(0, 5.55, 5.9, 0.9, 0.10, 0.4, SZA, mM, 0.02); S.box(0, 5.53, 5.9, 0.8, 0.02, 0.3, CIW, sw(3), 0); S.box(0, 2.50, 6.5, 2.6, 0.10, 1.7, SZA, mM, 0.02); for(i=0;i<9;i++) S.box(0, 2.24-i*0.28, 7.5+i*0.32, 1.5, 0.05, 0.32, SZA, mM, 0.01); [-0.78,0.78].forEach(function(x){ S.rura([x,2.45,7.35],[x,-0.1,10.3],0.05,6,STA,mM); porecz(S, [x,2.45,7.35], [x,0.0,10.2], 0.95, 5, ZOL); porecz(S, [x*1.66,2.6,5.7], [x*1.66,2.6,7.3], 0.95, 3, ZOL); S.rura([x*1.5,2.5,7.2],[x*1.5,-0.2,7.2],0.06,8,STA,mM); });
+      [-1,1].forEach(function(s){ S.w(function(x, y, z){ var c = 0.62; return [x+s*3.2, 9.7+y*Math.cos(c), z*1.0+s*0.0+y*Math.sin(c)*0.0]; }, function(){ S.box(0, 0, 0, 4.6, 2.0, 0.07, BIA, [0.25,0.3,0], 0.01); for(i=0;i<8;i++) S.box(-2.0+i*0.57, 0.05, 0.05, 0.05, 1.9, 0.03, STA, mM, 0); }); S.rura([s*3.2,9.4,0],[s*3.2,9.9,0],0.08,8,STA,mM); }); S.rura([0,9.5,-0.5],[0,12.2,-0.5],0.05,8,STA,mM); S.plat(5, 24, function(u, v){ var t = v*2*PI, q = 0.95*u; return [Math.cos(t)*q, 11.6+Math.sin(t)*q*0.8+q*q*0.3, -0.5+0.35*u*u+Math.sin(t)*q*0.5]; }, BIA, mF); S.kula(0, 12.3, -0.5, 0.12, 10, CER, sw(4));
+      if(o.tarcza){ S.plat(24, 18, function(u, v){ var x = (u-0.5)*19, z = (v-0.5)*14; return [x, 14.2-0.010*x*x+0.10*Math.sin(x*2.1)*Math.sin(z*2.7), z]; }, ZLO, [0.28,0.95,0]); S.plat(24, 18, function(u, v){ var x = (u-0.5)*19, z = (v-0.5)*14; return [x, 13.9-0.010*x*x, z]; }, BIA, [0.3,0.6,0]); [[-8.4,-5.9],[8.4,-5.9],[-8.4,5.9],[8.4,5.9]].forEach(function(p){ krata(S, p[0], p[1], -0.3, 13.3, 0.5, 0.5, STA, mM, 0.05); }); } });
+    siatka(g, ge, o.pl, "modul"); tab(g, 6.2, 1.15, "ul. Seweryna " + o.nr, o.sub, o.spec ? "#b0302a" : "#14233a", "#ffffff", 0, 6.75, 4.62+1.12, 0, 0.8); lampa(g, o.pl, 0, 5.2, 7.2, CIW, 1.1, 34); return g; };
+  L.modulKola = [[-5,3.6,0.8],[0,3.6,0.9],[5,3.6,0.8],[-5,-3.6,0.8],[0,-3.6,0.8],[5,-3.6,0.8],[0,8.6,1.0],[-5,0,1.6],[-2,0,2.0],[2,0,2.0],[5,0,1.6]];
+
+  // ---- SZKLARNIA: kopula geodezyjna, grzadki z pomidorami, lampy, sluza ----
+  L.szklarnia = function(g, o){ var R = 12, ge = geo("szkl", function(S){ var r = los(21), i, k, j; S.obr(0, 0, [[12.7,-0.5],[12.7,0.55],[12.4,0.75],[11.8,0.75],[11.8,0.1]], 64, BET, mB, 1); S.obr(0, 0, [[11.9,0.06],[0,0.08]], 48, [0.10,0.065,0.04], mG); S.box(0, 0.0, 0, 1.8, 0.12, 22.8, [0.32,0.31,0.29], mB, 0.01); S.box(0, 0.0, 0, 22.8, 0.12, 1.8, [0.32,0.31,0.29], mB, 0.01);
+      function V(a, b){ var t = a/6*PI/2, n = 20, q = (b+(a%2)*0.5)/n*2*PI; return [Math.sin(q)*Math.cos(t)*R, 0.7+Math.sin(t)*(R-0.7), Math.cos(q)*Math.cos(t)*R]; } for(i=0;i<6;i++) for(k=0;k<20;k++){ S.rura(V(i,k), V(i,k+1), 0.055, 6, BIA, mM); if(i < 5){ S.rura(V(i,k), V(i+1,k+(i%2 ? 1 : 0)), 0.055, 6, BIA, mM); S.rura(V(i,k), V(i+1,k-(i%2 ? 0 : 1)), 0.055, 6, BIA, mM); } else S.rura(V(i,k), [0,R,0], 0.05, 6, BIA, mM); } S.kula(0, R+0.1, 0, 0.3, 12, CER, sw(3));
+      // cztery sektory grzadek; krzaki z lisci i pomidorow
+      [[1,1],[-1,1],[1,-1],[-1,-1]].forEach(function(q){ for(j=0;j<4;j++){ var z = q[1]*(1.9+j*2.1), dl = Math.sqrt(Math.max(0, 118-z*z))-1.6; if(dl < 1.2) continue; var x0 = 1.4, xc = q[0]*(x0+dl/2); S.box(xc, 0.08, z, dl, 0.42, 0.85, DRE, mD, 0.02); S.box(xc, 0.46, z, dl-0.12, 0.06, 0.72, [0.05,0.03,0.018], mG, 0); S.box(xc, 3.1, z, dl, 0.07, 0.22, STA, mM, 0.01); S.box(xc, 3.08, z, dl-0.1, 0.02, 0.16, [1.0,0.35,0.75], sw(1.8), 0); var n = Math.floor(dl/0.72); for(i=0;i<n;i++){ var x = q[0]*(x0+0.4+i*dl/n), h = 1.2+r()*0.7; S.rura([x,0.5,z],[x,0.5+h,z],0.018,5,[0.06,0.16,0.03],mG); for(k=0;k<9;k++){ var y = 0.62+h*k/9, a = r()*6.28, l = 0.34*(1.15-k/12); S.plat(2, 2, function(u, v){ var e = u*l, w = (v-0.5)*0.24*Math.sin(u*PI*0.86+0.3); return [x+Math.sin(a)*e+Math.cos(a)*w, y+0.10*Math.sin(u*2.6)-0.05*Math.abs(v-0.5), z+Math.cos(a)*e-Math.sin(a)*w]; }, [0.05+r()*0.03,0.20+r()*0.10,0.03], mD); if(k%2){ var kx = x+Math.sin(a+1)*0.16, kz = z+Math.cos(a+1)*0.16; S.kula(kx, y, kz, 0.052, 8, r() < 0.75 ? [0.55,0.03,0.015] : [0.50,0.28,0.03], [0.25,0,0]); } } } } });
+      S.obr(0, 0, [[1.5,0.1],[1.5,0.55],[1.3,0.55],[1.3,0.45],[0,0.45]], 28, BET, mB, 1); S.obr(0, 0, [[1.3,0.48],[0,0.48]], 28, [0.03,0.12,0.16], [0.03,0.4,0.1]); S.rura([0,0.4,0],[0,1.6,0],0.05,8,STA,mM); S.kula(0, 1.7, 0, 0.16, 12, STA, mZ);
+      // sluza od strony +z
+      S.w(function(x, y, z){ return [z, y, x]; }, function(){ S.walx(11.2, 15.4, 1.35, 0, 1.5, 28, BIA, mF, 0.12); }); S.box(0, -0.3, 14.2, 3.4, 0.4, 3.6, BET, mB, 0.03); ramka(S, 0, 1.3, 15.62, 1.5, 2.2, 0.13, POM, mM); S.box(0, 0.25, 15.55, 1.24, 2.0, 0.08, SZA, mM, 0.03); S.box(0, 1.5, 15.61, 0.4, 0.4, 0.03, CIW, sw(1.2), 0.02); });
+    siatka(g, ge, o.pl, "szklarnia"); var sz = ozn(new THREE.Mesh(new THREE.SphereGeometry(R-0.03, 48, 20, 0, 2*PI, 0, PI/2), L.odb(new THREE.MeshStandardMaterial({ color: o.szklo||0xbfe0ff, transparent: true, opacity: o.op||0.16, roughness: 0.03, metalness: 0.5, side: THREE.DoubleSide, depthWrite: false }), 1.2))); sz.position.y = 0.7; sz.scale.y = (R-0.7)/R; g.add(sz); var S = new K(); kaseton(S, 0, 4.0, 14.9, 6.4, 1.15, ZIE); [-2.4,2.4].forEach(function(x){ S.rura([x,0,14.75],[x,4.4,14.75],0.06,8,STA,mM); }); siatka(g, S, o.pl, "szyld"); tab(g, 6.2, 1.05, "SZKLARNIA", o.sub, "#0d2a14", "#c9ffcf", 0, 4.0, 15.02, 0, 0.8); lampa(g, o.pl, 0, 5, 0, [1.0,0.6,0.85], 1.3, 40); return g; };
+  L.szklarniaKola = (function(){ var k = [], i; for(i=0;i<46;i++){ var t = i/46*2*PI; k.push([Math.sin(t)*12.4, Math.cos(t)*12.4, 0.9]); } k.push([0,14.2,1.6]); return k; })();
+
+  // ---- MASZT z naswietlaczami i tablica ----
+  L.maszt = function(g, o){ var h = o.h||18, ge = geo("maszt"+h, function(S){ S.box(0, -0.5, 0, 2.2, 0.8, 2.2, BET, mB, 0.05); krata(S, 0, 0, 0.3, h, 1.1, 0.45, STA, mM, 0.06); S.kula(0, h+0.25, 0, 0.24, 12, CER, sw(5)); belka(S, [-1.6,h-0.8,0], [1.6,h-0.8,0], 0.35, STA, mM, 0.035); [-1.4,-0.47,0.47,1.4].forEach(function(x){ [-1,1].forEach(function(s){ S.box(x, h-1.0, s*0.42, 0.7, 0.5, 0.22, SZA, mM, 0.03); S.box(x, h-0.96, s*0.54, 0.6, 0.42, 0.02, ZIM, sw(3.6), 0); }); }); }); siatka(g, ge, o.pl, "maszt"); if(o.nazwa){ var S = new K(), w = Math.min(16, h*0.9), y = h*0.62; kaseton(S, 0, y, 0.75, w, 2.6, [1.0,0.62,0.15]); siatka(g, S, o.pl, "szyld"); tab(g, w-0.2, 2.45, o.nazwa, o.sub, "#141d2a", "#ffe9a8", 0, y, 0.87, 0, 0.8); tab(g, w-0.2, 2.45, o.nazwa, o.sub, "#141d2a", "#ffe9a8", 0, y, 0.52, PI, 0.8); } lampa(g, o.pl, 0, h-1.5, 3, ZIM, 2.2, 80); lampa(g, o.pl, 0, h-1.5, -3, ZIM, 2.2, 80); return g; };
+  L.latarnia = latarnia;
+
+  // ---- HANGAR lukowy: w x h, od z0 do z1, otwarty na +z, wrota rozsuniete, naswietlacze ----
+  L.hangar = function(g, o){ var w = o.w, h = o.h, z0 = o.z0, z1 = o.z1, ge = geo(["hang",w,h,z0,z1].join("_"), function(S){ var i, k, sk = Math.max(1, w/46); KB.luk(S, w, h, z0, z1, [0.24,0.26,0.29]); S.box(0, -0.4, (z0+z1)/2, w, 0.43, z1-z0, [0.26,0.255,0.245], mB, 0.02); for(i=-2;i<=2;i++) for(k=0;k<3;k++){ var z = z0+(z1-z0)*(0.2+k*0.3), y = h*(0.90-0.07*i*i); S.box(i*w*0.16, y, z, 1.6*sk, 0.16*sk, 0.8*sk, SZA, mM, 0.02); S.box(i*w*0.16, y-0.03, z, 1.4*sk, 0.04, 0.6*sk, ZIM, sw(3), 0); }
+      for(i=0;i<Math.floor(w*0.86);i++) S.q([-w*0.43+i,0.045,z1-0.2],[-w*0.43+i+0.5,0.045,z1-0.2],[-w*0.43+i+0.9,0.045,z1-0.9],[-w*0.43+i+0.4,0.045,z1-0.9],i%2 ? ZOL : CIE,mB); S.box(0, 0.033, (z0+z1)/2, 0.25*sk, 0.012, (z1-z0)*0.9, ZOL, mB, 0); for(k=0;k<3;k++){ S.box(-w*0.36+k*2.6*sk, 0.03, z0+1.4*sk, 2.2*sk, 2.4*sk, 1.1*sk, [CZE,[0.04,0.12,0.35],SZA][k], mF, 0.05); S.box(w*0.30+k*1.9*sk, 0.03, z0+1.6*sk, 1.5*sk, (1.0+0.4*k)*sk, 1.3*sk, DRE, mD, 0.03); } S.box(0, h*0.42, z0+0.35, w*0.34, h*0.24, 0.1, CIE, mF, 0.02); S.box(0, h*0.43, z0+0.42, w*0.33, h*0.22, 0.01, [0.03,0.35,0.42], sw(0.8), 0); });
+    siatka(g, ge, o.pl, "hangar"); var S = new K(), sw2 = Math.min(w*0.42, 44), sh = sw2*0.16; kaseton(S, 0, h+sh*0.72, z1+0.5, sw2, sh, [0.15,0.55,1.0]); [-1,1].forEach(function(s){ S.rura([s*sw2*0.4,h*0.9,z1-2],[s*sw2*0.4,h+sh,z1+0.3],0.12,8,STA,mM); }); siatka(g, S, o.pl, "szyld"); tab(g, sw2*0.99, sh*0.95, o.nazwa, o.sub, "#0f2746", "#ffffff", 0, h+sh*0.72, z1+0.62, 0, 0.8); [-0.25,0.25].forEach(function(x){ lampa(g, o.pl, x*w, h*0.75, (z0+z1)/2, ZIM, 1.6*Math.max(1, w/60), 60*Math.max(1, w/80)); }); return g; };
+
+  // ---- WIEZA kontroli (150-170 m): trzon z zebrami i windami, dwa tarasy, kabina, szyld; radar kreci gra ----
+  L.wieza = function(g, o){ var H = o.h, ge = geo("wieza"+H, function(S){ var i, k; S.obr(0, 0, [[17,-1],[17,2.2],[15,3.0],[13.2,3.4]], 48, BET, mB); S.plat(40, 96, function(u, v, a, b){ var y = 3+(H-3)*u, r = 12.6-4.6*Math.pow(u, 0.75)+3.2*Math.pow(Math.max(0, u-0.9)*10, 2)*0.35+((b%16) < 4 ? 0.7 : 0), t = v*2*PI; return [Math.sin(t)*r, y, Math.cos(t)*r]; }, function(u, v){ return (Math.floor(u*40) % 8 === 7) ? [0.40,0.06,0.03] : [0.56,0.55,0.52]; }, mB);
+      for(i=0;i<Math.floor(H/3.4)-3;i++) for(k=0;k<6;k++){ if((i*7+k*3)%5 === 0) continue; var u = (6+i*3.4)/H, r = 12.6-4.6*Math.pow(u, 0.75)+0.12, t = (k+0.62)/6*2*PI; S.prz(0, 0, 0, t, function(){ S.box(0, 6+i*3.4, r, 1.5, 1.7, 0.16, (i+k)%3 ? [1.0,0.74,0.42] : [0.7,0.84,1.0], sw(0.8), 0); }); }
+      S.obr(0, 0, [[9.5,H-6],[17,H-1.5],[18.5,H-1],[18.5,H],[14,H]], 48, SZA, mF, 1); porecz3(S, 0, 0, 18.2, H, 60); S.obr(0, 0, [[14.2,H],[14.2,H+3.0]], 48, BIA, mF, 1); for(i=0;i<24;i++){ t = i/24*2*PI; var t2 = (i+0.94)/24*2*PI, tm = (t+t2)/2; S.prz(0, 0, 0, tm, function(){ S.box(0, H+0.6, 14.2, 1.9, 1.7, 0.1, [1.0,0.78,0.48], sw(0.7), 0); }); S.q([Math.sin(t)*14.2,H+3.0,Math.cos(t)*14.2],[Math.sin(t2)*14.2,H+3.0,Math.cos(t2)*14.2],[Math.sin(t2)*18.4,H+13,Math.cos(t2)*18.4],[Math.sin(t)*18.4,H+13,Math.cos(t)*18.4],[0.05,0.22,0.28],[0.04,0.6,0.35]); S.rura([Math.sin(t)*14.25,H+3,Math.cos(t)*14.25],[Math.sin(t)*18.45,H+13,Math.cos(t)*18.45],0.18,6,CIE,mM); S.kula(Math.sin(t)*18.9, H-0.6, Math.cos(t)*18.9, 0.28, 8, i%2 ? CER : ZIM, sw(4)); }
+      S.obr(0, 0, [[18.4,H+13],[20,H+13.3],[20,H+14.8],[12,H+17.5],[3,H+18.3],[0,H+18.4]], 48, BIA2, mF, 1); for(i=0;i<5;i++){ t = i*1.256+0.3; S.rura([Math.sin(t)*10,H+17.5,Math.cos(t)*10],[Math.sin(t)*10,H+26+i*2,Math.cos(t)*10],0.14,6,STA,mM); S.kula(Math.sin(t)*10, H+26.3+i*2, Math.cos(t)*10, 0.32, 8, CER, sw(5)); } S.box(0, 0, 13.4, 7, 5, 3.4, SZA, mF, 0.1); S.box(0, 0.2, 15.12, 4.6, 3.6, 0.06, [1.0,0.8,0.5], sw(0.6), 0); S.box(0, 4.4, 16.2, 8.4, 0.35, 3.2, POM, mF, 0.05); });
+    siatka(g, ge, o.pl, "wieza"); var S = new K(), y = H*0.80, zs = 11.3; kaseton(S, 0, y, zs, 34, 6.2, [1.0,0.62,0.15]); [-12,12].forEach(function(x){ S.rura([x,y-2,zs-0.2],[x*0.3,y-4,5],0.3,8,STA,mM); S.rura([x,y+2,zs-0.2],[x*0.3,y+1,5],0.3,8,STA,mM); }); siatka(g, S, o.pl, "szyld"); tab(g, 33.6, 5.9, o.nazwa, o.sub, "#141d2a", "#ffe9a8", 0, y, zs+0.14, 0, 0.9); lampa(g, o.pl, 0, 8, 22, CIW, 3, 90); return g; };
+  L.radar = function(g, o){ siatka(g, geo("radar", function(S){ var i; S.obr(0, 0, [[3,-1],[2.4,1],[1.5,3],[1.5,5]], 24, STA, mM); S.box(0, 4.6, 0, 5, 2.2, 3, SZA, mM, 0.1); function F(u, v){ var x = (v-0.5)*30, y = (u-0.5)*11; return [x, 10+y, 4.6-(x*x)/70-(y*y)/40]; } S.plat(12, 30, F, BIA, [0.45,0.3,0]); for(i=0;i<=6;i++) S.plat(1, 30, function(u, v){ var p = F(i/6, v); return [p[0], p[1]+(u-0.5)*0.14, p[2]-0.35]; }, SZA, mM); for(i=0;i<=10;i++) S.plat(12, 1, function(u, v){ var p = F(u, i/10); return [p[0]+(v-0.5)*0.14, p[1], p[2]-0.35]; }, SZA, mM); S.rura([0,5,1.5],[0,6,11],0.25,8,STA,mM); S.box(0, 6, 11, 2.2, 2.4, 0.9, POM, mF, 0.1); [-8,8].forEach(function(x){ S.rura([x*0.25,6,0],[x,10,3.4],0.22,8,STA,mM); }); }), o.pl, "radar"); return g; };
+
+  // ---- BURTA pokladu: pelna oslona, porecz, pasy ostrzegawcze, lampy ----
+  L.burty = function(g, o){ var D = o.D, RM = o.rim, S = new K(), S2 = new K(), n = 0; [[D.x0,D.z0,D.x1,D.z0,0,1],[D.x1,D.z1,D.x0,D.z1,0,-1],[D.x0,D.z1,D.x0,D.z0,1,0],[D.x1,D.z0,D.x1,D.z1,-1,0]].forEach(function(e){ var dx = e[2]-e[0], dz = e[3]-e[1], l = Math.hypot(dx, dz), N = Math.round(l/10), a = dx/l, b = dz/l; S.w(function(x, y, z){ return [e[0]+a*x+e[4]*z, y, e[1]+b*x+e[5]*z]; }, function(){ S.plat(1, N, function(u, v){ return [l*v, 0.02, RM*u*0.98]; }, SZA, mM); for(var i=0;i<N;i++){ var x = (i+0.5)*l/N, w = l/N; S.box(x, 0, RM*0.55, w-0.25, 1.9, 0.55, i%2 ? BIA : [0.42,0.05,0.03], mF, 0.08); S.box(x, 0.35, RM*0.55+0.29, w-0.9, 0.5, 0.03, ZOL, mF, 0.01); S.box(x-w/2+0.12, 0, RM*0.55, 0.34, 3.0, 0.7, SZA, mM, 0.04); if(i%2 === 0){ S.kula(x-w/2+0.12, 3.22, RM*0.55, 0.24, 8, i%4 ? (o.kol||CER) : ZIM, sw(4.5)); } } [2.35,2.85].forEach(function(y){ S.rura([0,y,RM*0.55],[l,y,RM*0.55],0.06,6,STA,mM); }); S.rura([0,0.12,RM*0.92],[l,0.12,RM*0.92],0.05,6,o.kol||CYA,sw(2.4)); }); }); siatka(g, S, o.pl, "burty"); };
+
+  // ---- KOPULA z parkiem: zebra geodezyjne, trawa, drzewa, alejki, lawki ----
+  function drzewoGeo(va){ return geo("drz"+va, function(S){ var r = los(va*13+3), i, h = 9+va*2.2, F = va === 2; S.plat(8, 10, function(u, v){ var t = v*2*PI, q = (0.55-0.38*u)*(1+0.12*Math.sin(t*3+u*5)); return [Math.sin(t)*q+0.35*Math.sin(u*3), u*h*0.72, Math.cos(t)*q+0.25*Math.sin(u*4)]; }, [0.09,0.055,0.03], mG); if(!F) for(i=0;i<7;i++){ var a = i*2.4, y = h*(0.36+i*0.05); S.rura([0.2,y,0.1],[Math.sin(a)*2.6,y+1.9,Math.cos(a)*2.6],0.13,6,[0.09,0.055,0.03],mG,0.05); }
+      function lis(x, y, z, q, k){ var s0 = r()*9; S.plat(9, 14, function(u, v){ var t = u*PI, p = (v%1)*2*PI, b = 1+0.20*Math.sin(p*3+s0+t*4)+0.14*Math.sin(p*7-t*9+s0)+0.10*Math.sin(p*13+t*17+s0); return [x+Math.sin(t)*Math.sin(p)*q*b, y-Math.cos(t)*q*0.78*b, z+Math.sin(t)*Math.cos(p)*q*b]; }, function(u, v){ var c = 0.55+0.75*u+0.22*Math.sin(v*40+u*31); return [k[0]*c,k[1]*c,k[2]*c]; }, [0.8,0,0]); }
+      if(F) for(i=0;i<7;i++){ var y2 = h*(0.22+i*0.125), q2 = 3.4*(1-i/7.6); S.plat(3, 26, function(u, v, a, b){ var t = v*2*PI, R = q2*u*(b%2 ? 1.06 : 0.86); return [Math.sin(t)*R, y2+q2*0.62*(1-u)+(u === 1 ? -0.35 : 0), Math.cos(t)*R]; }, function(u){ return [0.018+0.02*u,0.07+0.06*u,0.025+0.01*u]; }, [0.85,0,0]); } else for(i=0;i<15;i++){ var t = i*2.4, R = i ? 1.2+r()*2.1 : 0; lis(Math.sin(t)*R, h*(0.62+r()*0.36), Math.cos(t)*R, 1.3+r()*1.0, va ? [0.07,0.17,0.03] : [0.05,0.15,0.035]); } }); }
+  L.kopula = function(g, o){ var R = o.r, kol = [], r = los(3), i, ge = geo("kop"+R, function(S){ var k; S.obr(0, 0, [[R+2.5,-1],[R+2.5,2.2],[R+1.4,3.2],[R-1.4,3.2],[R-1.4,0]], 96, BET, mB, 1); S.obr(0, 0, [[R+2.55,1.2],[R+2.55,1.5]], 96, CYA, sw(2.0)); S.plat(30, 96, function(u, v){ var q = (R-1.3)*u, t = v*2*PI; return [Math.sin(t)*q, 0.20+0.10*Math.sin(q*0.31+t*3), Math.cos(t)*q]; }, function(u, v){ var s = 0.8+0.25*Math.sin(u*53+v*31)+0.18*Math.sin(v*97-u*40); return [0.045*s,0.135*s,0.022*s]; }, [0.95,0,0]);
+      var M = 10, N = 36; function V(a, b){ var t = a/M*PI/2, q = (b+(a%2)*0.5)/N*2*PI; return [Math.sin(q)*Math.cos(t)*R, 3.0+Math.sin(t)*(R-3), Math.cos(q)*Math.cos(t)*R]; } for(i=0;i<M;i++) for(k=0;k<N;k++){ if(i) S.rura(V(i,k), V(i,k+1), 0.26, 6, BIA, mM); if(i < M-1){ S.rura(V(i,k), V(i+1,k+(i%2 ? 1 : 0)), 0.26, 6, BIA, mM); S.rura(V(i,k), V(i+1,k-(i%2 ? 0 : 1)), 0.26, 6, BIA, mM); } else S.rura(V(i,k), [0,R,0], 0.22, 6, BIA, mM); } S.kula(0, R+0.6, 0, 1.2, 14, CER, sw(5));
+      // alejki, plac z fontanna, lawki, sluza
+      function al(x0, z0, x1, z1, w){ var l = Math.hypot(x1-x0, z1-z0), a = (x1-x0)/l, b = (z1-z0)/l; S.plat(Math.round(l/3), 1, function(u, v){ return [x0+(x1-x0)*u+b*(v-0.5)*w, 0.36, z0+(z1-z0)*u-a*(v-0.5)*w]; }, [0.34,0.31,0.26], mB); } al(0, 12, 0, R+3, 9); al(-R*0.9, 0, -12, 0, 5); al(12, 0, R*0.9, 0, 5); al(0, -12, 0, -R*0.9, 5); S.obr(0, 0, [[15,0.1],[15,0.40],[0,0.40]], 48, [0.36,0.33,0.28], mB); S.obr(0, 0, [[7,0.2],[7,1.1],[6.4,1.1],[6.4,0.8]], 40, BET, mB, 1); S.obr(0, 0, [[6.4,0.85],[0,0.85]], 40, [0.02,0.12,0.18], [0.03,0.5,0.12]); S.obr(0, 0, [[1.2,0.8],[0.5,1.6],[0.5,2.8],[2.4,3.4],[2.4,3.6],[0.4,3.4],[0.3,4.6],[0,4.7]], 28, BET, mB); for(i=0;i<10;i++){ var t = i/10*2*PI+0.31; S.prz(Math.sin(t)*12.6, 0, Math.cos(t)*12.6, t+PI, function(){ S.box(0, 0.68, 0, 2.2, 0.07, 0.55, DRE, mD, 0.01); S.box(0, 0.85, -0.3, 2.2, 0.5, 0.06, DRE, mD, 0.01); [-0.9,0.9].forEach(function(x){ S.box(x, 0.2, 0, 0.08, 0.5, 0.5, CIE, mM, 0); }); }); }
+      for(i=0;i<60;i++){ var a2 = i*0.9, q3 = 16+((i*37)%70)/70*(R-34); if(Math.abs(Math.sin(a2)*q3) < 7 || Math.abs(Math.cos(a2)*q3) < 5) continue; for(k=0;k<5;k++) S.kula(Math.sin(a2)*q3+Math.sin(k*2.5)*0.7, 0.42, Math.cos(a2)*q3+Math.cos(k*2.5)*0.7, 0.18, 6, [[0.6,0.05,0.08],[0.7,0.5,0.05],[0.5,0.5,0.55],[0.3,0.08,0.5]][(i+k)%4], mG); }
+      S.box(-7.5, 0, R+1, 2.6, 13, 7, SZA, mF, 0.2); S.box(7.5, 0, R+1, 2.6, 13, 7, SZA, mF, 0.2); S.box(0, 11, R+1, 17.6, 3, 7, SZA, mF, 0.2); [4.55,-4.4].forEach(function(z){ S.box(0, 10.7, R+1+z*0.0+(z > 0 ? 3.6 : -3.6), 12.4, 0.3, 0.12, ZIE, sw(3), 0); }); [-1,1].forEach(function(s){ for(k=0;k<6;k++) S.box(s*6.18, 0.4+k*1.7, R+4.52, 0.5, 1.0, 0.05, k%2 ? CIE : ZOL, mF, 0); }); });
+    siatka(g, ge, o.pl, "kopula"); var T = [[],[],[]], prob = 0; while(prob++ < 400 && kol.length < 64){ var ra = 19+Math.sqrt(r())*(R-30), an = r()*2*PI, x = Math.sin(an)*ra, z = Math.cos(an)*ra; if(Math.abs(x) < 9 || Math.abs(z) < 6) continue; if(kol.some(function(q){ return Math.hypot(q[0]-x, q[1]-z) < 7; })) continue; kol.push([x, z, 0.9]); T[Math.floor(r()*3)].push([x, z, 0.75+r()*0.6, r()*6.28]); }
+    T.forEach(function(t, j){ if(!t.length) return; var im = new THREE.InstancedMesh(drzewoGeo(j), material(o.pl), t.length), d = new THREE.Object3D(); t.forEach(function(q, i){ d.position.set(q[0], 0.05, q[1]); d.rotation.y = q[3]; d.scale.setScalar(q[2]); d.updateMatrix(); im.setMatrixAt(i, d.matrix); }); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; im.name = "bz-drzewa"; g.add(ozn(im)); });
+    var sz = ozn(new THREE.Mesh(new THREE.SphereGeometry(R-0.2, 72, 24, 0, 2*PI, 0, PI/2), L.odb(new THREE.MeshStandardMaterial({ color: o.szklo||0xbfe0ff, transparent: true, opacity: o.op||0.13, roughness: 0.03, metalness: 0.5, side: THREE.DoubleSide, depthWrite: false }), 1.2))); sz.position.y = 3; sz.scale.y = (R-3)/R; g.add(sz); tab(g, 15.6, 2.5, o.nazwa, o.sub, "#0d2a14", "#c9ffcf", 0, 12.5, R+4.58, 0, 0.9); [[0,26],[-34,0],[34,0],[0,-40],[0,R-14]].forEach(function(p){ latarnia(g, o.pl, p[0]+(p[1] ? 5.5 : 0), p[1]+(p[1] ? 0 : 3.6), p[1] ? PI : PI/2, 7); });
+    for(i=0;i<72;i++){ an = i/72*2*PI; if(Math.abs(Math.atan2(Math.sin(an), Math.cos(an))) < 0.065) continue; kol.push([Math.sin(an)*R, Math.cos(an)*R, 5]); } kol.push([0,0,7]); return kol; };
+
+  // ---- BRYLA: skala albo lod (nieregularna, spekana) ----
+  L.bryla = function(va, kolor, m){ return geo("bryla"+va+kolor.join(), function(S){ var r = los(va*17+5), P = [], i; for(i=0;i<13;i++){ var a = r()*6.28, b = Math.acos(2*r()-1); P.push([Math.sin(b)*Math.sin(a), Math.cos(b), Math.sin(b)*Math.cos(a), 0.62+r()*0.3]); } S.plat(16, 24, function(u, v){ var t = u*PI, p = (v%1)*2*PI, x = Math.sin(t)*Math.sin(p), y = -Math.cos(t), z = Math.sin(t)*Math.cos(p), q = 1.05; P.forEach(function(n){ var c = x*n[0]+y*n[1]+z*n[2]; if(c > 0.05) q = Math.min(q, n[3]/c); }); q *= 1+0.02*Math.sin(x*7)*Math.sin(z*8+y*5); return [x*q, y*q, z*q]; }, function(u, v){ var c = 0.90+0.10*Math.sin(u*6.28)*Math.sin(v*12.566); return [kolor[0]*c,kolor[1]*c,kolor[2]*c]; }, m || [0.9,0,0]); }); };
+  L.lod = function(g, pl, x, y, z, s, va){ var o = siatka(g, L.bryla(va%5, [0.52,0.60,0.66], [0.18,0.05,0]), pl, "lod"); o.position.set(x, y, z); o.scale.set(s*1.1, s*0.8, s); o.rotation.set(va*1.3, va*2.1, va*0.7); return o; };
+  // ---- ZURAW kopalni lodu ----
+  L.zuraw = function(g, o){ siatka(g, geo("zuraw", function(S){ var i; S.box(0, -0.2, 0, 12, 1.6, 12, BET, mB, 0.1); krata(S, 0, 0, 1.4, 56, 4.4, 4.4, ZOL, mF, 0.28); S.obr(0, 0, [[3.4,56],[3.8,56.4],[3.8,57.6],[3.2,58]], 24, SZA, mM); S.box(0, 58, 0, 6, 4.2, 8, ZOL, mF, 0.15); S.box(2.9, 58.6, 4.6, 2.6, 2.8, 3.2, [0.05,0.2,0.26], [0.05,0.5,0.4], 0.1); belka(S, [0,60,4], [0,60,118], 3.0, ZOL, mF, 0.2); belka(S, [0,60,-4], [0,60,-26], 3.0, ZOL, mF, 0.2); for(i=0;i<3;i++) S.box(0, 56.2, -16-i*3.6, 5, 5, 3.2, BET, mB, 0.1); krata(S, 0, 0, 62, 76, 3, 0.8, ZOL, mF, 0.18); [[0,60],[0,112],[0,-24]].forEach(function(p){ S.rura([0,76,0],[0,61.6,p[1]],0.14,6,CIE,mM); }); S.kula(0, 76.6, 0, 0.6, 10, CER, sw(5)); S.kula(0, 62, 118, 0.5, 10, CER, sw(5)); S.box(0, 57.2, 106, 3.4, 1.4, 4, SZA, mM, 0.1); [-1,1].forEach(function(s){ S.rura([s,57.4,106],[s*0.7,-2,106],0.09,6,CIE,mM); }); S.obr(0, 106, [[1.2,-2],[4.6,-3.4],[5.2,-7.5],[3.8,-9.6],[0,-10]], 20, [0.42,0.24,0.03], mM); [0,1,2,3,4,5].forEach(function(k){ var t = k/6*2*PI; S.box(Math.sin(t)*4.5, -11, 106+Math.cos(t)*4.5, 0.7, 1.9, 0.7, STA, mM, 0.05); }); }), o.pl, "zuraw"); lampa(g, o.pl, 0, 54, 20, ZIM, 4, 110); };
+  // ---- SKRZYDLO paneli: krata, plyty z ogniwami co 2,5 m ----
+  L.panele = function(g, o){ var ge = geo("panel", function(S){ var i, k; S.box(0, -0.35, 0, 420, 0.35, 80, STA, mM, 0.05); for(i=0;i<140;i++) for(k=0;k<26;k++){ var x = -210+i*3+0.12, z = -40+k*3.077+0.12, f = 0.8+((i*7+k*13)%10)*0.04; S.q([x,0.03,z+2.85],[x+2.78,0.03,z+2.85],[x+2.78,0.03,z],[x,0.03,z],[0.012*f,0.028*f,0.12*f],mP); } }); for(var p=-4;p<=4;p++){ var m = siatka(g, ge, o.pl, "panel"); m.position.set(0, 5, p*95); m.rotation.x = 0.25; } var S = new K(); belka(S, [-o.strona*230,0,0], [o.strona*215,0,0], 6, STA, mM, 0.35); for(p=-4;p<=4;p++){ S.obr(o.strona*-150, p*95, [[2.2,0],[2.2,4.2],[0,4.4]], 16, SZA, mM); S.obr(o.strona*150, p*95, [[2.2,0],[2.2,4.2],[0,4.4]], 16, SZA, mM); } [-150,150].forEach(function(x){ belka(S, [x,0,-400], [x,0,400], 4, STA, mM, 0.28); }); siatka(g, S, o.pl, "kratownica"); };
+  // ---- NEON wielki na dwoch slupach ----
+  L.neon = function(g, o){ var S = new K(), w = o.w||120, h = o.h||18, y = 46; [-1,1].forEach(function(s){ S.box(s*w*0.46, -0.3, 0, 6, 1.4, 6, BET, mB, 0.1); krata(S, s*w*0.46, 0, 1, y+h/2+1, 3.2, 2.2, STA, mM, 0.2); S.kula(s*w*0.46, y+h/2+1.8, 0, 0.7, 10, CER, sw(5)); }); belka(S, [-w/2,y-h/2-1.4,-0.6], [w/2,y-h/2-1.4,-0.6], 1.8, STA, mM, 0.12); belka(S, [-w/2,y+h/2+1.2,-0.6], [w/2,y+h/2+1.2,-0.6], 1.8, STA, mM, 0.12); S.box(0, y-h/2-0.3, 0, w+0.6, h+0.6, 0.7, CIE, mF, 0.1); [0.42,-0.42].forEach(function(z){ [y-h/2,y+h/2].forEach(function(Y){ S.rura([-w/2,Y,z],[w/2,Y,z],0.22,8,o.rur||ROZ,sw(3)); }); [-w/2,w/2].forEach(function(x){ S.rura([x,y-h/2,z],[x,y+h/2,z],0.22,8,o.rur||ROZ,sw(3)); }); }); siatka(g, S, o.pl, "neon"); [0.4,-0.4].forEach(function(z){ tab(g, w-1, h-1, o.nazwa, o.sub, o.tlo||"#14082a", o.kol||"#ff5ad8", 0, y, z, z < 0 ? PI : 0, 1.1); }); lampa(g, o.pl, 0, y-h/2-4, 14, o.lk||[1.0,0.35,0.8], 5, 120); };
+  // ---- MASZT antenowy 90 m ----
+  L.antena = function(g, o){ siatka(g, geo("ant90", function(S){ S.box(0, -0.2, 0, 6, 1.2, 6, BET, mB, 0.1); krata(S, 0, 0, 1, 90, 3.4, 1.0, STA, mM, 0.16); [30,55,78].forEach(function(y, i){ S.obr(0, 0, [[2.6-i*0.4,y],[2.9-i*0.4,y+0.2],[2.6-i*0.4,y+0.4]], 20, ZOL, mF); S.w(function(x, a, z){ return [x+2.2-i*0.3, y+2+a, z]; }, function(){ S.plat(4, 18, function(u, v){ var t = v*2*PI, q = 1.5*u; return [0.5*u*u, Math.cos(t)*q, Math.sin(t)*q]; }, BIA, mF); }); S.kula(0, y+1, 1.6-i*0.3, 0.4, 8, CER, sw(5)); }); S.rura([0,90,0],[0,99,0],0.12,6,STA,mM); S.kula(0, 99.4, 0, 0.6, 10, CER, sw(6)); }), o.pl, "antena"); };
+  // ---- LUNETA sloneczna, kierunek kr (THREE.Vector3) ----
+  L.luneta = function(g, o){ siatka(g, geo("lun", function(S){ S.obr(0, 0, [[4.2,0],[4.2,0.8],[2.4,1.2],[2.0,7.2]], 28, BET, mB, 1); S.obr(0, 0, [[2.5,7.2],[2.7,7.5],[2.7,8.3],[2.2,8.6]], 28, SZA, mM); }), o.pl, "luneta"); var t = ozn(new THREE.Group()); t.position.y = 12; t.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), o.kr); g.add(t); siatka(t, geo("lun2", function(S){ var i; S.obr(0, 0, [[1.6,-15],[1.9,-14.6],[1.9,-12],[2.9,-11],[2.9,12],[3.4,12.4],[3.4,14],[3.1,14]], 36, BIA, [0.32,0.35,0]); [-9,-2,5,11].forEach(function(y){ S.obr(0, 0, [[2.95,y],[3.12,y+0.12],[3.12,y+0.55],[2.95,y+0.67]], 36, i ? STA : POM, mM); }); S.obr(0, 0, [[3.05,13.4],[0,13.5]], 36, [1.0,0.42,0.06], [0.05,0.6,1.2]); S.box(2.9, -8, 0, 1.4, 5, 1.6, SZA, mM, 0.1); S.box(0, -18, 0, 1.6, 3.2, 1.6, CIE, mF, 0.08); S.rura([3.6,-6,1.2],[3.6,7,1.2],0.5,12,BIA,mF); [-1,1].forEach(function(s){ S.box(s*3.0, -3, 0, 0.5, 6, 2.2, STA, mM, 0.05); }); }), o.pl, "tubus"); };
+  // ---- OBSERWATORIUM: posadzka z rozy wiatrow, zebra kopuly, cokol, pulpity z obrazem Slonca, lawki ----
+  L.obserwatorium = function(g, o){ var R = o.r; siatka(g, geo("obs"+R, function(S){ var i, k, r = los(11); for(k=0;k<14;k++){ var q0 = 4+k*6, q1 = Math.min(R-1, q0+5.92), n = 12+k*6; if(q0 >= R-1) break; for(i=0;i<n;i++){ var t0 = i/n*2*PI, t1 = (i+0.985)/n*2*PI, f = 0.85+0.3*r(), zl = k === 5 || k === 11, c = zl ? [0.34*f,0.20*f,0.05*f] : ((i+k)%2 ? [0.20*f,0.17*f,0.14*f] : [0.12*f,0.105*f,0.095*f]); S.plat(1, 3, function(u, v){ var q = q0+(q1-q0)*u, t = t0+(t1-t0)*v; return [Math.sin(t)*q, 0.12, Math.cos(t)*q]; }, c, zl ? [0.25,0.8,0] : [0.35,0,0]); } } S.plat(1, 96, function(u, v){ return [Math.sin(v*2*PI)*(R-1)*u, 0.07, Math.cos(v*2*PI)*(R-1)*u]; }, [0.03,0.03,0.03], mG);
+      for(i=0;i<8;i++) S.prz(0, 0, 0, i*PI/4, function(){ var l = i%2 ? 14 : 22; S.q([0,0.15,l],[1.6,0.15,2.6],[0,0.15,0],[-1.6,0.15,2.6],i%2 ? ZLO : [0.5,0.12,0.03],mM); });
+      function ob(a0, a1, y0, y1, r0, r1, c, m){ S.plat(1, Math.max(2, Math.round((a1-a0)*28)), function(u, v){ var t = a0+(a1-a0)*v; return [Math.sin(t)*(r0+(r1-r0)*u), y0+(y1-y0)*u, Math.cos(t)*(r0+(r1-r0)*u)]; }, c, m); } var w = 0.13; ob(w, 2*PI-w, 0, 3.4, R+1.6, R+1.2, BET, mB); ob(w, 2*PI-w, 3.4, 3.4, R+1.2, R-1.4, BIA2, mF); ob(w, 2*PI-w, 3.4, 0, R-1.4, R-1.4, BET, mB); ob(w, 2*PI-w, 2.6, 2.75, R-1.43, R-1.43, [1.0,0.55,0.12], sw(2.4));
+      for(i=0;i<24;i++){ var t = i/24*2*PI+PI/24; for(k=0;k<14;k++){ var e0 = k/14*PI/2, e1 = (k+1)/14*PI/2, y0 = Math.sin(e0)*R, y1 = Math.sin(e1)*R; if(k > 11 && i%2) continue; S.rura([Math.sin(t)*Math.cos(e0)*R,y0,Math.cos(t)*Math.cos(e0)*R],[Math.sin(t)*Math.cos(e1)*R,y1,Math.cos(t)*Math.cos(e1)*R],0.32,6,ZLO,mM); } } [0.2,0.45,0.75,1.05,1.3].forEach(function(e){ S.w(function(x, y, z){ return [x, y+Math.sin(e)*R, z]; }, function(){ S.obr(0, 0, [[Math.cos(e)*R-0.3,-0.2],[Math.cos(e)*R+0.1,-0.2],[Math.cos(e)*R+0.1,0.2],[Math.cos(e)*R-0.3,0.2],[Math.cos(e)*R-0.3,-0.2]], 72, ZLO, mM); }); });
+      [-1,1].forEach(function(s){ S.box(s*(R*w+1.2), 0, R*0.99, 2.4, 11, 5, SZA, mF, 0.2); }); S.box(0, 10, R*0.99, R*w*2+4.8, 1.6, 5, SZA, mF, 0.2);
+      for(i=0;i<9;i++) S.prz(-48+i*12, 0, 22, 0, function(){ S.box(0, 0.1, 0, 3.2, 0.95, 1.0, SZA, mF, 0.06); S.box(0, 1.0, -0.35, 3.0, 1.5, 0.12, CIE, mF, 0.03); S.q([-1.4,1.1,-0.28],[1.4,1.1,-0.28],[1.4,2.4,-0.28],[-1.4,2.4,-0.28],[0.03,0.012,0.004],sw(1)); S.plat(4, 22, function(u, v){ var t = v*2*PI; return [Math.sin(t)*0.52*u+(i%3-1)*0.7, 1.75+Math.cos(t)*0.52*u, -0.26]; }, function(u, v){ var c = 0.75+0.25*Math.sin(v*40+u*9+i); return i%3 === 0 ? [1.0*c,0.45*c,0.06] : i%3 === 1 ? [0.15,0.7*c,0.9*c] : [1.0*c,0.12*c,0.05]; }, sw(1.5)); S.box(0, 1.05, 0.2, 2.6, 0.05, 0.45, CIE, mF, 0.01); for(k=0;k<12;k++) S.box(-1.1+k*0.2, 1.1, 0.2, 0.08, 0.03, 0.08, [CYA,CIW,CER][k%3], sw(1.4), 0); S.box(0, 0.12, 1.4, 0.7, 0.45, 0.6, CIE, mF, 0.05); });
+      for(i=0;i<10;i++) S.prz(-54+i*12, 0, 44, 0, function(){ S.box(0, 0.5, 0, 6, 0.12, 0.7, DRE, mD, 0.02); S.box(0, 0.75, 0.32, 6, 0.6, 0.08, DRE, mD, 0.02); [-2.5,2.5].forEach(function(x){ S.box(x, 0.12, 0, 0.12, 0.4, 0.6, CIE, mM, 0); }); }); }), o.pl, "obserwatorium"); lampa(g, o.pl, 0, 14, 30, CIW, 2, 90); };
+  // ---- POMNIK sondy na cokole; f(S) rysuje sonde ----
+  L.pomnik = function(g, o){ var S = new K(); S.obr(0, 0, [[3.0,-0.4],[3.0,0.25],[2.5,0.25],[2.5,0.5],[2.0,0.5]], 32, BET, mB, 1); S.box(0, 0.5, 0, 2.8, 2.4, 2.8, [0.12,0.12,0.125], [0.18,0.1,0], 0.06); o.f(S, { ZLO: ZLO, STA: STA, BIA: BIA, SZA: SZA, CIE: CIE, FOL: FOL, mM: mM, mZ: mZ, mF: mF, mP: mP }); S.box(0, 0.35, 2.6, 5.4, 0.12, 0.5, SZA, mM, 0.02); siatka(g, S, o.pl, "pomnik"); var t = tab(g, 5.6, 1.15, o.nazwa, o.sub, "#0b1f44", "#ffffff", 0, 1.35, 2.62, 0, 0.6); t.rotation.x = -0.25; lampa(g, o.pl, 0, 3, 4.5, ZIM, 0.9, 26); return g; };
+  // ---- RADIATORY: zebra na podporach ----
+  L.radiatory = function(g, o){ siatka(g, geo("radi", function(S){ for(var k=0;k<5;k++){ var x = k*2.2-4.4, i; S.box(x, 1.2, 0, 0.16, 8.4, 7, BIA, [0.25,0.3,0], 0.03); for(i=0;i<9;i++) S.box(x, 1.4+i*0.95, 0, 0.26, 0.10, 7.06, STA, mM, 0.01); [-2.8,2.8].forEach(function(z){ S.rura([x,-0.3,z],[x,1.4,z],0.12,8,STA,mM); }); } S.rura([-4.6,0.7,3.0],[4.6,0.7,3.0],0.16,10,POM,mF); S.rura([-4.6,0.7,-3.0],[4.6,0.7,-3.0],0.16,10,[0.04,0.2,0.5],mF); }), o.pl, "radiatory"); tab(g, 6, 1.1, "RADIATORY", o.sub, "#22272e", "#ffffff", 0, 1.9, 4.1, 0, 0.5); };
+  // ---- TABLICA na slupkach ----
+  L.tablica = function(g, o){ var S = new K(); [-1,1].forEach(function(s){ S.rura([s*o.w*0.4,-0.3,-0.12],[s*o.w*0.4,o.y+o.h/2,-0.12],0.07,8,STA,mM); }); kaseton(S, 0, o.y, 0, o.w, o.h, o.rur); siatka(g, S, o.pl, "tablica"); tab(g, o.w-0.1, o.h-0.1, o.nazwa, o.sub, o.tlo||"#141d2a", o.kol||"#ffffff", 0, o.y, 0.12, 0, 0.7); };
+  // ---- SAMOLOT gry jako ozdoba ----
+  L.samolot = function(g, k, x, z, ry, s){ try{ var M = window.__ev("(typeof plane!=='undefined'&&plane.models&&plane.models['" + k + "'])||null"); if(!M || !M.obj) return null; var c = M.obj.clone(true); c.visible = true; c.matrixAutoUpdate = true; c.position.set(x, 0, z); c.rotation.set(0, ry||0, 0); c.scale.setScalar(s||1); c.traverse(function(o){ o.visible = true; o.userData._geoBaked = 1; }); g.add(c); return c; }catch(e){ return null; } };
+
+  // ---- POKLAD: plyty stalowe z ryflowaniem, srubami i sladami opon na istniejacej teksturze ----
+  L.poklad = function(m, W, D){ m.onBeforeCompile = function(sh){ sh.uniforms.uBzD = { value: new THREE.Vector2(W, D) }; sh.fragmentShader = "uniform vec2 uBzD;\n" + SZUM + sh.fragmentShader.replace("#include <map_fragment>", ["#include <map_fragment>",
+      " vec2 bq = vUv*uBzD, bw = fwidth(bq); float b1 = 1.0-smoothstep(0.03, 0.22, max(bw.x, bw.y)), b2 = 1.0-smoothstep(0.3, 1.6, max(bw.x, bw.y)); vec2 bc = bq/vec2(6.0, 3.0); bc.x += mod(floor(bc.y), 2.0)*0.5; vec2 bf = fract(bc), be = min(bf, 1.0-bf)*vec2(6.0, 3.0); float bh = bzH(vec3(floor(bc), 2.3));",
+      " float bs = 1.0-smoothstep(0.012, 0.045, min(be.x, be.y)), sr = 1.0-smoothstep(0.035, 0.05, length(vec2(be.x-0.16, be.y-0.16))); vec2 bd = fract(vec2(bq.x+bq.y, bq.x-bq.y)*2.4)-0.5; float ry = (1.0-smoothstep(0.08, 0.16, abs(bd.x)+abs(bd.y)*0.35));",
+      " float br = bzN(vec3(bq*0.22, 1.0))*0.6+bzN(vec3(bq*1.7, 5.0))*0.4; diffuseColor.rgb *= (0.80+0.40*br)*mix(1.0, 0.90+0.20*bh, b2); diffuseColor.rgb *= 1.0-0.65*bs*b2; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.30,0.31,0.33), sr*b1*0.8); diffuseColor.rgb *= 1.0+0.22*ry*b1;"].join("\n"))
+      .replace("#include <roughnessmap_fragment>", "float roughnessFactor = clamp(roughness + (br-0.5)*0.5 - ry*b1*0.15, 0.12, 1.0);"); }; m.customProgramCacheKey = function(){ return "bzpoklad"; }; L.odb(m, 0.8); return m; };
+  // koniec budowy bazy: cienie na wszystkim, co z gry
+  L.koniec = function(g){ g.traverse(function(o){ o.userData._geoBaked = 1; if(o.isMesh && o.material && !o.material.transparent){ o.receiveShadow = true; if(!o.isInstancedMesh && o.name.indexOf("bz-") !== 0) o.castShadow = !(o.geometry && o.geometry.type === "PlaneGeometry"); } }); };
+
+  // ================================================================ KLATKA NA PLANECIE
+  var U = window.__bzU();
+  // niebo do odbic (PMREM): gora, horyzont, grunt; osobne na dzien i noc
+  var NB = { mars: [[0.36,0.22,0.13],[0.75,0.52,0.36],[0.26,0.12,0.06]], jow: [[0.30,0.28,0.26],[0.85,0.76,0.62],[0.20,0.17,0.14]], stn: [[0.26,0.25,0.22],[0.80,0.72,0.52],[0.20,0.18,0.14]], rb: [[0.004,0.004,0.006],[0.10,0.095,0.085],[0.16,0.16,0.17]], urn: [[0.16,0.28,0.33],[0.50,0.75,0.80],[0.14,0.18,0.20]], plu: [[0.006,0.008,0.014],[0.05,0.08,0.14],[0.38,0.35,0.32]], mrk: [[0.002,0.002,0.003],[0.02,0.02,0.02],[0.32,0.30,0.27]], wen: [[0.55,0.33,0.14],[0.60,0.36,0.16],[0.20,0.12,0.06]], hel: [[0.01,0.006,0.004],[0.55,0.26,0.08],[0.34,0.26,0.18]], ks: [[0.002,0.002,0.003],[0.015,0.015,0.016],[0.20,0.19,0.18]] }, EN = {};
+  function niebo(pl, dz){ var k = pl+dz; if(EN[k]) return EN[k]; var N = NB[pl] || NB.ks, f = [0.05,0.35,0.7,1][dz], P = L.pm || (L.pm = new THREE.PMREMGenerator(window.renderer)), sc = new THREE.Scene(), g = new THREE.SphereGeometry(50, 32, 32), c = [], p = g.attributes.position, i, a = new THREE.Color(), b = new THREE.Color(); for(i=0;i<p.count;i++){ var y = p.getY(i)/50; if(y >= 0){ a.setRGB(N[1][0], N[1][1], N[1][2]); b.setRGB(N[0][0], N[0][1], N[0][2]); a.lerp(b, Math.pow(y, 0.45)); } else a.setRGB(N[2][0], N[2][1], N[2][2]); c.push(a.r*f+0.004, a.g*f+0.004, a.b*f+0.005); } g.setAttribute("color", new THREE.Float32BufferAttribute(c, 3)); sc.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, toneMapped: false })));
+    var r = window.renderer, tm = r.toneMapping, ac = r.autoClear, t = r.getRenderTarget(); r.toneMapping = THREE.NoToneMapping; try{ EN[k] = P.fromScene(sc, 0, 0.1, 100).texture; } finally { r.toneMapping = tm; r.autoClear = ac; r.setRenderTarget(t); } g.dispose(); return EN[k]; }
+  var ST = null, SWI = null, wyb = [], cd = 0, t0 = 0, V = new THREE.Vector3(), Kx = new THREE.Vector3(), Ky = new THREE.Vector3(), Kd = new THREE.Vector3(), CEL = new THREE.Vector3(), byl = "";
+  function zgas(){ U.uBzI.value = 0; U.uBzS.value = 0; U.uBzC.value.forEach(function(c){ c.set(0, 0, 0); }); if(byl && byl !== "ks"){ L.pl = byl = ""; } }
+  L.zgas = function(){ zgas(); L.pl = byl = ""; };
+  // przed przebiegiem powierzchni (kamera near < 1): wolane z grafika.js tylko na planetach i Ksiezycu
+  L.klatka = function(cam){ try{ if(!ST) ST = window.__ev("bzStan"); var s = ST(); if(!s){ zgas(); return; } var t = performance.now()/1000, dt = Math.min(0.1, Math.max(0, t-t0)); t0 = t; var noc = 1-s.dz, i, j; L.pl = byl = s.k; L.noc.value = noc; if(window.__stacja && s.k !== "ks") window.__stacja.noc.value = noc;
+      var e = niebo(s.k, s.dz < 0.12 ? 0 : s.dz < 0.45 ? 1 : s.dz < 0.8 ? 2 : 3); if(e !== L.env){ L.env = e; ODB.forEach(function(m){ var b = !m.envMap; m.envMap = e; if(b) m.needsUpdate = true; }); }
+      if(s.k === "ks") return;
+      // reflektory auta: ciemno = swieca
+      var H = s.refl, au = s.auto && !s.pieszo && !s.lot; if(H){ if(au && window.__lotEf && H.parent !== s.auto) window.__lotEf.reflektor(H, s.auto, "auto"); H.intensity = au ? 260*noc : 0; } U.uBzI.value = 0; if(s.grunt && au){ s.auto.updateMatrixWorld(true); U.uBzP.value.set(0, 1.2, 1.8).applyMatrix4(s.auto.matrixWorld).sub(s.C); U.uBzK.value.set(0, -0.07, 1).transformDirection(s.auto.matrixWorld); U.uBzI.value = 4.5*noc; }
+      // osiem najblizszych lamp bazy: te same punkty swietlne, ktorych gra uzywa na Ziemi
+      if(!SWI) SWI = window.__miasto && window.__miasto.SW; if(SWI && !SWI.P[0].l.visible) SWI.P.forEach(function(q){ q.l.visible = true; });   // gra chowa na planecie wszystko z Ziemi
+      cd -= dt; if(cd <= 0){ cd = 0.25; var B = []; L.lampy.forEach(function(q){ if(q.pl !== s.k) return; q.o.getWorldPosition(V); var d = V.distanceTo(cam.position); if(d < q.r*2+110) B.push([d-q.r*0.4, q]); }); B.sort(function(a, b){ return a[0]-b[0]; }); B = B.slice(0, 8).map(function(q){ return q[1]; }); wyb = wyb.filter(function(q){ q.cel = B.indexOf(q.q) >= 0 ? 1 : 0; return q.cel || q.s > 0.02; }); B.forEach(function(q){ if(wyb.length < 8 && !wyb.some(function(z){ return z.q === q; })) wyb.push({ q: q, s: 0, cel: 1 }); }); }
+      for(i=0;i<8;i++){ var w = wyb[i], l = SWI && SWI.P[i] ? SWI.P[i].l : null; if(!w){ if(l) l.intensity = 0; U.uBzC.value[i].set(0, 0, 0); continue; } w.s += (w.cel-w.s)*Math.min(1, dt*5); w.q.o.getWorldPosition(V); var m = w.s*noc*w.q.i; if(l){ l.position.copy(V); l.updateMatrixWorld(true); l.color.setRGB(w.q.k[0], w.q.k[1], w.q.k[2]); l.distance = w.q.r*1.5; l.decay = 2; l.intensity = 150*m; l.updateMatrix(); l.updateMatrixWorld(true); } if(s.grunt){ U.uBzL.value[i].set(V.x-s.C.x, V.y-s.C.y, V.z-s.C.z, w.q.r*1.5); U.uBzC.value[i].set(w.q.k[0], w.q.k[1], w.q.k[2]).multiplyScalar(1.5*m); } }
+      cienie(s, cam); }catch(x){ if(!L.blad) console.warn("bazy: klatka", x); L.blad = x; } };
+  // cien slonca: mapa 2048 idzie za graczem co cala kratke
+  function cienie(s, cam){ var S = s.slonce, R = window.renderer; U.uBzS.value = 0; if(!S || s.dz < 0.02){ if(S) S.castShadow = false; return; } var c = S.shadow.camera, B = s.k === "rb" || s.k === "hel" ? 220 : 120; if(S._bz !== B){ S._bz = B; S.shadow.mapSize.set(2048, 2048); c.near = 20; c.far = 1400; c.left = c.bottom = -B; c.right = c.top = B; c.updateProjectionMatrix(); S.shadow.bias = -0.0004; S.shadow.normalBias = 0.05; S.shadow.radius = 1.5; if(S.shadow.map){ S.shadow.map.dispose(); S.shadow.map = null; } } S.castShadow = true;
+    Kd.copy(S.position).sub(S.target.position).normalize(); if(s.poz) CEL.copy(s.poz); else CEL.copy(cam.position); Kx.set(0, 1, 0).cross(Kd); if(Kx.lengthSq() < 1e-4) Kx.set(1, 0, 0); Kx.normalize(); Ky.crossVectors(Kd, Kx); var kr = 2*B/2048, C = s.C, a = (CEL.x-C.x)*Kx.x+(CEL.y-C.y)*Kx.y+(CEL.z-C.z)*Kx.z, b = (CEL.x-C.x)*Ky.x+(CEL.y-C.y)*Ky.y+(CEL.z-C.z)*Ky.z; CEL.addScaledVector(Kx, Math.round(a/kr)*kr-a).addScaledVector(Ky, Math.round(b/kr)*kr-b); S.target.position.copy(CEL); S.position.copy(CEL).addScaledVector(Kd, 700); S.updateMatrixWorld(true); S.target.updateMatrixWorld(true); R.shadowMap.needsUpdate = true;
+    if(s.grunt && S.shadow.map){ S.shadow.updateMatrices(S); U.uBzM.value.multiplyMatrices(S.shadow.matrix, s.grunt.matrixWorld); U.uBzT.value = S.shadow.map.texture; U.uBzS.value = 1; } }
+  // pieszo na Plutonie i Merkurym: wypchniecie z budynkow; auto: kola w ukladzie lokalnym F
+  L.dodajKola = function(k, dE, dS, T, ry){ var c = Math.cos(ry||0), s = Math.sin(ry||0); (L.kola[k] || (L.kola[k] = [])); T.forEach(function(q){ L.kola[k].push({ x: dE+q[0]*c+q[1]*s, z: dS-q[0]*s+q[1]*c, r: q[2] }); }); };
+  L.kolaLok = function(k, api, F, dok){ var T = L.kola[k], W = [], i; if(!T || !T.length) return W; if(!T[0].u) T.forEach(function(q){ var p = api.w(q.x, -q.z); q.u = api.unit(p.lat, p.lon); }); for(i=0;i<T.length;i++){ var u = T[i].u, l = dok(F, V.set(api.C.x+u.x*api.r, api.C.y+u.y*api.r, api.C.z+u.z*api.r)); if(l.x*l.x+l.z*l.z < 3600 && l.y > -30) W.push({ x: l.x, z: l.z, r: T[i].r }); } return W; };
+  L.pieszo = function(k, api, p){ var T = L.kola[k]; if(!T || !T.length) return; if(!T[0].u) T.forEach(function(q){ var a = api.w(q.x, -q.z); q.u = api.unit(a.lat, a.lon); }); var dx = p.x-api.C.x, dy = p.y-api.C.y, dz = p.z-api.C.z, r = Math.hypot(dx, dy, dz) || 1; dx /= r; dy /= r; dz /= r; for(var i=0;i<T.length;i++){ var u = T[i].u, ex = dx-u.x, ey = dy-u.y, ez = dz-u.z, d = Math.hypot(ex, ey, ez)*r, R = T[i].r+0.45; if(d < R && d > 1e-6){ var f = R/d; dx = u.x+ex*f; dy = u.y+ey*f; dz = u.z+ez*f; var n = Math.hypot(dx, dy, dz); dx /= n; dy /= n; dz /= n; p.set(api.C.x+dx*r, api.C.y+dy*r, api.C.z+dz*r); } } };
+})();
+// ==== KONIEC BAZY ====
 </script>
 <script>
 // ==== MODUL STACJA START ====
