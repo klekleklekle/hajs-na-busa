@@ -11235,20 +11235,7 @@ var ROADS_CROSS={"S1G":[[-3.0,125.2],[-6.0,143.9],[-7.8,144.2]],"S7G":[[30.5,137
       }
     })();
     // KOLOSEUM - eliptyczny amfiteatr, 4 poziomy arkad
-    (function(){
-      var rx=-218.6, rz=550.3, ry=terrainMeshY(rx,rz);
-      var stoneMat=new THREE.MeshStandardMaterial({color:0xd6c19a, roughness:0.85});
-      for(var lvl=0; lvl<4; lvl++){
-        var rOut=8.4-lvl*0.55, h=1.5;
-        var ring=new THREE.Mesh(new THREE.CylinderGeometry(rOut,rOut+0.5,h,32,1,true),
-          stoneMat);
-        ring.position.set(rx,ry+0.75+lvl*h,rz); ring.scale.set(1,1,0.78); scene.add(ring);
-      }
-      var arena=new THREE.Mesh(new THREE.CircleGeometry(6.2,28),
-        new THREE.MeshStandardMaterial({color:0xc9a876, roughness:0.9}));
-      arena.rotation.x=-Math.PI/2; arena.scale.set(1,1,0.78); arena.position.set(rx,ry+0.05,rz); scene.add(arena);
-      buildings.push({x:rx,z:rz,r:7.0});
-    })();
+    (function(){ /*ZAB: kol*/ var X=-221.4,Z=543.2,gY=terrainMeshY(X,Z),G=window.__zabytki.amfiteatr({a:16,b:13.2,n:40,h:3.2,pietra:3,ruina:1,attyka:1}); G.position.set(X,gY,Z); G.rotation.y=2.3562; scene.add(G); var c=Math.cos(2.3562),s=Math.sin(2.3562); [[-3.5,0,12.2],[3.5,0,12.2]].forEach(function(q){ buildings.push({x:X+q[0]*c+q[1]*s,z:Z-q[0]*s+q[1]*c,r:q[2]}); });  })();
     // LOTNISKO KATANIA-FONTANAROSSA - pas E-W u stop Etny
     (function(){
       var cx=AIRPORT_CT.x, cz=AIRPORT_CT.z, cy=AIRPORT_CT.y;
@@ -11875,32 +11862,7 @@ var ROADS_CROSS={"S1G":[[-3.0,125.2],[-6.0,143.9],[-7.8,144.2]],"S7G":[[30.5,137
     })(); }catch(eDkNp){ console.warn('landmarki Dania/Nepal', eDkNp); }
 
     // ===== WIEZA EIFFLA (Paryz) =====
-    (function(){
-      var EX=EIFFEL_M.x, EZ=EIFFEL_M.z, gY=terrainMeshY(EX,EZ);
-      var iron=new THREE.MeshStandardMaterial({color:0xb08a5a, metalness:0.55, roughness:0.45});
-      var G=new THREE.Group(); G.position.set(EX,gY,EZ); scene.add(G);
-      // 4 nogi
-      for(var leg=0; leg<4; leg++){
-        var ang=leg*Math.PI/2+Math.PI/4;
-        var legM=new THREE.Mesh(new THREE.BoxGeometry(1.2,18,1.2), iron);
-        legM.position.set(Math.cos(ang)*6.5, 9, Math.sin(ang)*6.5);
-        legM.rotation.z = Math.cos(ang)*0.18; legM.rotation.x = Math.sin(ang)*0.18;
-        G.add(legM);
-      }
-      // platformy
-      [[10,10],[18,6.5],[26,3.8]].forEach(function(lv){
-        var pl=new THREE.Mesh(new THREE.BoxGeometry(lv[1],0.5,lv[1]), iron);
-        pl.position.y=lv[0]; G.add(pl);
-      });
-      // iglica
-      var spire=new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.7,14,8), iron);
-      spire.position.y=33; G.add(spire);
-      var tip=new THREE.Mesh(new THREE.ConeGeometry(0.35,2.2,8), new THREE.MeshStandardMaterial({color:0xffd23f, metalness:0.7, roughness:0.3}));
-      tip.position.y=41; G.add(tip);
-      // swiatlo na szczycie
-      var lamp=new THREE.PointLight(0xffe8a0, 0.9, 40, 2); lamp.position.y=41.5; G.add(lamp);
-      placeSign("TOUR EIFFEL", 0x1a1a2a, 0xffd23f, "Paryż · misja: stój 3s", EX, gY+44, EZ);
-    })();
+    (function(){ /*ZAB: eiffel*/ var X=-538.6,Z=199.8,gY=terrainMeshY(X,Z),G=window.__zabytki.eiffel(); G.position.set(X,gY,Z); G.rotation.y=0; scene.add(G); var c=Math.cos(0),s=Math.sin(0); [[-13.8,-13.8,5.0],[-13.8,13.8,5.0],[13.8,-13.8,5.0],[13.8,13.8,5.0]].forEach(function(q){ buildings.push({x:X+q[0]*c+q[1]*s,z:Z-q[0]*s+q[1]*c,r:q[2]}); }); placeSign("TOUR EIFFEL", 0x1a1a2a, 0xffd23f, "Paryż · misja: stój 3s", EIFFEL_M.x, gY+44, EIFFEL_M.z); })();
     // ===== MIAMI BEACH PARTY (jak Bibione) =====
     (function(){
       var RX=MIAMI_PARTY.x, RZ=MIAMI_PARTY.z, gY=terrainMeshY(RX,RZ);
@@ -12188,16 +12150,7 @@ var ROADS_CROSS={"S1G":[[-3.0,125.2],[-6.0,143.9],[-7.8,144.2]],"S7G":[[30.5,137
       })();
 
       // Astana Wieża Bajterek
-      (function(){
-        var X=1903.2, Z=419.4, gy=terrainMeshY(X,Z), G=new THREE.Group();
-        G.position.set(X,gy,Z); scene.add(G);
-        var mCol=new THREE.MeshStandardMaterial({color:0xf5f5f5, roughness:0.3, metalness:0.3});
-        var mSun=new THREE.MeshStandardMaterial({color:0xffd700, roughness:0.2, metalness:0.6});
-        var stem=new THREE.Mesh(new THREE.CylinderGeometry(1.8,2.8,24,16), mCol); stem.position.y=12; G.add(stem);
-        var sun=new THREE.Mesh(new THREE.SphereGeometry(3.6,18,14), mSun); sun.position.y=26; G.add(sun);
-        buildings.push({x:X,z:Z,r:12});
-        try{ placeSign("БӘЙТЕРЕK · BAITEREK", 0x00afca, 0xffd700, "Astana · Stolica Kazachstanu", X, gy+20, Z+10); }catch(e){}
-      })();
+      (function(){ /*ZAB: bajterek*/ var X=1914.8,Z=487.7,gY=terrainMeshY(X,Z),G=window.__zabytki.bajterek(); G.position.set(X,gY,Z); G.rotation.y=0; scene.add(G); var c=Math.cos(0),s=Math.sin(0); [[0,0,10.4]].forEach(function(q){ buildings.push({x:X+q[0]*c+q[1]*s,z:Z-q[0]*s+q[1]*c,r:q[2]}); }); try{ placeSign("БӘЙТЕРЕK · BAITEREK", 0x00afca, 0xffd700, "Astana · Stolica Kazachstanu", 1928.7, gY+20, 444.9+10); }catch(e){} })();
 
       // Duszanbe Maszt Flagowy
       (function(){
@@ -13368,10 +13321,7 @@ var ROADS_CROSS={"S1G":[[-3.0,125.2],[-6.0,143.9],[-7.8,144.2]],"S7G":[[30.5,137
         var st=new THREE.MeshStandardMaterial({color:0xd4c4a0,roughness:.5}); var base=new THREE.Mesh(new THREE.CylinderGeometry(5,6,3,12),st); base.position.y=1.5; G.add(base);
         var palm=new THREE.Mesh(new THREE.BoxGeometry(3,18,3),st); palm.position.y=12; G.add(palm);
         buildings.push({x:X,z:Z,r:9}); try{placeSign("MAQAM ECHAHID",0xd4c4a0,0x006233,"Alger · Algérie",X,gy+16,Z+10);}catch(e){} })();
-      (function(){ var X=-355.7,Z=961.6,gy=terrainMeshY(X,Z),G=new THREE.Group(); G.position.set(X,gy,Z); scene.add(G);
-        var st=new THREE.MeshStandardMaterial({color:0xc4b48a,roughness:.8}); var a=new THREE.Mesh(new THREE.CylinderGeometry(8,9,4,16),st); a.position.y=2; G.add(a);
-        for(var i=0;i<12;i++){ var ang=i/12*6.28; var col=new THREE.Mesh(new THREE.BoxGeometry(1.2,8,1.2),st); col.position.set(Math.cos(ang)*7,6,Math.sin(ang)*7); G.add(col); }
-        buildings.push({x:X,z:Z,r:11}); try{placeSign("EL JEM",0xc4b48a,0xe70013,"amfiteatr · Tunisie",X,gy+12,Z+12);}catch(e){} })();
+      (function(){ /*ZAB: eljem*/ var X=-357.5,Z=960.6,gY=terrainMeshY(X,Z),G=window.__zabytki.amfiteatr({a:12,b:9.6,n:36,h:3.0,pietra:3,ruina:1,kol:[0.42,0.285,0.155]}); G.position.set(X,gY,Z); G.rotation.y=0.3927; scene.add(G); var c=Math.cos(0.3927),s=Math.sin(0.3927); [[-2.5,0,9.2],[2.5,0,9.2]].forEach(function(q){ buildings.push({x:X+q[0]*c+q[1]*s,z:Z-q[0]*s+q[1]*c,r:q[2]}); }); try{placeSign("EL JEM",0xc4b48a,0xe70013,"amfiteatr · Tunisie",X,gY+12,Z+12);}catch(e){} })();
     })();
 
     // ----- BATCH2 landmarki AR NZ AQ AO CD CG BT -----
@@ -13429,16 +13379,7 @@ var ROADS_CROSS={"S1G":[[-3.0,125.2],[-6.0,143.9],[-7.8,144.2]],"S7G":[[30.5,137
         try{placeSign("MONSERRATE",0xe8e0d0,0xffd700,"Bogotá · Colombia",X,gy+14,Z+10);}catch(e){}
       })();
       // BR: Cristo Redentor
-      (function(){
-        var X=10940.1,Z=4403.3,gy=terrainMeshY(X,Z),G=new THREE.Group(); G.position.set(X,gy,Z); scene.add(G);
-        var wh=new THREE.MeshStandardMaterial({color:0xf5f0e8,roughness:.45});
-        var ped=new THREE.Mesh(new THREE.BoxGeometry(6,4,6),wh); ped.position.y=2; G.add(ped);
-        var body=new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.6,12,12),wh); body.position.y=10; G.add(body);
-        var arms=new THREE.Mesh(new THREE.BoxGeometry(18,1.2,1.2),wh); arms.position.y=14; G.add(arms);
-        var head=new THREE.Mesh(new THREE.SphereGeometry(1.4,10,8),wh); head.position.y=17.2; G.add(head);
-        buildings.push({x:X,z:Z,r:12});
-        try{placeSign("CRISTO REDENTOR",0xf5f0e8,0x009c3b,"Rio de Janeiro · Brasil",X,gy+16,Z+12);}catch(e){}
-      })();
+      (function(){ /*ZAB: cristo*/ var X=10914.3,Z=4433.6,gY=terrainMeshY(X,Z),G=window.__zabytki.cristo(); G.position.set(X,gY,Z); G.rotation.y=0.7854; scene.add(G); var c=Math.cos(0.7854),s=Math.sin(0.7854); [[0,0,10]].forEach(function(q){ buildings.push({x:X+q[0]*c+q[1]*s,z:Z-q[0]*s+q[1]*c,r:q[2]}); }); try{placeSign("CRISTO REDENTOR",0xf5f0e8,0x009c3b,"Rio de Janeiro · Brasil",10973.0,gY+16,4446.1+12);}catch(e){} })();
       // VE: Capitolio Nacional
       (function(){
         var X=10092.3,Z=2511.1,gy=terrainMeshY(X,Z),G=new THREE.Group(); G.position.set(X,gy,Z); scene.add(G);
@@ -13635,35 +13576,7 @@ var ROADS_CROSS={"S1G":[[-3.0,125.2],[-6.0,143.9],[-7.8,144.2]],"S7G":[[30.5,137
 
 
     // ----- INDIE: TADZ MAHAL (Agra) -----
-    (function(){
-      var TX=2191.4, TZ=1450, gY=terrainMeshY(TX,TZ);
-      var G=new THREE.Group(); G.position.set(TX,gY,TZ); scene.add(G);
-      var marble=new THREE.MeshStandardMaterial({color:0xf4f1e8, roughness:0.35, metalness:0.06});
-      var trim=new THREE.MeshStandardMaterial({color:0xd8cfae, roughness:0.5});
-      var plinth=new THREE.Mesh(new THREE.BoxGeometry(30,2.2,30), marble); plinth.position.y=1.1; G.add(plinth);
-      var base=new THREE.Mesh(new THREE.BoxGeometry(17,7.5,17), marble); base.position.y=5.9; G.add(base);
-      var drum=new THREE.Mesh(new THREE.CylinderGeometry(4.6,5.0,3.0,20), marble); drum.position.y=11.1; G.add(drum);
-      var dome=new THREE.Mesh(new THREE.SphereGeometry(5.1,20,14,0,6.283,0,1.9), marble); dome.position.y=12.6; G.add(dome);
-      var fin=new THREE.Mesh(new THREE.ConeGeometry(0.5,3.4,10), trim); fin.position.y=18.6; G.add(fin);
-      for(var i=0;i<4;i++){                       // 4 chhatri
-        var a=i*Math.PI/2+Math.PI/4;
-        var cd=new THREE.Mesh(new THREE.SphereGeometry(1.5,12,9,0,6.283,0,1.9), marble);
-        cd.position.set(Math.cos(a)*6.4, 10.6, Math.sin(a)*6.4); G.add(cd);
-      }
-      for(var m=0;m<4;m++){                       // 4 minarety
-        var am=m*Math.PI/2+Math.PI/4;
-        var mx=Math.cos(am)*13.0, mz=Math.sin(am)*13.0;
-        var sh=new THREE.Mesh(new THREE.CylinderGeometry(0.85,1.05,17,12), marble);
-        sh.position.set(mx,10.7,mz); G.add(sh);
-        var cap=new THREE.Mesh(new THREE.SphereGeometry(1.25,10,8,0,6.283,0,1.9), trim);
-        cap.position.set(mx,19.3,mz); G.add(cap);
-      }
-      var pool=new THREE.Mesh(new THREE.BoxGeometry(4.5,0.25,34),
-        new THREE.MeshStandardMaterial({color:0x2b6f9e, roughness:0.12, metalness:0.5}));
-      pool.position.set(0,2.3,30); G.add(pool);
-      buildings.push({x:TX,z:TZ,r:16});
-      try{ placeSign("TADZ MAHAL", 0xf4f1e8, 0x8a1a3a, "Agra · marmur i symetria", TX, gY+16, TZ+22); }catch(e){}
-    })();
+    (function(){ /*ZAB: tadz*/ var X=2198.4,Z=1445.7,gY=terrainMeshY(X,Z),G=window.__zabytki.tadz(); G.position.set(X,gY,Z); G.rotation.y=2.3562; scene.add(G); var c=Math.cos(2.3562),s=Math.sin(2.3562); [[-10,-10,5.6],[-10,0,5.6],[-10,10,5.6],[0,-10,5.6],[0,0,5.6],[0,10,5.6],[10,-10,5.6],[10,0,5.6],[10,10,5.6],[0,21,4.2],[0,28,4.6],[0,34,3.6]].forEach(function(q){ buildings.push({x:X+q[0]*c+q[1]*s,z:Z-q[0]*s+q[1]*c,r:q[2]}); }); try{ placeSign("TADZ MAHAL", 0xf4f1e8, 0x8a1a3a, "Agra · marmur i symetria", X, gY+16, Z+22); }catch(e){} })();
     // ----- INDIE: BRAMA INDII (Mumbaj) -----
     (function(){
       var GX=2003.6, GZ=1918.2, gY=terrainMeshY(GX,GZ);
@@ -13679,18 +13592,7 @@ var ROADS_CROSS={"S1G":[[-3.0,125.2],[-6.0,143.9],[-7.8,144.2]],"S7G":[[30.5,137
       try{ placeSign("BRAMA INDII", 0xb8a888, 0x2a1a0a, "Mumbaj · Apollo Bunder", GX, gY+14, GZ+12); }catch(e){}
     })();
     // ----- INDIE: BRAMA INDII / INDIA GATE (Delhi) -----
-    (function(){
-      var IX=2176.6, IZ=1357.6, gY=terrainMeshY(IX,IZ);
-      var G=new THREE.Group(); G.position.set(IX,gY,IZ); scene.add(G);
-      var st=new THREE.MeshStandardMaterial({color:0xd6a86a, roughness:0.8});
-      var l1=new THREE.Mesh(new THREE.BoxGeometry(3.0,14,3.6), st); l1.position.set(-4.6,7,0); G.add(l1);
-      var l2=new THREE.Mesh(new THREE.BoxGeometry(3.0,14,3.6), st); l2.position.set(4.6,7,0); G.add(l2);
-      var ar=new THREE.Mesh(new THREE.TorusGeometry(3.1,0.85,8,16,Math.PI), st);
-      ar.position.y=14.0; ar.rotation.y=Math.PI/2; G.add(ar);
-      var cor=new THREE.Mesh(new THREE.BoxGeometry(12.5,2.6,3.6), st); cor.position.y=16.4; G.add(cor);
-      buildings.push({x:IX,z:IZ,r:8});
-      try{ placeSign("INDIA GATE", 0xd6a86a, 0x1a1a2e, "Delhi · Radzpath", IX, gY+15, IZ+10); }catch(e){}
-    })();
+    (function(){ /*ZAB: brama*/ var X=2175.1,Z=1354.3,gY=terrainMeshY(X,Z),G=window.__zabytki.bramaIndii(); G.position.set(X,gY,Z); G.rotation.y=3.5343; scene.add(G); var c=Math.cos(3.5343),s=Math.sin(3.5343); [[-5.0,1.2,2.0],[-5.0,-1.2,2.0],[5.0,1.2,2.0],[5.0,-1.2,2.0],[0,0,1.6]].forEach(function(q){ buildings.push({x:X+q[0]*c+q[1]*s,z:Z-q[0]*s+q[1]*c,r:q[2]}); }); try{ placeSign("INDIA GATE", 0xd6a86a, 0x1a1a2e, "Delhi · Radzpath", X, gY+15, Z+10); }catch(e){} })();
     // ----- PAKISTAN: MECZET BADSHAHI (Lahaur) -----
     (function(){
       var BX=2041.6, BZ=1265.2, gY=terrainMeshY(BX,BZ);
@@ -13768,40 +13670,7 @@ var ROADS_CROSS={"S1G":[[-3.0,125.2],[-6.0,143.9],[-7.8,144.2]],"S7G":[[30.5,137
 
 
     // ----- DUBAJ: BURJ KHALIFA (osobno od stacji/lotniska) -----
-    (function(){
-      var BX=1318.2, BZ=1694.3, gY=terrainMeshY(BX,BZ);
-      var G=new THREE.Group(); G.position.set(BX,gY,BZ); scene.add(G);
-      var glass=new THREE.MeshStandardMaterial({color:0x9ad0f0, metalness:0.72, roughness:0.14, emissive:0x153040, emissiveIntensity:0.22});
-      var dark=new THREE.MeshStandardMaterial({color:0x1a2430, metalness:0.45, roughness:0.4});
-      var gold=new THREE.MeshStandardMaterial({color:0xe8c547, metalness:0.75, roughness:0.25});
-      // szeroki plac — zeby nic nie siedzialo w srodku
-      var plaza=new THREE.Mesh(new THREE.CylinderGeometry(28,30,0.35,24), dark);
-      plaza.position.y=0.15; G.add(plaza);
-      var pod=new THREE.Mesh(new THREE.BoxGeometry(18,5,18), dark); pod.position.y=2.6; G.add(pod);
-      var y=5.2;
-      var tiers=[[12,22],[10,28],[8.5,32],[7,30],[5.5,28],[4.2,26],[3.2,22],[2.4,18],[1.7,16],[1.2,14],[0.85,12]];
-      for(var ti=0;ti<tiers.length;ti++){
-        var tw=tiers[ti][0], th=tiers[ti][1];
-        var a=new THREE.Mesh(new THREE.BoxGeometry(tw, th, tw*0.42), glass);
-        a.position.set(0, y+th/2, 0); G.add(a);
-        var b=new THREE.Mesh(new THREE.BoxGeometry(tw*0.42, th, tw), glass);
-        b.position.set(tw*0.18, y+th/2, 0); G.add(b);
-        var c=new THREE.Mesh(new THREE.BoxGeometry(tw*0.55, th, tw*0.55), glass);
-        c.position.set(-tw*0.12, y+th/2, tw*0.12); G.add(c);
-        y+=th*0.68;
-      }
-      var spire=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.7,56,10), gold);
-      spire.position.y=y+28; G.add(spire);
-      var tip=new THREE.Mesh(new THREE.ConeGeometry(0.4,8,8), gold); tip.position.y=y+58; G.add(tip);
-      // ring lights
-      for(var ri=0;ri<3;ri++){
-        var ring=new THREE.Mesh(new THREE.TorusGeometry(4-ri*0.7,0.08,6,24), gold);
-        ring.rotation.x=Math.PI/2; ring.position.y=40+ri*35; G.add(ring);
-      }
-      buildings.push({x:BX,z:BZ,r:22});
-      try{ placeSign("BURJ KHALIFA", 0x9ad0f0, 0xe8c547, "828 m · Downtown (osobno od stacji)", BX, gY+14, BZ+22); }catch(eB){}
-      window._burjPos={x:BX,z:BZ};
-    })();
+    (function(){ /*ZAB: burdz*/ var X=1320.1,Z=1703.6,gY=terrainMeshY(X,Z),G=window.__zabytki.burdz(); G.position.set(X,gY,Z); G.rotation.y=0; scene.add(G); var c=Math.cos(0),s=Math.sin(0); [[0,0,11]].forEach(function(q){ buildings.push({x:X+q[0]*c+q[1]*s,z:Z-q[0]*s+q[1]*c,r:q[2]}); }); try{ placeSign("BURJ KHALIFA", 0x9ad0f0, 0xe8c547, "828 m · Downtown (osobno od stacji)", X, gY+14, Z+22); }catch(eB){} window._burjPos={x:X,z:Z}; })();
 
     // ----- DUBAI MARINA: niemiecka motorówka Draba (START WYŚCIGU) -----
     (function(){
@@ -13867,37 +13736,7 @@ var ROADS_CROSS={"S1G":[[-3.0,125.2],[-6.0,143.9],[-7.8,144.2]],"S7G":[[30.5,137
     })();
 
     // ----- JORDANIA: Petra, Skarbiec (Al-Khazneh) wykuty w skale -----
-    (function(){
-      var PX=634.6, PZ=1308.1, gY=terrainMeshY(PX,PZ);
-      var rock=new THREE.MeshStandardMaterial({color:0xc0663a, roughness:0.95});
-      var rock2=new THREE.MeshStandardMaterial({color:0xa9522e, roughness:0.95});
-      var G=new THREE.Group(); G.position.set(PX,gY,PZ); scene.add(G);
-      var cliff=new THREE.Mesh(new THREE.BoxGeometry(30,26,10), rock2);
-      cliff.position.set(0,13,-5); G.add(cliff);
-      buildings.push({x:PX,z:PZ-5,r:13});
-      var fac=new THREE.Mesh(new THREE.BoxGeometry(16,20,1.6), rock);
-      fac.position.set(0,10,0.4); G.add(fac);
-      for(var c=0;c<6;c++){
-        var col=new THREE.Mesh(new THREE.CylinderGeometry(0.85,0.9,9,12), rock);
-        col.position.set(-6.5+c*2.6,4.5,1.4); G.add(col);
-        var cap=new THREE.Mesh(new THREE.BoxGeometry(2.0,0.7,1.6), rock);
-        cap.position.set(-6.5+c*2.6,9.4,1.4); G.add(cap);
-      }
-      var ped=new THREE.Mesh(new THREE.BoxGeometry(17,1.0,3.2), rock);
-      ped.position.set(0,10.2,1.0); G.add(ped);
-      for(var c2=0;c2<4;c2++){
-        var col2=new THREE.Mesh(new THREE.CylinderGeometry(0.6,0.65,6.4,10), rock);
-        col2.position.set(-4.8+c2*3.2,14,1.2); G.add(col2);
-      }
-      var tholos=new THREE.Mesh(new THREE.CylinderGeometry(2.1,2.1,5.2,14), rock);
-      tholos.position.set(0,14.4,1.2); G.add(tholos);
-      var urn=new THREE.Mesh(new THREE.SphereGeometry(1.1,12,10), rock);
-      urn.position.set(0,18.0,1.2); G.add(urn);
-      var door=new THREE.Mesh(new THREE.BoxGeometry(3.4,6.4,0.5),
-        new THREE.MeshStandardMaterial({color:0x2a1408, roughness:1.0}));
-      door.position.set(0,3.2,1.3); G.add(door);
-      lmSign("PETRA · AL-KHAZNEH","Jordania · misja", PX, gY+24, PZ+8);
-    })();
+    (function(){ /*ZAB: petra*/ var X=637.7,Z=1303.5,gY=terrainMeshY(X,Z),G=window.__zabytki.petra(); G.position.set(X,gY,Z); G.rotation.y=4.1233; scene.add(G); var c=Math.cos(4.1233),s=Math.sin(4.1233); [[-14,-4,7.5],[-5,-5.5,6.5],[5,-5.5,6.5],[14,-4,7.5]].forEach(function(q){ buildings.push({x:X+q[0]*c+q[1]*s,z:Z-q[0]*s+q[1]*c,r:q[2]}); }); lmSign("PETRA · AL-KHAZNEH","Jordania · misja", X, gY+24, Z+8); })();
 
     // ----- IRAN: Persepolis (Brama Wszystkich Narodow + kolumnada) -----
     (function(){
@@ -13960,29 +13799,7 @@ var ROADS_CROSS={"S1G":[[-3.0,125.2],[-6.0,143.9],[-7.8,144.2]],"S7G":[[30.5,137
     })();
 
     // ----- CHORWACJA: Arena w Puli (rzymski amfiteatr) -----
-    (function(){
-      var PX=-197.7, PZ=397.1, gY=terrainMeshY(PX,PZ);
-      var lime=new THREE.MeshStandardMaterial({color:0xdcd2b8, roughness:0.9});
-      var G=new THREE.Group(); G.position.set(PX,gY,PZ); scene.add(G);
-      var N=30;
-      for(var i=0;i<N;i++){
-        var a=i/N*Math.PI*2;
-        var w=new THREE.Mesh(new THREE.BoxGeometry(2.6,15,1.6), lime);
-        w.position.set(Math.cos(a)*13,7.5,Math.sin(a)*10.5);
-        w.rotation.y=-a; G.add(w);
-        for(var lvl=0;lvl<2;lvl++){
-          var arc=new THREE.Mesh(new THREE.BoxGeometry(1.5,0.6,1.7),
-            new THREE.MeshStandardMaterial({color:0xc4b898, roughness:0.9}));
-          arc.position.set(Math.cos(a)*13,3.6+lvl*5.4,Math.sin(a)*10.5);
-          arc.rotation.y=-a; G.add(arc);
-        }
-      }
-      var floor=new THREE.Mesh(new THREE.CylinderGeometry(11.5,11.5,0.4,32),
-        new THREE.MeshStandardMaterial({color:0xb8a888, roughness:0.95}));
-      floor.scale.z=0.8; floor.position.y=0.2; G.add(floor);
-      buildings.push({x:PX,z:PZ,r:13});
-      lmSign("ARENA W PULI","Chorwacja · rzymski amfiteatr · misja", PX, gY+19, PZ-14);
-    })();
+    (function(){ /*ZAB: pula*/ var X=-263.4,Z=411.7,gY=terrainMeshY(X,Z),G=window.__zabytki.amfiteatr({a:13,b:10.5,n:36,h:3.7,pietra:2,attyka:1,kol:[0.42,0.37,0.28]}); G.position.set(X,gY,Z); G.rotation.y=0; scene.add(G); var c=Math.cos(0),s=Math.sin(0); [[-3,0,10],[3,0,10]].forEach(function(q){ buildings.push({x:X+q[0]*c+q[1]*s,z:Z-q[0]*s+q[1]*c,r:q[2]}); }); lmSign("ARENA W PULI","Chorwacja · rzymski amfiteatr · misja", X, gY+19, Z-14); })();
 
     // ----- CZARNOGORA: Monastyr Ostrog wkuty w pionowa skale -----
     (function(){
@@ -14214,75 +14031,13 @@ var ROADS_CROSS={"S1G":[[-3.0,125.2],[-6.0,143.9],[-7.8,144.2]],"S7G":[[30.5,137
     })();
 
 
-    // ===== STATUA WOLNOSCI (NY) =====
-    (function(){
-      var S=USA_STATE_MISSIONS.find?null:null;
-      var x=null,z=null;
-      for(var si=0;si<USA_STATE_MISSIONS.length;si++) if(USA_STATE_MISSIONS[si].code==="NY"){ x=USA_STATE_MISSIONS[si].p[0]; z=USA_STATE_MISSIONS[si].p[1]; break; }
-      if(x==null){ x=9836.6; z=665.5; }
-      var gY=terrainMeshY(x,z);
-      var G=new THREE.Group(); G.position.set(x,gY,z); scene.add(G);
-      var green=new THREE.MeshStandardMaterial({color:0x4a8f7a, metalness:0.4, roughness:0.55});
-      var base=new THREE.Mesh(new THREE.CylinderGeometry(4,5,3,12), new THREE.MeshStandardMaterial({color:0xd8d0c0, roughness:0.85}));
-      base.position.y=1.5; G.add(base);
-      var body=new THREE.Mesh(new THREE.CylinderGeometry(1.4,2.0,10,12), green); body.position.y=8; G.add(body);
-      var arm=new THREE.Mesh(new THREE.CylinderGeometry(0.35,0.4,6,8), green); arm.position.set(2.2,14,0); arm.rotation.z=-0.7; G.add(arm);
-      var torch=new THREE.Mesh(new THREE.SphereGeometry(0.7,10,8), new THREE.MeshStandardMaterial({color:0xffd23f, emissive:0xffaa00, emissiveIntensity:0.8}));
-      torch.position.set(4.2,17.5,0); G.add(torch);
-      var pl=new THREE.PointLight(0xffe08a, 1.2, 35, 2); pl.position.copy(torch.position); G.add(pl);
-      placeSign("STATUE OF LIBERTY", 0x0a2a1a, 0x7dffc0, "New York · stój 3s", x, gY+20, z);
-    })();
-    // ===== GATEWAY ARCH (St Louis) =====
-    (function(){
-      var x=9078,z=790; // approx MO
-      for(var si=0;si<USA_STATE_MISSIONS.length;si++) if(USA_STATE_MISSIONS[si].code==="MO"){ x=USA_STATE_MISSIONS[si].p[0]; z=USA_STATE_MISSIONS[si].p[1]; }
-      var gY=terrainMeshY(x,z);
-      var mat=new THREE.MeshStandardMaterial({color:0xc0c4c8, metalness:0.7, roughness:0.3});
-      for(var a=-1;a<=1;a+=2){
-        var leg=new THREE.Mesh(new THREE.BoxGeometry(1.5,18,1.5), mat);
-        leg.position.set(x+a*6, gY+9, z); leg.rotation.z=a*0.25; scene.add(leg);
-      }
-      var top=new THREE.Mesh(new THREE.TorusGeometry(7,0.7,8,16,Math.PI), mat);
-      top.position.set(x,gY+16,z); top.rotation.x=Math.PI/2; top.rotation.z=Math.PI; scene.add(top);
-      placeSign("GATEWAY ARCH", 0x222, 0xffffff, "Missouri", x, gY+22, z);
-    })();
-    // ===== SPACE NEEDLE (Seattle) =====
-    (function(){
-      var x=8055,z=256;
-      for(var si=0;si<USA_STATE_MISSIONS.length;si++) if(USA_STATE_MISSIONS[si].code==="WA"){ x=USA_STATE_MISSIONS[si].p[0]; z=USA_STATE_MISSIONS[si].p[1]; }
-      var gY=terrainMeshY(x,z);
-      var pole=new THREE.Mesh(new THREE.CylinderGeometry(0.6,1.2,22,10), new THREE.MeshStandardMaterial({color:0xd0d4d8, metalness:0.5, roughness:0.4}));
-      pole.position.set(x,gY+11,z); scene.add(pole);
-      var disc=new THREE.Mesh(new THREE.CylinderGeometry(4,4,1.5,16), new THREE.MeshStandardMaterial({color:0xf0f0f0, metalness:0.3, roughness:0.5}));
-      disc.position.set(x,gY+20,z); scene.add(disc);
-      placeSign("SPACE NEEDLE", 0x0a1a3d, 0x9fd0ff, "Seattle", x, gY+24, z);
-    })();
-    // ===== HOLLYWOOD SIGN-ish =====
-    (function(){
-      var x=8206,z=1061;
-      for(var si=0;si<USA_STATE_MISSIONS.length;si++) if(USA_STATE_MISSIONS[si].code==="CA"){ x=USA_STATE_MISSIONS[si].p[0]; z=USA_STATE_MISSIONS[si].p[1]; }
-      var gY=terrainMeshY(x,z)+8;
-      placeSign("HOLLYWOOD", 0x1a1a1a, 0xffffff, "California", x, gY+6, z);
-    })();
-    // ===== MOUNT RUSHMORE =====
-    (function(){
-      var x=8700,z=800;
-      for(var si=0;si<USA_STATE_MISSIONS.length;si++) if(USA_STATE_MISSIONS[si].code==="SD"){ x=USA_STATE_MISSIONS[si].p[0]; z=USA_STATE_MISSIONS[si].p[1]; }
-      var gY=terrainMeshY(x,z);
-      var rock=new THREE.Mesh(new THREE.BoxGeometry(14,10,6), new THREE.MeshStandardMaterial({color:0x9a8a70, roughness:0.95}));
-      rock.position.set(x,gY+6,z); scene.add(rock);
-      placeSign("MOUNT RUSHMORE", 0x3a2a1a, 0xffe0a0, "South Dakota", x, gY+14, z);
-    })();
+    // STATUA WOLNOSCI (NY): model stawia modul USA (usa/usa.js)
+    // GATEWAY ARCH (St Louis): model stawia modul USA (usa/usa.js)
+    // SPACE NEEDLE (Seattle): model stawia modul USA (usa/usa.js)
+    // HOLLYWOOD SIGN-ish: model stawia modul USA (usa/usa.js)
+    // MOUNT RUSHMORE: model stawia modul USA (usa/usa.js)
     // UK Big Ben
-    (function(){
-      var x=-709.8, z=25.5, gY=terrainMeshY(x,z);
-      var stone=new THREE.MeshStandardMaterial({color:0xc4b8a0, roughness:0.85});
-      var tower=new THREE.Mesh(new THREE.BoxGeometry(3.5,22,3.5), stone); tower.position.set(x,gY+11,z); scene.add(tower);
-      var clock=new THREE.Mesh(new THREE.BoxGeometry(3.8,3.8,0.3), new THREE.MeshStandardMaterial({color:0x1a1a2a, emissive:0x223, emissiveIntensity:0.3}));
-      clock.position.set(x,gY+16,z+1.9); scene.add(clock);
-      var spire=new THREE.Mesh(new THREE.ConeGeometry(2,5,8), stone); spire.position.set(x,gY+25,z); scene.add(spire);
-      placeSign("BIG BEN", 0x1a1a2a, 0xffd23f, "London · UK", x, gY+28, z);
-    })();
+    (function(){ /*ZAB: bigben*/ var X=-685.3,Z=-5.5,gY=terrainMeshY(X,Z),G=window.__zabytki.bigben(); G.position.set(X,gY,Z); G.rotation.y=-0.7854; scene.add(G); var c=Math.cos(-0.7854),s=Math.sin(-0.7854); [[0,0,4.6],[-7,0,4.8],[-13.5,0,4.8],[-20,0,4.8]].forEach(function(q){ buildings.push({x:X+q[0]*c+q[1]*s,z:Z-q[0]*s+q[1]*c,r:q[2]}); }); placeSign("BIG BEN", 0x1a1a2a, 0xffd23f, "London · UK", -709.8, gY+28, 25.5); })();
     // Seoul tower / palace marker
     placeSign("GYEONGBOKGUNG", 0x0a3a1a, 0xffd700, "Seul - misja", SK_PALACE.x, terrainMeshY(SK_PALACE.x,SK_PALACE.z)+9, SK_PALACE.z);
     placeSign("PYONGYANG", 0x8a0000, 0xffd200, "⚠ KRLD", NK_REGIME.x, terrainMeshY(NK_REGIME.x,NK_REGIME.z)+10, NK_REGIME.z);
@@ -14526,6 +14281,7 @@ var ROADS_CROSS={"S1G":[[-3.0,125.2],[-6.0,143.9],[-7.8,144.2]],"S7G":[[30.5,137
     })();
 
     __czas0("drogi");
+    try{ if(window.__grafika && window.__grafika.kamien) window.__grafika.kamien(scene); }catch(eKam){ console.warn('kamien', eKam); }
     /*KOLIZJE*/ window.__kolStare = buildings.length; window.__misjeListy = ["AE_MISSIONS","AF_MISSIONS","AL_MISSIONS","AM_MISSIONS","AO_MISSIONS","AQ_MISSIONS","AR_MISSIONS","AU_MISSIONS","AZ_MISSIONS","BA_MISSIONS","BD_MISSIONS","BF_MISSIONS","BG_MISSIONS","BH_MISSIONS","BI_MISSIONS","BJ_MISSIONS","BN_MISSIONS","BO_MISSIONS","BR_MISSIONS","BT_MISSIONS","BW_MISSIONS","BZ_MISSIONS","CD_MISSIONS","CF_MISSIONS","CG_MISSIONS","CH_MISSIONS","CI_MISSIONS","CL_MISSIONS","CM_MISSIONS","CO_MISSIONS","CR_MISSIONS","CU_MISSIONS","CV_MISSIONS","CY_MISSIONS","DJ_MISSIONS","DK_MISSIONS","DZ_MISSIONS","EC_MISSIONS","EE_MISSIONS","EG_MISSIONS","ER_MISSIONS","ET_MISSIONS","FI_MISSIONS","FO_MISSIONS","GA_MISSIONS","GE_MISSIONS","GF_MISSIONS","GH_MISSIONS","GM_MISSIONS","GN_MISSIONS","GQ_MISSIONS","GR_MISSIONS","GT_MISSIONS","GW_MISSIONS","GY_MISSIONS","HN_MISSIONS","HR_MISSIONS","HT_MISSIONS","ID_MISSIONS","IE_MISSIONS","IL_MISSIONS","IND_MISSIONS","IQ_MISSIONS","IR_MISSIONS","IS_MISSIONS","JO_MISSIONS","JP_MISSIONS","KE_MISSIONS","KG_MISSIONS","KH_MISSIONS","KM_MISSIONS","KW_MISSIONS","KZ_MISSIONS","LB_MISSIONS","LI_MISSIONS","LK_MISSIONS","LR_MISSIONS","LS_MISSIONS","LT_MISSIONS","LV_MISSIONS","LY_MISSIONS","MA_MISSIONS","MC_MISSIONS","MD_MISSIONS","ME_MISSIONS","MG_MISSIONS","MK_MISSIONS","ML_MISSIONS","MM_MISSIONS","MN_MISSIONS","MR_MISSIONS","MT_MISSIONS","MU_MISSIONS","MV_MISSIONS","MW_MISSIONS","MX_MISSIONS","MY_MISSIONS","MZ_MISSIONS","NA_MISSIONS","NE_MISSIONS","NG_MISSIONS","NI_MISSIONS","NO_MISSIONS","NP_MISSIONS","NZ_MISSIONS","OM_MISSIONS","PA_MISSIONS","PE_MISSIONS","PH_MISSIONS","PK_MISSIONS","PMR_MISSIONS","PY_MISSIONS","QA_MISSIONS","RO_MISSIONS","RS_MISSIONS","RW_MISSIONS","SA_MISSIONS","SC_MISSIONS","SD_MISSIONS","SE_MISSIONS","SG_MISSIONS","SL_MISSIONS","SM_MISSIONS","SN_MISSIONS","SO_MISSIONS","SR_MISSIONS","SS_MISSIONS","ST_MISSIONS","SV_MISSIONS","SY_MISSIONS","SZ_MISSIONS","TD_MISSIONS","TG_MISSIONS","TJ_MISSIONS","TL_MISSIONS","TM_MISSIONS","TN_MISSIONS","TR_MISSIONS","TZ_MISSIONS","UG_MISSIONS","USA_STATE_MISSIONS","UY_MISSIONS","UZ_MISSIONS","VA_MISSIONS","VE_MISSIONS","WEST_MISSIONS","XK_MISSIONS","YE_MISSIONS","ZA_MISSIONS","ZM_MISSIONS","ZW_MISSIONS"];
 
     // TABLICE MIAST
@@ -23343,12 +23099,15 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
     function naLot(x, z, m){ for(var i=0;i<T.lot.length;i++){ var a = T.lot[i]; if(Math.abs(x-a.x) < a.ex+m && Math.abs(z-a.z) < a.ez+m) return true; } return false; }
     // plyty lotnisk zachodzace na siebie (Paryz, Londyn...) dostaja wspolny poziom: inaczej jedna wisi nad druga
     for(var i1=0;i1<T.lot.length;i1++) for(var i2=0;i2<i1;i2++){ var A1 = T.lot[i1], A2 = T.lot[i2]; if(Math.abs(A1.x-A2.x) < A1.ex+A2.ex+12 && Math.abs(A1.z-A2.z) < A1.ez+A2.ez+12){ var g1 = A1.gr || (A1.gr = [A1]), g2 = A2.gr || (A2.gr = [A2]); if(g1 !== g2){ g2.forEach(function(o){ g1.push(o); o.gr = g1; }); } } }
-    /*zabytki*/ [[-218.6,550.3,8],[606.4,3166,8],[697.3,3449.4,8],[572.5,3789.3,9],[488.1,4569.8,9],[282.6,4639.2,8],[265.6,4626.9,9],[312.4,4782.6,11],[411,4286.7,11],[258.3,4188.4,8],[-123.6,4570.5,8],[1037.1,1317.6,8],[991.8,774.1,8],[1082.7,655,8],[-208,-249.5,8],[-87.5,-424.4,8],[1628.7,351.3,14],[1762.9,688.8,16],[2018.5,835.8,10],[1903.2,419.4,12],[1811.3,826.7,10],[-1508.7,-767.3,8],[-132.9,2331.9,8],[476.8,2763.6,8],[511.7,3034.8,8],[431.1,3170.2,8],[397.7,3309.8,8],[253.4,4101,8],[1063.7,4246.9,8],[9878.6,1911.2,8],[-645.9,2648.8,8],[-759,2761.7,8],[-920.1,2673.2,8],[-1312,2237.5,8],[-977.7,1176.7,8],[-798.7,2092.5,8],[-753.6,2319.8,8],[-1287.5,2260.3,8],[-1088.9,2674.1,8],[-1168.9,2612.4,8],[-1194.8,2482.4,8],[-1272.5,2038.8,8],[-642.7,2676.4,8],[-1289.4,2348,8],[-281.2,-477.9,9],[166,-517.4,9],[-1045.7,-117.5,9],[9673.7,3041.4,8],[10482.8,2755.8,8],[-310.4,3058.6,9],[-245.7,2859.5,8],[-452.2,2490.8,10],[-329.4,2874.7,8],[-631.5,2251.3,10],[-207.5,1195.5,8],[-611.7,947.2,9],[-355.7,961.6,11],[10439.7,5183,8],[5715.8,5219.6,8],[5417.9,7742.2,10],[-203.7,3554.1,10],[-119.4,3301.7,11],[-152.3,3393,10],[2589,1399,9],[9797.7,2848.1,9],[10940.1,4403.3,12],[10092.3,2511.1,10],[10384.7,2663.6,8],[10583.6,2795.7,9],[9907.2,3849.3,11],[9990.3,5018.8,11],[10432.9,4615.3,10],[10509.5,5119,9],[9235.6,2060.7,10],[9279.7,2227.6,9],[9288,1991.6,8],[9332.4,2277.6,8],[9419,2330,10],[9465.9,2437.8,9],[9578.7,2573.9,9],[9466,1759.6,8],[2191.4,1450,16],[2003.6,1918.2,9],[2176.6,1357.6,8],[2041.6,1265.2,14],[1766.4,1037.7,22],[2297.8,2673.7,8],[1318.2,1694.3,16.5],[634.6,1308.1,13],[997.9,1272.7,18],[-197.7,397.1,8],[-21.9,518.3,10.5],[43.5,664,8],[106.9,643.3,8],[-2.2,522.5,8]].forEach(function(q){ dodaj({ x:q[0], z:q[1], ex:q[2], ez:q[2], rs:9, y:NaN, zab:1 }); });
+    /*zabytki*/ [[606.4,3166,8],[697.3,3449.4,8],[572.5,3789.3,9],[488.1,4569.8,9],[282.6,4639.2,8],[265.6,4626.9,9],[312.4,4782.6,11],[411,4286.7,11],[258.3,4188.4,8],[-123.6,4570.5,8],[1037.1,1317.6,8],[991.8,774.1,8],[1082.7,655,8],[-208,-249.5,8],[-87.5,-424.4,8],[1628.7,351.3,14],[1762.9,688.8,16],[2018.5,835.8,10],[1811.3,826.7,10],[-1508.7,-767.3,8],[-132.9,2331.9,8],[476.8,2763.6,8],[511.7,3034.8,8],[431.1,3170.2,8],[397.7,3309.8,8],[253.4,4101,8],[1063.7,4246.9,8],[9878.6,1911.2,8],[-645.9,2648.8,8],[-759,2761.7,8],[-920.1,2673.2,8],[-1312,2237.5,8],[-977.7,1176.7,8],[-798.7,2092.5,8],[-753.6,2319.8,8],[-1287.5,2260.3,8],[-1088.9,2674.1,8],[-1168.9,2612.4,8],[-1194.8,2482.4,8],[-1272.5,2038.8,8],[-642.7,2676.4,8],[-1289.4,2348,8],[-281.2,-477.9,9],[166,-517.4,9],[-1045.7,-117.5,9],[9673.7,3041.4,8],[10482.8,2755.8,8],[-310.4,3058.6,9],[-245.7,2859.5,8],[-452.2,2490.8,10],[-329.4,2874.7,8],[-631.5,2251.3,10],[-207.5,1195.5,8],[-611.7,947.2,9],[10439.7,5183,8],[5715.8,5219.6,8],[5417.9,7742.2,10],[-203.7,3554.1,10],[-119.4,3301.7,11],[-152.3,3393,10],[2589,1399,9],[9797.7,2848.1,9],[10092.3,2511.1,10],[10384.7,2663.6,8],[10583.6,2795.7,9],[9907.2,3849.3,11],[9990.3,5018.8,11],[10432.9,4615.3,10],[10509.5,5119,9],[9235.6,2060.7,10],[9279.7,2227.6,9],[9288,1991.6,8],[9332.4,2277.6,8],[9419,2330,10],[9465.9,2437.8,9],[9578.7,2573.9,9],[9466,1759.6,8],[2003.6,1918.2,9],[2041.6,1265.2,14],[1766.4,1037.7,22],[2297.8,2673.7,8],[997.9,1272.7,18],[-21.9,518.3,10.5],[43.5,664,8],[106.9,643.3,8],[-2.2,522.5,8],[2198.4,1445.7,20],[2175.1,1354.3,9],[1320.1,1703.6,20],[637.7,1303.5,17],[-263.4,411.7,14],[-357.5,960.6,13],[-221.4,543.2,16],[-538.6,199.8,20],[-692.7,-12.9,16],[10914.3,4433.6,12],[1914.8,487.7,12],[9236.3,742.2,36],[8063,233,10],[8752,452,24]].forEach(function(q){ dodaj({ x:q[0], z:q[1], ex:q[2], ez:q[2], rs:9, y:NaN, zab:1 }); });
     if(typeof GIZA_X !== "undefined" && GIZA_X) dodaj({ x:GIZA_X-15, z:GIZA_Z+15, ex:53, ez:34, rs:16, y:NaN, giza:1 });   // rowny plaskowyz pod piramidami
     var ST = [], prz = 0; [typeof GAZPROM_STATIONS !== "undefined" && GAZPROM_STATIONS, typeof ILE_STATIONS !== "undefined" && ILE_STATIONS, typeof ORLEN_STATIONS !== "undefined" && ORLEN_STATIONS, typeof WORLD_STATIONS !== "undefined" && WORLD_STATIONS].forEach(function(L){ if(L) L.forEach(function(q){
       var tab = Array.isArray(q), x0 = tab ? q[0] : q.x, z0 = tab ? q[1] : q.z;
-      function dobre(x, z){ if(naLot(x, z, 10)) return false; for(var a=-1;a<=1;a++) for(var b=-1;b<=1;b++){ if(tdOdleglosc(x+a*8, z+b*6) < 1.2) return false; if((a || b) && !(reliefRaw(x+a*10, z+b*9) > 0.004)) return false; } for(var i=0;i<ST.length;i++) if(Math.abs(ST[i].x-x) < 26 && Math.abs(ST[i].z-z) < 24) return false; return true; }
-      var x = x0, z = z0; if(!dobre(x, z)){ szukaj: for(var r=4;r<=72;r+=4) for(var k=0;k<20;k++){ var t = k/20*6.2831853 + r; if(dobre(x0+Math.cos(t)*r, z0+Math.sin(t)*r)){ x = x0+Math.cos(t)*r; z = z0+Math.sin(t)*r; prz++; break szukaj; } } }
+      var lad = 0.25;                                                       // 0,1 = dno/poziom wody: 72 stacje staly w morzu i jeziorach
+      // linia brzegowa to wielokaty krajow, nie sama rzezba: poza nimi getTerrainHeight daje dno morza mimo dodatniej reliefRaw
+      function suchy(x, z){ if(typeof insideGameLake === "function" && insideGameLake(x, z)) return false; if(insideCountry(x, z)) return reliefRaw(x, z) > lad; return lad < 0.1 && !isSeaAt(x, z); }
+      function dobre(x, z){ if(naLot(x, z, 10)) return false; for(var a=-1;a<=1;a++) for(var b=-1;b<=1;b++){ if(tdOdleglosc(x+a*8, z+b*6) < 1.2) return false; if(!suchy(x+a*11, z+b*9)) return false; } for(var i=0;i<ST.length;i++) if(Math.abs(ST[i].x-x) < 26 && Math.abs(ST[i].z-z) < 24) return false; return true; }
+      var x = x0, z = z0; if(!dobre(x, z)){ szukaj: for(var r=4;r<=200;r+=4){ if(r === 164) lad = 0.004; for(var k=0;k<20;k++){ var t = k/20*6.2831853 + r; if(dobre(x0+Math.cos(t)*r, z0+Math.sin(t)*r)){ x = x0+Math.cos(t)*r; z = z0+Math.sin(t)*r; prz++; break szukaj; } } } }
       if(tab){ q[0] = x; q[1] = z; } else { q.x = x; q.z = z; }
       var o = { x:x, z:z, ex:10.5, ez:8.5, rs:9, y:NaN }; ST.push(o); dodaj(o); }); });
     if(typeof window !== "undefined") window.__stacje = ST; console.log("[teren] plyty: " + T.lot.length + " lotnisk, " + ST.length + " stacji (przesuniete z jezdni: " + prz + ")");
@@ -23380,7 +23139,7 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
     var h1 = tdDrogi(x, z, h), L = TD.P && TD.P.get((Math.floor(x/64)+32768)*65536 + Math.floor(z/64) + 32768); if(!L) return h1;
     for(var i=0;i<L.length;i++){ var o = L[i], a = Math.max(0, Math.abs(x-o.x)-o.ex), b = Math.max(0, Math.abs(z-o.z)-o.ez), d = Math.sqrt(a*a+b*b); if(d >= o.rs) continue;
       if(o.y !== o.y){ var gr = o.gr || [o], su = 0; for(var gi=0;gi<gr.length;gi++){ var gq = reliefRaw(gr[gi].x, gr[gi].z); su += tdDrogi(gr[gi].x, gr[gi].z, Math.max(0, applyMissionPads(gr[gi].x, gr[gi].z, gq > 0 ? gq : 0))); } for(gi=0;gi<gr.length;gi++) gr[gi].y = su/gr.length; }
-      var u = 1-d/o.rs; u = u*u*(3-2*u); h1 += (o.y-h1)*u; }
+      var u = 1-d/o.rs; u = u*u*(3-2*u); if(!o.lot){ var od = tdOdleglosc(x, z); if(od < 5){ od = Math.max(0, Math.min(1, (od-1.6)/3.4)); u *= od*od*(3-2*od); } } h1 += (o.y-h1)*u; }     // skarpa placu nie wchodzi na jezdnie i pobocze
     return h1;
   }
   function tdDrogi(x, z, h){
@@ -35207,7 +34966,7 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
     {"n":"Cape Canaveral SFS","x":9621.5,"z":1420.8}]});
   // dziala tylko z wahadlowca (STS.active) — patrz onclick nizej
   // USA (2026-10-17): zabytki i misje (usa/usa.js)
-  TP_PLACES.push({"g":"USA 🇺🇸","items":[{"n": "Nowy Jork · Times Square", "x": 9838.5, "z": 667.3}, {"n": "Nowy Jork · Empire State", "x": 9838.5, "z": 649.3}, {"n": "Statua Wolności", "x": 9828.5, "z": 728.9}, {"n": "Chicago · Willis Tower", "x": 9335.2, "z": 622.7}, {"n": "Chicago · Jackowo (pierogi!)", "x": 9306.0, "z": 605.9}, {"n": "Waszyngton · Biały Dom", "x": 9726.0, "z": 748.3}, {"n": "St. Louis · Gateway Arch", "x": 9241.3, "z": 805.9}, {"n": "Seattle · Space Needle", "x": 8055.5, "z": 267.8}, {"n": "Los Angeles · napis Hollywood", "x": 8204.0, "z": 1072.6}, {"n": "San Francisco · Transamerica", "x": 8053.6, "z": 851.2}, {"n": "Las Vegas · kasyno (ruletka)", "x": 8320.1, "z": 954.0}, {"n": "Las Vegas · Welcome sign", "x": 8320.1, "z": 1055.0}, {"n": "Mount Rushmore", "x": 8751.9, "z": 502.2}, {"n": "Teksas · Cadillac Ranch", "x": 8806.2, "z": 1002.0}, {"n": "Teksas · pola naftowe Midland", "x": 8802.8, "z": 1211.4}, {"n": "Houston · NASA Saturn V", "x": 9060.2, "z": 1347.3}, {"n": "Arizona · Route 66 Diner", "x": 8404.7, "z": 996.8}, {"n": "Newada · Area 51", "x": 8296.6, "z": 924.4}, {"n": "Yellowstone · Old Faithful", "x": 8480.3, "z": 471.4}, {"n": "Miami · Ocean Drive", "x": 9621.0, "z": 1552.4}]});
+  TP_PLACES.push({"g":"USA 🇺🇸","items":[{"n": "Nowy Jork · Times Square", "x": 9838.5, "z": 667.3}, {"n": "Nowy Jork · Empire State", "x": 9838.5, "z": 649.3}, {"n": "Statua Wolności", "x": 9851.5, "z": 655.3}, {"n": "Chicago · Willis Tower", "x": 9335.2, "z": 622.7}, {"n": "Chicago · Jackowo (pierogi!)", "x": 9306.0, "z": 605.9}, {"n": "Waszyngton · Biały Dom", "x": 9726.0, "z": 748.3}, {"n": "St. Louis · Gateway Arch", "x": 9241.3, "z": 805.9}, {"n": "Seattle · Space Needle", "x": 8055.5, "z": 267.8}, {"n": "Los Angeles · napis Hollywood", "x": 8204.0, "z": 1072.6}, {"n": "San Francisco · Transamerica", "x": 8053.6, "z": 851.2}, {"n": "Las Vegas · kasyno (ruletka)", "x": 8320.1, "z": 954.0}, {"n": "Las Vegas · Welcome sign", "x": 8320.1, "z": 1055.0}, {"n": "Mount Rushmore", "x": 8751.9, "z": 502.2}, {"n": "Teksas · Cadillac Ranch", "x": 8806.2, "z": 1002.0}, {"n": "Teksas · pola naftowe Midland", "x": 8802.8, "z": 1211.4}, {"n": "Houston · NASA Saturn V", "x": 9060.2, "z": 1347.3}, {"n": "Arizona · Route 66 Diner", "x": 8404.7, "z": 996.8}, {"n": "Newada · Area 51", "x": 8296.6, "z": 924.4}, {"n": "Yellowstone · Old Faithful", "x": 8480.3, "z": 471.4}, {"n": "Miami · Ocean Drive", "x": 9621.0, "z": 1552.4}]});
   TP_PLACES.push({"g":"Kosmos 🌕","items":[
     {"n":"Księżyc · baza Miedźno 🌕","x":0,"z":0,"moon":true},
     {"n":"🛰️ ISS · Stacja Kosmiczna (LEO)","x":0,"z":0,"iss":true},
@@ -47911,12 +47670,44 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
   function usBox(par, sx, sy, sz, m, x, y, z){ var o = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), m); o.position.set(x, y, z); par.add(o); return o; }
   function usCyl(par, rt, rb, h, m, x, y, z, seg){ var o = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg || 20), m); o.position.set(x, y, z); par.add(o); return o; }
   function usGrupa(x, z){ var gY = terrainMeshY(x, z), G = new THREE.Group(); G.position.set(x, gY, z); G.userData.usa = 1; return G; }
+  function usGrupaW(C, r){ var W = usWolne(C.x, C.z, r); if(W){ C.x = W.x; C.z = W.z; } var G = usGrupa(C.x, C.z); if(W) G.position.y = W.y + 0.05; return G; }   // cale miejsce (z misja) przesuniete z jezdni
   function usDodaj(G, r){
     G.traverse(function(o){ if(o.isMesh) o.userData._geoBaked = 0; });
     geoAttachRender(G); scene.add(G);
     if(r) buildings.push({ x: G.position.x, z: G.position.z, r: r });
     return G;
   }
+  // modele: grafika/zabytki.js; kol = [[x, z, r], ...] w ukladzie modelu
+  function usZabytek(nazwa, x, z, ob, kol, arg){
+    var G = window.__zabytki[nazwa](arg); G.position.set(x, Math.max(-0.9, terrainMeshY(x, z)), z); G.rotation.y = ob; G.userData.usa = 1; usDodaj(G, 0);
+    var c = Math.cos(ob), s = Math.sin(ob); kol.forEach(function(q){ buildings.push({ x: x + q[0]*c + q[1]*s, z: z - q[0]*s + q[1]*c, r: q[2] }); });
+    return G;
+  }
+  // wolne, suche i mozliwie rowne miejsce o promieniu r najblizej punktu (x, z): poza jezdnia, plytami lotnisk, stacjami i innymi budowlami
+  US.zaj = [];
+  function usWolne(x, z, r, max){
+    var naj = null, kn = 1e9, L = typeof TD !== "undefined" && TD ? TD.lot : [], S = window.__stacje || [], Bu = buildings.filter(function(b){ return !b._lot && Math.hypot(b.x - x, b.z - z) < (max || 130) + r + 30; });
+    for(var R = 0; R <= (max || 130); R += 3){ if(R > kn) break; var n = R ? Math.max(8, Math.round(R*0.9)) : 1;
+      for(var i = 0; i < n; i++){ var a = i/n*2*Math.PI, X = x + Math.cos(a)*R, Z = z + Math.sin(a)*R, ok = tdOdleglosc(X, Z) > r + 1.2, k;
+        for(k = 0; ok && k < L.length; k++) if(Math.abs(L[k].x - X) < L[k].ex + r + 1 && Math.abs(L[k].z - Z) < L[k].ez + r + 1) ok = false;
+        for(k = 0; ok && k < S.length; k++) if(Math.abs(S[k].x - X) < 11 + r && Math.abs(S[k].z - Z) < 9 + r) ok = false;
+        for(k = 0; ok && k < US.zaj.length; k++) if(Math.hypot(US.zaj[k][0] - X, US.zaj[k][1] - Z) < US.zaj[k][2] + r + 1.5) ok = false;
+        for(k = 0; ok && k < Bu.length; k++) if(Math.hypot(Bu[k].x - X, Bu[k].z - Z) < Bu[k].r + r) ok = false;
+        if(!ok) continue; var mn = 1e9, mx = -1e9; for(k = 0; k < 13; k++){ var q = k ? r*(k%2 ? 1 : 0.6) : 0, h = terrainMeshY(X + Math.cos(k*0.5236)*q, Z + Math.sin(k*0.5236)*q); if(h < 0.02 || (typeof insideGameLake === "function" && insideGameLake(X + Math.cos(k*0.5236)*q, Z + Math.sin(k*0.5236)*q))){ ok = false; break; } mn = Math.min(mn, h); mx = Math.max(mx, h); }
+        if(!ok) continue; var c = R + (mx - mn)*5; if(c < kn){ kn = c; naj = { x: X, z: Z, y: mn, sk: mx - mn }; } } }
+    if(naj) US.zaj.push([naj.x, naj.z, r]); return naj;
+  }
+  // najblizszy punkt na jezdni (poza plyta lotniska): tu staje sie autem, zeby zaliczyc miejsce, i tu przenosi teleport
+  function usDroga(x, z){ var b = null, bk = 1e9, L = TD.lot; for(var R = 0; R < 160 && R < bk + 3; R += 2){ var n = Math.max(1, Math.round(R*1.6)); for(var i = 0; i < n; i++){ var a = i/n*2*Math.PI, X = x + Math.cos(a)*R, Z = z + Math.sin(a)*R; if(tdOdleglosc(X, Z) > -3.5) continue; var ok = true; for(var k = 0; ok && k < L.length; k++) if(Math.abs(L[k].x - X) < L[k].ex + 2 && Math.abs(L[k].z - Z) < L[k].ez + 2) ok = false; if(ok && R < bk){ bk = R; b = { x: X, z: Z, odl: R }; } } } return b || { x: x, z: z, odl: 0 }; }
+  // model na wolnym miejscu: front do drogi (chyba ze podany kat), kolizje, zwraca miejsce i punkt na drodze
+  US.tp = {};
+  function usStaw(m, x, z, r, kol, o){
+    o = o || {}; var W = usWolne(x, z, r, o.max); if(!W) return null; var D = usDroga(W.x, W.z), ob = o.ob != null ? o.ob : Math.atan2(D.x - W.x, D.z - W.z);
+    var G = new THREE.Group(); G.position.set(W.x, W.y - (o.wkop || 0), W.z); G.rotation.y = ob; G.userData.usa = 1; (m.isObject3D ? [m] : m).forEach(function(q){ G.add(q); }); if(o.dod) o.dod(G); usDodaj(G, 0);
+    var c = Math.cos(ob), s = Math.sin(ob); (kol || [[0, 0, r*0.8]]).forEach(function(q){ buildings.push({ x: W.x + q[0]*c + q[1]*s, z: W.z - q[0]*s + q[1]*c, r: q[2] }); });
+    if(o.tp) US.tp[o.tp] = D; return { x: W.x, z: W.z, y: W.y, ob: ob, G: G, d: D };
+  }
+  function usTP(){ try{ TP_PLACES.forEach(function(g){ if(String(g.g).indexOf("USA") !== 0) return; g.items.forEach(function(q){ for(var n in US.tp) if(q.n.indexOf(n) >= 0){ q.x = +US.tp[n].x.toFixed(1); q.z = +US.tp[n].z.toFixed(1); } }); }); }catch(e){} }
   // okna wiezowca: tekstura pieter (3,7 m) i przesel (1,5 m), czesc okien zapalona
   var US_OKNA = {};
   function usOkna(kol, rama, ziarno){
@@ -47932,12 +47723,10 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
   }
   // wiezowiec: prostopadloscian z oknami w prawdziwej skali pieter (16 rzedow tekstury = 16 pieter po 3,7 m)
   function usWiezowiec(par, w, d, h, x, z, kol, rama, ziarno, dach){
-    var t = usOkna(kol, rama, ziarno).clone(); t.needsUpdate = true;
-    t.repeat.set(Math.max(1, Math.round(w*US_M/12)), Math.max(1, Math.round(h*US_M/(3.7*16))));
-    var m = new THREE.MeshStandardMaterial({ map: t, roughness: 0.35, metalness: 0.4, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.25 });
-    var mDach = usMat(dach || 0x3a3d42, 0.8);
-    var b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), [m, m, mDach, mDach, m, m]); b.position.set(x, h/2, z); par.add(b);
-    return b;
+    var l = function(c){ return [1, 3, 5].map(function(i){ return Math.pow(parseInt(c.substr(i, 2), 16)/255, 2.2); }); }, r = l(rama), s = l(kol), jas = (r[0] + r[1] + r[2])/3;
+    var typ = kol === "#6d5a40" ? "hotel" : ziarno < 30 ? "kamien" : jas > 0.42 ? "kamien" : jas > 0.22 && ziarno % 2 ? "beton" : "szklo", m = typ === "szklo" ? 0.8 : 0.68, odc = [[1, 0.94, 0.84], [1, 0.86, 0.72], [0.92, 0.95, 1]][ziarno % 3];
+    var b = window.__zabytki.wiezowiec(w, d, h, { typ: typ, z: ziarno*37 + 11, dach: typ === "hotel" ? 0 : ziarno < 23 || (ziarno >= 40 && ziarno < 50), kol: r.map(function(v, i){ return v*m*(typ === "szklo" ? 1 : odc[i]); }), szyba: s.map(function(v, i){ return Math.min(0.12, v*1.6 + [0.02, 0.035, 0.05][i]); }) });
+    b.position.set(x, h/2, z); par.add(b); return b;
   }
   function usZnak(par, l1, l2, w, h, bg, fg, x, y, z, ry){
     var s = marsSignMesh(l1, l2, w, h, bg, fg); s.position.set(x, y, z); if(ry) s.rotation.y = ry; par.add(s); return s;
@@ -47959,10 +47748,9 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
 
   // ================= NOWY JORK =================
   function usNowyJork(){
-    var C = usP(40.758, -73.985);                                   // Midtown
-    var G = usGrupa(C.x, C.z);
+    var C = usP(40.758, -73.985), Z = window.__zabytki, M;                                   // Midtown
     // Empire State Building: dach 381 m, iglica do 443 m; podstawa 130 x 57 m, uskoki na 6., 30., 72. i 81. pietrze
-    var esb = new THREE.Group(); esb.position.set(0, 0, -33); G.add(esb);                    // 34th St, na poludnie od Times Square
+    var esb = new THREE.Group();
     var wap = 0x8e8a7e;
     usWiezowiec(esb, usS(130), usS(57), usS(21), 0, 0, "#3b3f45", "#b8b2a2", 11, wap);
     usWiezowiec(esb, usS(92), usS(52), usS(110), 0, 0, "#3b3f45", "#b8b2a2", 12, wap).position.y = usS(21) + usS(110)/2;
@@ -47972,273 +47760,124 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
     usCyl(esb, usS(6), usS(9), usS(18), usMat(0xc8c4b6, 0.5, 0.3), 0, usS(390), 0, 16);
     usCyl(esb, usS(1), usS(3), usS(53), usMat(0xd0d0d0, 0.3, 0.8), 0, usS(399) + usS(26), 0, 8);
     var lamp = new THREE.Mesh(new THREE.SphereGeometry(0.6, 8, 6), usMat(0xff2020, 0.3, 0, 0xff2020)); lamp.position.y = usS(443); esb.add(lamp);
-    // One World Trade Center: 541 m z iglica, dach 417 m; podstawa kwadrat 61 m, gora kwadrat obrocony o 45 st. (osiem trojkatow)
-    var wtc = new THREE.Group(); wtc.position.set(-34, 0, 46); G.add(wtc);
-    (function(){
-      var a = usS(61)/2, b = usS(30)/2, h = usS(417), y0 = usS(57), P = [], I = [];
-      var dol = [[a, a], [-a, a], [-a, -a], [a, -a]], gora = [[b*Math.SQRT2, 0], [0, b*Math.SQRT2], [-b*Math.SQRT2, 0], [0, -b*Math.SQRT2]];
-      for(var k = 0; k < 4; k++){
-        var d1 = dol[k], d2 = dol[(k + 1) % 4], g1 = gora[(k + 1) % 4], g0 = gora[k];
-        P.push(d1[0], y0, d1[1], d2[0], y0, d2[1], g1[0], h, g1[1]);       // trojkat podstawy
-        P.push(d1[0], y0, d1[1], g1[0], h, g1[1], g0[0], h, g0[1]);         // trojkat od gory
-      }
-      var geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); geo.computeVertexNormals();
-      var sz = new THREE.MeshStandardMaterial({ color: 0x9fbccf, metalness: 0.75, roughness: 0.12, emissive: 0x203040, emissiveIntensity: 0.4, side: THREE.DoubleSide });
-      wtc.add(new THREE.Mesh(geo, sz));
-      usBox(wtc, usS(61), usS(57), usS(61), usMat(0xb9c2c8, 0.4, 0.6), 0, usS(57)/2, 0);
-      usBox(wtc, usS(30)*Math.SQRT1_2*1.4, usS(8), usS(30)*Math.SQRT1_2*1.4, usMat(0x5a6168, 0.5, 0.6), 0, usS(421), 0).rotation.y = Math.PI/4;
-      usCyl(wtc, usS(0.8), usS(2.5), usS(124), usMat(0xe8e8e8, 0.3, 0.8), 0, usS(425) + usS(62), 0, 8);
-    })();
+    M = usStaw(esb, C.x, C.z - 33, 19.5, [[-10, 0, 8.5], [0, 0, 8.5], [10, 0, 8.5]], { tp: "Empire State" }); if(M) usMiejsce("EMPIRE STATE BUILDING", M.d.x, M.d.z, 10, 700, 0, [["radek", "Empire State. 381 metrów do dachu, zbudowany w 410 dni w 1931. Zapisuję."], ["seba", "King Kong tu siedzial. Ja bym nie wlazl nawet na trzecie pietro."]]);
+    // One World Trade Center: 541 m z iglica, dach 417 m; podstawa kwadrat 61 m, gora kwadrat obrocony o 45 st.
+    usStaw(Z.wtc(), C.x - 34, C.z + 46, 12.5, [[0, 0, 10]]);
     // Chrysler Building: 319 m, korona ze stali nierdzewnej (7 lukow z trojkatnymi oknami) i iglica
-    var chr = new THREE.Group(); chr.position.set(30, 0, -22); G.add(chr);
+    var chr = new THREE.Group();
     usWiezowiec(chr, usS(60), usS(60), usS(60), 0, 0, "#30343a", "#cfc9b8", 21, 0x777777);
     var c2 = usWiezowiec(chr, usS(40), usS(40), usS(180), 0, 0, "#30343a", "#cfc9b8", 22, 0x777777); c2.position.y = usS(60) + usS(90);
-    var inox = usMat(0xe4e8ec, 0.15, 1.0);
-    for(var k = 0; k < 7; k++){
-      var r = usS(20 - k*2.6), y = usS(240) + k*usS(7.5);
-      var luk = new THREE.Mesh(new THREE.CylinderGeometry(r*0.82, r, usS(7.5), 4, 1), inox); luk.rotation.y = Math.PI/4; luk.position.y = y + usS(3.75); chr.add(luk);
-    }
-    usCyl(chr, 0.05, usS(2.4), usS(27), inox, 0, usS(292.5) + usS(13.5), 0, 8);
+    var kor = window.__zabytki.koronaChryslera(usS(36), usS(56)); kor.position.y = usS(240); chr.add(kor);
+    usStaw(chr, C.x + 30, C.z - 22, 12, [[0, 0, 10]]);
+    // Times Square: ekrany po obu stronach najblizszej ulicy
+    var ts = usDroga(C.x, C.z);
+    [["DJ WODA · 103.2 FM", "#ff3df0"], ["HAJS NA BUSA", "#ffd23f"], ["PRIUS XW20 · HYBRID", "#3dd2ff"], ["KEBAB 24H · BROADWAY", "#ff7a2a"], ["POLSKI SKLEP · PIEROGI", "#ff3d3d"], ["SEBA ZIOM · LIVE", "#5aff7a"]].forEach(function(a, q){
+      var g = new THREE.Group(), b = usS(30), y = usS(28); [-1, 1].forEach(function(e){ usBox(g, 0.35, y + 2, 0.35, usMat(0x23262b, 0.5, 0.5), e*b*0.36, (y + 2)/2 - 0.6, -0.35); }); usBox(g, b + 0.5, usS(11) + 0.5, 0.4, usMat(0x15171b, 0.6, 0.4), 0, y, -0.25);
+      usNeon(g, a[0], b, usS(11), a[1], 0, y, 0.03, 0); usStaw(g, ts.x, ts.z, 3.2, [[-b*0.36, -0.35, 0.5], [b*0.36, -0.35, 0.5]]);
+    });
+    US.tp["Times Square"] = ts; usMiejsce("TIMES SQUARE", ts.x, ts.z, 10, 600, 0, [["seba", "Mordo, ekrany wiekszy niż nasz blok. I na jednym jest DJ WODA!"], ["radek", "Times Square. Sto tysięcy ludzi dziennie, a my stoimy Priusem na środku."]]);
     // reszta Midtown: wiezowce 100-300 m na siatce ulic Manhattanu (kwartaly 80 x 274 m, aleje 30 m)
     var s = 7; function rnd(){ s = (s*16807) % 2147483647; return s/2147483647; }
     var kol = ["#2f3a46", "#3a3a3e", "#2a3440", "#454039"], ram = ["#c8c2b4", "#9aa4ad", "#7d8790", "#d6d0c2"];
     for(var i = -3; i <= 3; i++) for(var j = -2; j <= 2; j++){
-      var bx = i*usS(110), bz = j*usS(280)*0.42;
-      if(usWoda(C.x + bx, C.z + bz)) continue;                                  // nie stawiamy wiezowcow w oceanie
-      if(Math.hypot(bx, bz + 33) < 22 || Math.hypot(bx + 34, bz - 46) < 18 || Math.hypot(bx - 30, bz + 22) < 16) continue;
-      if(j === 0 && Math.abs(i) <= 1) continue;                                 // Times Square
-      var h = usS(70 + 230*Math.pow(rnd(), 1.6)), w = usS(35 + rnd()*30), d = usS(30 + rnd()*30), q = (rnd()*4)|0;
-      usWiezowiec(G, w, d, h, bx + (rnd() - 0.5)*4, bz + (rnd() - 0.5)*4, kol[q], ram[q], 31 + i*7 + j, 0x4a4d52);
-      buildings.push({ x: C.x + bx, z: C.z + bz, r: Math.max(w, d)*0.55 });
+      var bx = i*usS(110), bz = j*usS(280)*0.42, h = usS(70 + 230*Math.pow(rnd(), 1.6)), w = usS(35 + rnd()*30), d = usS(30 + rnd()*30), q = (rnd()*4)|0, g = new THREE.Group();
+      if(Math.hypot(C.x + bx - 9883.5, C.z + bz - 693.3) < 34) continue;                                        // Liberty Island
+      usWiezowiec(g, w, d, h, 0, 0, kol[q], ram[q], 31 + i*7 + j, 0x4a4d52); usStaw(g, C.x + bx, C.z + bz, Math.hypot(w, d)/2, [[0, 0, Math.max(w, d)*0.55]], { max: 36 });
     }
-    // Times Square: ekrany
-    var ts = new THREE.Group(); ts.position.set(0, 0, 0); G.add(ts);
-    [["DJ WODA · 103.2 FM", "#ff3df0"], ["HAJS NA BUSA", "#ffd23f"], ["PRIUS XW20 · HYBRID", "#3dd2ff"], ["KEBAB 24H · BROADWAY", "#ff7a2a"], ["POLSKI SKLEP · PIEROGI", "#ff3d3d"], ["SEBA ZIOM · LIVE", "#5aff7a"]].forEach(function(a, q){
-      var sx = (q % 2 ? 1 : -1)*usS(55), sz = (q - 2.5)*usS(18);
-      var slup = usBox(ts, 0.6, usS(40), 0.6, usMat(0x2a2a2a), sx, usS(20), sz);
-      usNeon(ts, a[0], usS(30), usS(11), a[1], sx - (q % 2 ? 0.4 : -0.4), usS(28), sz, q % 2 ? -Math.PI/2 : Math.PI/2);
-    });
-    usDodaj(G, 0);
-    buildings.push({ x: C.x, z: C.z - 33, r: 17 }, { x: C.x - 34, z: C.z + 46, r: 10 }, { x: C.x + 30, z: C.z - 22, r: 10 });
-    usMiejsce("TIMES SQUARE", C.x, C.z + usS(14), 10, 600, 0, [["seba", "Mordo, ekrany wiekszy niż nasz blok. I na jednym jest DJ WODA!"], ["radek", "Times Square. Sto tysięcy ludzi dziennie, a my stoimy Priusem na środku."]]);
-    usMiejsce("EMPIRE STATE BUILDING", C.x, C.z - 14, 6, 700, 0, [["radek", "Empire State. 381 metrów do dachu, zbudowany w 410 dni w 1931. Zapisuję."], ["seba", "King Kong tu siedzial. Ja bym nie wlazl nawet na trzecie pietro."]]);
     // Statua Wolnosci (Liberty Island): 93 m z cokolem; fort gwiazdzisty (11 ramion), cokol 47 m, posag 46 m
-    var L = usGrupa(C.x - 10, C.z + 45);
-    (function(){
-      var gw = new THREE.Shape(); for(var q = 0; q < 22; q++){ var a = q/22*2*Math.PI, r = q % 2 ? usS(36) : usS(52); gw[q ? "lineTo" : "moveTo"](Math.cos(a)*r, Math.sin(a)*r); }
-      var fort = new THREE.Mesh(new THREE.ExtrudeGeometry(gw, { depth: usS(8), bevelEnabled: false }), usMat(0xb8ab8e, 0.9)); fort.rotation.x = -Math.PI/2; L.add(fort);
-      var granit = usMat(0xc4b89c, 0.85);
-      usBox(L, usS(28), usS(8), usS(28), granit, 0, usS(12), 0);
-      var cok = new THREE.Mesh(new THREE.CylinderGeometry(usS(13)*Math.SQRT2, usS(17)*Math.SQRT2, usS(27), 4), granit); cok.rotation.y = Math.PI/4; cok.position.y = usS(16) + usS(13.5); L.add(cok);
-      usBox(L, usS(20), usS(4), usS(20), granit, 0, usS(45), 0);
-      var miedz = usMat(0x5fa391, 0.55, 0.35);
-      var szata = new THREE.Mesh(new THREE.LatheGeometry([[usS(7), 0], [usS(6.4), usS(8)], [usS(5.2), usS(18)], [usS(4.4), usS(26)], [usS(3.4), usS(30)], [usS(2.4), usS(32)], [0.01, usS(33)]].map(function(p){ return new THREE.Vector2(p[0], p[1]); }), 18), miedz);
-      szata.position.y = usS(47); L.add(szata);
-      var glowa = new THREE.Mesh(new THREE.SphereGeometry(usS(2.6), 16, 12), miedz); glowa.position.set(0, usS(47) + usS(34.5), 0); glowa.scale.set(1, 1.2, 1); L.add(glowa);
-      for(var q2 = 0; q2 < 7; q2++){ var a2 = -Math.PI/2 + (q2 - 3)*0.38, pr = new THREE.Mesh(new THREE.ConeGeometry(usS(0.6), usS(3.6), 6), miedz);
-        pr.position.set(Math.sin(a2)*usS(2.6), usS(47) + usS(36.5), Math.cos(a2)*usS(-2.6)); pr.rotation.set(-Math.cos(a2)*0.9, 0, Math.sin(a2)*0.9); L.add(pr); }
-      var reka = new THREE.Mesh(new THREE.CylinderGeometry(usS(0.9), usS(1.3), usS(12.8), 10), miedz); reka.position.set(usS(3.4), usS(47) + usS(36), 0); reka.rotation.z = -0.18; L.add(reka);
-      var poch = usCyl(L, usS(1.2), usS(0.8), usS(3), usMat(0xd8b24a, 0.3, 0.9), usS(4.6), usS(47) + usS(43.5), 0, 12);
-      var plom = new THREE.Mesh(new THREE.ConeGeometry(usS(1.2), usS(3.2), 12), new THREE.MeshStandardMaterial({ color: 0xffc040, emissive: 0xffa020, emissiveIntensity: 1.4, metalness: 0.8, roughness: 0.2 })); plom.position.set(usS(4.6), usS(47) + usS(46.5), 0); L.add(plom);
-      var tab = usBox(L, usS(4), usS(5.5), usS(1), miedz, -usS(3.2), usS(47) + usS(24), usS(-1.5)); tab.rotation.z = 0.3;
-    })();
-    usDodaj(L, usS(40));
-    usMiejsce("STATUA WOLNOŚCI", L.position.x, L.position.z + usS(60), 10, 800, 0, [["radek", "Statua Wolnosci. 93 metry z cokolem, prezent od Francji z 1886. Miedz zzieleniala od deszczu."], ["seba", "Mordo, pochodnia w gorze jak Drab z kebabem o trzeciej w nocy."]]);
+    var L = usZabytek("wolnosc", 9883.5, 693.3, -2.4, [[0, 0, 13]]);   // Liberty Island: na wodzie, twarza do nabrzeza
+    var sw = usDroga(9883.5, 693.3); US.tp["Statua Woln"] = sw; usMiejsce("STATUA WOLNOŚCI", sw.x, sw.z, 10, 800, 0, [["radek", "Statua Wolnosci. 93 metry z cokolem, prezent od Francji z 1886. Miedz zzieleniala od deszczu."], ["seba", "Mordo, pochodnia w gorze jak Drab z kebabem o trzeciej w nocy."]]);
   }
 
   // ================= CHICAGO + JACKOWO =================
   function usChicago(){
-    var C = usP(41.8789, -87.6359), G = usGrupa(C.x, C.z);
+    var C = usP(41.8789, -87.6359), Z = window.__zabytki, M;
     // Willis Tower: 442 m dach, anteny do 527 m; 9 rur 23 x 23 m o roznych wysokosciach (50, 66, 90, 108 pieter)
-    var wt = new THREE.Group(); G.add(wt);
+    var wt = new THREE.Group();
     var hp = [[90, 66, 50], [108, 108, 66], [90, 90, 50]];          // pietra w rzedach 3 x 3
     for(var i = 0; i < 3; i++) for(var j = 0; j < 3; j++){
       var h = usS(hp[i][j]*4.09), b = usWiezowiec(wt, usS(23), usS(23), h, (j - 1)*usS(23), (i - 1)*usS(23), "#1b1d21", "#26292e", 40 + i*3 + j, 0x1d1f23);
     }
     usCyl(wt, usS(0.8), usS(1.6), usS(85), usMat(0xdddddd, 0.3, 0.8), -usS(5), usS(442) + usS(42), usS(4), 8);
     usCyl(wt, usS(0.8), usS(1.6), usS(85), usMat(0xdddddd, 0.3, 0.8), usS(6), usS(442) + usS(42), usS(4), 8);
+    M = usStaw(wt, C.x, C.z, 14, [[0, 0, 12]], { tp: "Willis" }); if(M) usMiejsce("WILLIS TOWER", M.d.x, M.d.z, 10, 600, 0, [["radek", "Willis Tower. 442 metry, dziewiec rur jak wiazka olowkow. Do 1998 najwyższy na świecie."], ["seba", "Na 103. pietrze jest szklany balkon. Ja tam nie wejde, mordo, ja mam lek wysokosci od Brwinowa."]]);
     var s = 3; function rnd(){ s = (s*16807) % 2147483647; return s/2147483647; }
     for(var q = 0; q < 26; q++){
-      var bx = (rnd() - 0.5)*120, bz = (rnd() - 0.5)*90; if(Math.hypot(bx, bz) < 26 || usWoda(C.x + bx, C.z + bz)) continue;   // jezioro Michigan od wschodu
-      var w = usS(30 + rnd()*30), h = usS(60 + 190*Math.pow(rnd(), 1.5));
-      usWiezowiec(G, w, w*(0.7 + rnd()*0.6), h, bx, bz, "#2c3238", "#a8aeb4", 60 + q, 0x444444);
-      buildings.push({ x: C.x + bx, z: C.z + bz, r: w*0.6 });
+      var bx = (rnd() - 0.5)*120, bz = (rnd() - 0.5)*90, w = usS(30 + rnd()*30), d = w*(0.7 + rnd()*0.6), h = usS(60 + 190*Math.pow(rnd(), 1.5)), g = new THREE.Group();
+      usWiezowiec(g, w, d, h, 0, 0, "#2c3238", ["#a8aeb4", "#cfc6b2", "#8f979e", "#c9b9a0"][q % 4], 60 + q, 0x444444); usStaw(g, C.x + bx, C.z + bz, Math.hypot(w, d)/2, [[0, 0, Math.max(w, d)*0.55]], { max: 45 });
     }
-    usDodaj(G, 18);
-    usMiejsce("WILLIS TOWER", C.x, C.z + 24, 9, 600, 0, [["radek", "Willis Tower. 442 metry, dziewiec rur jak wiazka olowkow. Do 1998 najwyższy na świecie."], ["seba", "Na 103. pietrze jest szklany balkon. Ja tam nie wejde, mordo, ja mam lek wysokosci od Brwinowa."]]);
     // Jackowo: polska dzielnica przy Milwaukee Avenue (ok. 6 km na polnocny zachod od Loop)
-    var J = usP(41.927, -87.723), H = usGrupa(J.x, J.z);
-    var cegla = usMat(0x8a4a34, 0.95), cegla2 = usMat(0x7a3e2c, 0.95), szyba = usMat(0x2a3c48, 0.2, 0.5);
+    var J = usP(41.927, -87.723);
     [["DELIKATESY POLSKIE", "pierogi · kiełbasa · Żywiec"], ["APTEKA · PHARMACY", "mówimy po polsku"], ["BIURO PODRÓŻY POLONIA", "Chicago — Kraków · LOT"], ["PIEKARNIA · BAKERY", "pączki · chleb na zakwasie"], ["KANTOR · WYMIANA", "dolar · złoty"]].forEach(function(a, q){
-      var x = (q - 2)*13, k = new THREE.Group(); k.position.set(x, 0, 0); H.add(k);
-      usBox(k, 12, 9, 10, q % 2 ? cegla : cegla2, 0, 4.5, 0);
-      usBox(k, 8, 3, 0.2, szyba, 0, 2.2, 5.05);
-      usZnak(k, a[0], a[1], 11, 2.2, q === 0 ? "#b0172a" : "#1c2a44", "#ffffff", 0, 6.0, 5.15);
-      var fl = new THREE.Group(); fl.position.set(5.6, 7.2, 5.4); k.add(fl);
+      var x = (q - 2)*17, k = new THREE.Group(); k.add(Z.kamienica(12, 10, 12.6, [[0.26, 0.085, 0.05], [0.30, 0.13, 0.075], [0.22, 0.07, 0.045]][q % 3]));
+      usZnak(k, a[0], a[1], 11, 2.2, q === 0 ? "#b0172a" : "#1c2a44", "#ffffff", 0, 3.95, 5.55);
+      var fl = new THREE.Group(); fl.position.set(5.6, 7.2, 5.5); k.add(fl);
       usBox(fl, 0.06, 2.4, 0.06, usMat(0x888888), 0, 0, 0);
       usBox(fl, 1.6, 0.5, 0.02, usMat(0xf4f4f4), 0.8, 0.95, 0); usBox(fl, 1.6, 0.5, 0.02, usMat(0xd4213d), 0.8, 0.45, 0);
-      buildings.push({ x: J.x + x, z: J.z, r: 6 });
+      if(q === 0) usNeon(k, "JACKOWO · WITAMY", 11, 1.7, "#ff4a5a", 0, 14.3, 4.9);
+      var N = usStaw(k, J.x + x, J.z - 40, 7.9, [[-3, 0, 5], [3, 0, 5]], q ? null : { tp: "Jackowo" }); if(q === 0 && N) US.jackowo = usMiejsce("JACKOWO · DELIKATESY", N.d.x, N.d.z, 9, 0, 0, null);
     });
-    usNeon(H, "JACKOWO · WITAMY", 22, 3, "#ff4a5a", 0, 12.5, 5.3);
-    usDodaj(H, 0);
-    US.jackowo = usMiejsce("JACKOWO · DELIKATESY", J.x - 26, J.z + 9, 6, 0, 0, null);
   }
 
   // ================= WASZYNGTON =================
   function usWaszyngton(){
-    var C = usP(38.8895, -77.0353), G = usGrupa(C.x, C.z);       // National Mall
-    var biel = usMat(0xf2efe6, 0.8), marmur = usMat(0xe8e2d4, 0.7);
-    // Washington Monument: 169,3 m, podstawa 16,8 m, u gory 10,5 m, piramidion 16,8 m
-    var wm = new THREE.Mesh(new THREE.CylinderGeometry(usS(10.5)*Math.SQRT1_2, usS(16.8)*Math.SQRT1_2, usS(152.5), 4), marmur); wm.rotation.y = Math.PI/4; wm.position.y = usS(76.25); G.add(wm);
-    var pir = new THREE.Mesh(new THREE.ConeGeometry(usS(10.5)*Math.SQRT1_2, usS(16.8), 4), marmur); pir.rotation.y = Math.PI/4; pir.position.y = usS(152.5) + usS(8.4); G.add(pir);
-    // Bialy Dom (1,5 km na polnoc): 51 x 26 m, 21 m wysokosci, portyk z kolumnami
-    var wh = new THREE.Group(); wh.position.set(0, 0, -40); G.add(wh);                            // (naprawde 1,6 km na polnoc — scisniete jak cala mapa zabytkow)
-    usBox(wh, usS(51), usS(18), usS(26), biel, 0, usS(9), 0);
-    usBox(wh, usS(53), usS(1.6), usS(28), biel, 0, usS(18.8), 0);
-    for(var q = -3; q <= 3; q++) usCyl(wh, usS(0.7), usS(0.8), usS(14), biel, q*usS(2.6), usS(7), usS(16), 12);
-    var portyk = usBox(wh, usS(20), usS(1.2), usS(8), biel, 0, usS(14.6), usS(15));
-    var flaga = new THREE.Group(); flaga.position.set(0, usS(19.6), 0); wh.add(flaga);
-    usBox(flaga, 0.08, 3.2, 0.08, usMat(0x999999), 0, 1.6, 0);
-    var cvF = document.createElement("canvas"); cvF.width = 190; cvF.height = 100; var cf = cvF.getContext("2d");
-    for(var p = 0; p < 13; p++){ cf.fillStyle = p % 2 ? "#ffffff" : "#b22234"; cf.fillRect(0, p*100/13, 190, 100/13 + 0.5); }
-    cf.fillStyle = "#3c3b6e"; cf.fillRect(0, 0, 76, 54); cf.fillStyle = "#ffffff"; for(var a = 0; a < 9; a++) for(var b = 0; b < (a % 2 ? 5 : 6); b++) cf.fillRect(4 + b*12 + (a % 2 ? 6 : 0), 3 + a*5.6, 2.4, 2.4);
-    var fl = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.0), new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(cvF), side: THREE.DoubleSide })); fl.position.set(0.98, 2.7, 0); flaga.add(fl);
-    // Kapitol (2,4 km na wschod): kopula 88 m, skrzydla 229 m
-    var cap = new THREE.Group(); cap.position.set(70, 0, 0); G.add(cap);                         // (naprawde 2,4 km na wschod)
-    usBox(cap, usS(229), usS(30), usS(60), biel, 0, usS(15), 0);
-    usCyl(cap, usS(30), usS(32), usS(18), biel, 0, usS(39), 0, 32);
-    for(var c = 0; c < 24; c++){ var a2 = c/24*2*Math.PI; usCyl(cap, usS(0.9), usS(0.9), usS(14), biel, Math.cos(a2)*usS(31.5), usS(37), Math.sin(a2)*usS(31.5), 8); }
-    var kop = new THREE.Mesh(new THREE.SphereGeometry(usS(29), 32, 16, 0, 2*Math.PI, 0, Math.PI/2), biel); kop.position.y = usS(48); kop.scale.y = 1.15; cap.add(kop);
-    usCyl(cap, usS(4), usS(5), usS(10), biel, 0, usS(86), 0, 16);
-    usCyl(cap, usS(1.2), usS(1.6), usS(6), usMat(0x6a5a3a, 0.5, 0.5), 0, usS(94), 0, 12);
-    usDodaj(G, usS(10));
-    buildings.push({ x: C.x, z: C.z - 40, r: usS(28) }, { x: C.x + 70 - usS(80), z: C.z, r: usS(30) }, { x: C.x + 70, z: C.z, r: usS(36) }, { x: C.x + 70 + usS(80), z: C.z, r: usS(30) });
-    usMiejsce("BIAŁY DOM", C.x, C.z - 40 + usS(40), 8, 700, 0, [["seba", "Mordo, tu mieszka prezydent. Zatrąbię?"], ["radek", "Bialy Dom. 132 pokoje, 35 lazienek. My mamy jedna na cztery osoby w bloku."]]);
-    usMiejsce("WASHINGTON MONUMENT", C.x, C.z + usS(30), 8, 500, 0, [["radek", "Obelisk Waszyngtona: 169 metrów marmuru. Widać zmiane koloru kamienia na wysokosci 46 metrów — budowe przerwala wojna secesyjna."], ["seba", "Wielki olowek. Radek, zapisz nim coś."]]);
+    var C = usP(38.8895, -77.0353), Z = window.__zabytki, M;       // National Mall; Bialy Dom 1,6 km na polnoc, Kapitol 2,4 km na wschod (scisniete jak cala mapa zabytkow)
+    M = usStaw(Z.obelisk(), C.x, C.z, 9.2, [[0, 0, 3]], { tp: "Washington Mon" }); if(M) usMiejsce("WASHINGTON MONUMENT", M.d.x, M.d.z, 10, 500, 0, [["radek", "Obelisk Waszyngtona: 169 metrów marmuru. Widać zmiane koloru kamienia na wysokosci 46 metrów — budowe przerwala wojna secesyjna."], ["seba", "Wielki olowek. Radek, zapisz nim coś."]]);
+    M = usStaw(Z.bialyDom(), C.x, C.z - 40, 21, [[-6, 0, 6.2], [0, 1, 7], [6, 0, 6.2], [-13, -1, 3], [13, -1, 3], [-18, -1, 3], [18, -1, 3]], { tp: "Biały Dom" }); if(M) usMiejsce("BIAŁY DOM", M.d.x, M.d.z, 10, 700, 0, [["seba", "Mordo, tu mieszka prezydent. Zatrąbię?"], ["radek", "Bialy Dom. 132 pokoje, 35 lazienek. My mamy jedna na cztery osoby w bloku."]]);
+    usStaw(Z.kapitol(), C.x + 70, C.z, 28.5, [[-22, 0, 7.5], [-11, 0, 7], [0, 1, 9.5], [11, 0, 7], [22, 0, 7.5]], { tp: "Kapitol" });
   }
 
   // ================= ST. LOUIS: GATEWAY ARCH =================
   function usLuk(){
-    var C = usP(38.6247, -90.1848), G = usGrupa(C.x, C.z);
-    // luk lancuchowy obciazony (oficjalne rownanie, stopy): y = 625,0925 - 68,7672*cosh(3,0022*x/299,2239), |x| <= 299,2239;
-    // przekroj: trojkat rownoboczny, bok 54 ft przy ziemi, 17 ft na szczycie (wymiary w osi ciezkosci)
-    var FT = 0.3048, pkt = [];
-    for(var i = 0; i <= 80; i++){ var x = -299.2239 + 598.4478*i/80, y = 625.0925 - 68.7672*Math.cosh(3.0022*x/299.2239); pkt.push([usS(x*FT), usS(Math.max(0, y)*FT)]); }
-    var inox = usMat(0xdfe4e8, 0.18, 1.0), P = [], I = [];
-    for(var k = 0; k < pkt.length; k++){
-      var p = pkt[k], q = pkt[Math.min(pkt.length - 1, k + 1)], r = pkt[Math.max(0, k - 1)];
-      var tx = q[0] - r[0], ty = q[1] - r[1], tl = Math.hypot(tx, ty) || 1; tx /= tl; ty /= tl;
-      var nx = -ty, ny = tx;                                                        // normalna w plaszczyznie luku
-      var hgt = Math.max(0, Math.min(1, p[1]/usS(192))), bok = usS((54 + (17 - 54)*hgt)*FT), rr = bok/Math.sqrt(3);
-      for(var e = 0; e < 3; e++){ var a = e*2*Math.PI/3 + Math.PI/2, u = Math.cos(a)*rr, w = Math.sin(a)*rr; P.push(p[0] + nx*u, p[1] + ny*u, w); }
-    }
-    for(var k2 = 0; k2 < pkt.length - 1; k2++) for(var e2 = 0; e2 < 3; e2++){
-      var a0 = k2*3 + e2, a1 = k2*3 + (e2 + 1) % 3, b0 = a0 + 3, b1 = a1 + 3; I.push(a0, b0, a1, a1, b0, b1);
-    }
-    var geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); geo.setIndex(I); geo.computeVertexNormals();
-    var m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xdfe4e8, roughness: 0.18, metalness: 1.0, side: THREE.DoubleSide })); G.add(m);
-    usDodaj(G, 0);
-    buildings.push({ x: C.x - usS(299.2*FT), z: C.z, r: 5 }, { x: C.x + usS(299.2*FT), z: C.z, r: 5 });
+    var C = usP(38.6247, -90.1848);
+    usZabytek("gateway", 9236.3, 742.2, 0.3927, [[-31.5, 0, 4.2], [31.5, 0, 4.2]]);
     usMiejsce("GATEWAY ARCH", C.x, C.z + 14, 10, 600, 0, [["radek", "Gateway Arch: 192 metry wysokosci i tyle samo szerokosci. Luk lancuchowy, rownanie z cosinusem hiperbolicznym. Piekne."], ["seba", "Mordo, McDonald's ma dwa takie. Tu dali jeden, ale porzadny."]]);
   }
 
   // ================= SEATTLE: SPACE NEEDLE =================
   function usSeattle(){
-    var C = usP(47.6205, -122.3493), G = usGrupa(C.x, C.z);
-    var biel = usMat(0xf2f2ee, 0.5, 0.3), zl = usMat(0xe8a62c, 0.4, 0.6);
-    // 184 m; talerz na 158 m (srednica 42 m), trzy pary nog zwezajace sie w talii na ok. 113 m
-    for(var k = 0; k < 3; k++){
-      var a = k*2*Math.PI/3;
-      [[-0.18, 1], [0.18, 1]].forEach(function(o){
-        var aa = a + o[0], dol = new THREE.Vector3(Math.cos(aa)*usS(18), 0, Math.sin(aa)*usS(18)), talia = new THREE.Vector3(Math.cos(aa)*usS(5), usS(113), Math.sin(aa)*usS(5)), gora = new THREE.Vector3(Math.cos(aa)*usS(9), usS(152), Math.sin(aa)*usS(9));
-        [[dol, talia], [talia, gora]].forEach(function(s){
-          var d = s[1].clone().sub(s[0]), n = new THREE.Mesh(new THREE.CylinderGeometry(usS(1.1), usS(1.5), d.length(), 8), biel);
-          n.position.copy(s[0]).add(s[1]).multiplyScalar(0.5); n.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); G.add(n);
-        });
-      });
-    }
-    usCyl(G, usS(3), usS(3), usS(158), usMat(0xcfcfc8, 0.6), 0, usS(79), 0, 12);                       // szyb wind
-    var talerz = new THREE.Mesh(new THREE.CylinderGeometry(usS(21), usS(14), usS(8), 40), zl); talerz.position.y = usS(158); G.add(talerz);
-    usCyl(G, usS(17), usS(21), usS(5), usMat(0x4a6a80, 0.15, 0.6), 0, usS(165), 0, 40);
-    var dach = new THREE.Mesh(new THREE.ConeGeometry(usS(17), usS(8), 40), biel); dach.position.y = usS(171.5); G.add(dach);
-    usCyl(G, 0.05, usS(1), usS(12), usMat(0xdddddd, 0.3, 0.8), 0, usS(181), 0, 8);
-    usDodaj(G, usS(18));
+    var C = usP(47.6205, -122.3493);
+    usZabytek("igla", 8063, 233, 0, [[0, 0, 7.2]]);
     usMiejsce("SPACE NEEDLE", C.x, C.z + 10, 8, 550, 0, [["radek", "Space Needle, Wystawa Swiatowa 1962. Talerz na 158 metrach, a w Seattle pada 150 dni w roku."], ["seba", "Wyglada jak kebab na patyku, mordo. Kosmiczny kebab."]]);
   }
 
   // ================= LOS ANGELES: HOLLYWOOD + SAN FRANCISCO: TRANSAMERICA =================
   function usKalifornia(){
-    var H = usP(34.1341, -118.3215), G = usGrupa(H.x, H.z);
-    // napis HOLLYWOOD: litery 13,7 m wysokosci, razem 110 m, na zboczu Mount Lee
-    var biel = usMat(0xf6f6f2, 0.6);
-    var cv = document.createElement("canvas"); cv.width = 128; cv.height = 128;
-    "HOLLYWOOD".split("").forEach(function(ch, i){
-      var c2 = document.createElement("canvas"); c2.width = 128; c2.height = 160; var c = c2.getContext("2d");
-      c.fillStyle = "#ffffff"; c.font = "bold 160px Arial, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(ch, 64, 88);
-      var t = new THREE.CanvasTexture(c2);
-      var lit = new THREE.Mesh(new THREE.PlaneGeometry(usS(10), usS(13.7)), new THREE.MeshStandardMaterial({ map: t, transparent: true, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.6 }));
-      lit.position.set((i - 4)*usS(12.2), usS(6.85) + i*0.15, 0); G.add(lit);
-      usBox(G, 0.15, usS(6), 0.15, usMat(0x555555), (i - 4)*usS(12.2), usS(3), -0.4);
-    });
-    usDodaj(G, 0);
+    var H = usP(34.1341, -118.3215), hx = 8222.3, hz = 1015.5, ho = -0.3927, h0 = terrainMeshY(hx, hz);
+    usZabytek("hollywood", hx, hz, ho, [[-24, 0, 3.4], [-18, 0, 3.4], [-12, 0, 3.4], [-6, 0, 3.4], [0, 0, 3.4], [6, 0, 3.4], [12, 0, 3.4], [18, 0, 3.4], [24, 0, 3.4]], function(x){ return terrainMeshY(hx + x*Math.cos(ho), hz - x*Math.sin(ho)) - h0; });
     usMiejsce("HOLLYWOOD SIGN", H.x, H.z + 14, 10, 700, 0, [["seba", "HOLLYWOOD. Mordo, kreci się film o nas. Tytul: Hajs na Busa."], ["radek", "Litery maja prawie 14 metrów. Do 1949 napis brzmial HOLLYWOODLAND."]]);
     // Transamerica Pyramid: 260 m, piramida czworoboczna z "uszami" szybow wind i iglica 65 m
-    var T = usP(37.7952, -122.4028), P = usGrupa(T.x, T.z);
-    var bialy = usMat(0xe9e6de, 0.6, 0.1);
-    var pir = new THREE.Mesh(new THREE.CylinderGeometry(usS(3), usS(53)*Math.SQRT1_2*1.0, usS(195), 4), bialy); pir.rotation.y = Math.PI/4; pir.position.y = usS(97.5); P.add(pir);
-    [-1, 1].forEach(function(s){ var u = new THREE.Mesh(new THREE.CylinderGeometry(usS(2), usS(9), usS(140), 4), bialy); u.rotation.y = Math.PI/4; u.position.set(s*usS(15), usS(100), 0); P.add(u); });
-    usCyl(P, 0.05, usS(3), usS(65), bialy, 0, usS(195) + usS(32.5), 0, 4);
-    usDodaj(P, usS(28));
-    usMiejsce("TRANSAMERICA PYRAMID", T.x, T.z + 10, 8, 450, 0, [["radek", "Transamerica Pyramid, 260 metrów. Ksztalt piramidy, żeby ulica dostala więcej slonca."], ["seba", "San Francisco. Tramwaj pod gore, mgla z oceanu i zimno w lipcu."]]);
+    var T = usP(37.7952, -122.4028), M = usStaw(window.__zabytki.transamerica(), T.x, T.z, 11.8, [[0, 0, 9.5]], { tp: "Transamerica" });
+    if(M) usMiejsce("TRANSAMERICA PYRAMID", M.d.x, M.d.z, 10, 450, 0, [["radek", "Transamerica Pyramid, 260 metrów. Ksztalt piramidy, żeby ulica dostala więcej slonca."], ["seba", "San Francisco. Tramwaj pod gore, mgla z oceanu i zimno w lipcu."]]);
   }
 
   // ================= LAS VEGAS: STRIP + RULETKA =================
   function usVegas(){
-    var C = usP(36.1147, -115.1728), G = usGrupa(C.x, C.z);
+    var C = usP(36.1147, -115.1728), Z = window.__zabytki, M;
+    // kasyno: wejscie i strefa ruletki
+    var ka = new THREE.Group(); ka.add(Z.artdeco(26, 15, 9.5, [0.10, 0.025, 0.15], [0.75, 0.50, 0.12])); usNeon(ka, "CASINO · RULETKA", 20, 3.4, "#ffd23f", 0, 12.2, 9.0); usNeon(ka, "$ 500 NA CZERWONE $", 13, 1.6, "#ff3a3a", 0, 3.7, 10.95);
+    M = usStaw(ka, C.x, C.z, 16, [[-7, 0, 7.5], [0, 0, 8.5], [7, 0, 7.5]], { tp: "kasyno" }); var K = M ? M.d : { x: C.x, z: C.z + 15 }; US.kasyno = { x: K.x, z: K.z, r: 9 };
     // Luxor: piramida 107 m, podstawa 183 m, czarne szklo, swiatlo w niebo (najmocniejsze na swiecie)
-    var lux = new THREE.Group(); lux.position.set(0, 0, 40); G.add(lux);
+    var lux = new THREE.Group();
     var py = new THREE.Mesh(new THREE.ConeGeometry(usS(183)*Math.SQRT1_2, usS(107), 4), new THREE.MeshStandardMaterial({ color: 0x0b0c10, metalness: 0.9, roughness: 0.08 })); py.rotation.y = Math.PI/4; py.position.y = usS(53.5); lux.add(py);
     var snop = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 1.6, 900, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0xcfe6ff, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false })); snop.position.y = usS(107) + 450; lux.add(snop);
-    // Stratosphere (Strat): wieza 350 m, kapsula na ok. 260-280 m
-    var st = new THREE.Group(); st.position.set(10, 0, -60); G.add(st);
-    var szary = usMat(0xd8d6cf, 0.6, 0.2);
-    for(var k = 0; k < 3; k++){ var a = k*2*Math.PI/3, n = new THREE.Mesh(new THREE.CylinderGeometry(usS(2.2), usS(6), usS(260), 8), szary); n.position.set(Math.cos(a)*usS(4), usS(130), Math.sin(a)*usS(4)); st.add(n); }
-    usCyl(st, usS(20), usS(14), usS(14), usMat(0x2b3d52, 0.2, 0.7), 0, usS(270), 0, 32);
-    usCyl(st, usS(18), usS(20), usS(8), szary, 0, usS(281), 0, 32);
-    usCyl(st, 0.1, usS(3), usS(60), usMat(0xffffff, 0.3, 0.6), 0, usS(285) + usS(30), 0, 8);
-    // Paris Las Vegas: wieza Eiffla w skali 1:2 (165 m) — kratownica z czterech nog i dwoch platform
-    var ef = new THREE.Group(); ef.position.set(-34, 0, -10); G.add(ef);
-    var brz = usMat(0x9a6a3a, 0.7, 0.4);
-    for(var k2 = 0; k2 < 4; k2++){
-      var a2 = Math.PI/4 + k2*Math.PI/2, dol = new THREE.Vector3(Math.cos(a2)*usS(35), 0, Math.sin(a2)*usS(35)), mid = new THREE.Vector3(Math.cos(a2)*usS(12), usS(58), Math.sin(a2)*usS(12)), top = new THREE.Vector3(Math.cos(a2)*usS(3), usS(140), Math.sin(a2)*usS(3));
-      [[dol, mid, 3.0], [mid, top, 1.8]].forEach(function(s){ var d = s[1].clone().sub(s[0]), n2 = new THREE.Mesh(new THREE.BoxGeometry(usS(s[2]), d.length(), usS(s[2])), brz); n2.position.copy(s[0]).add(s[1]).multiplyScalar(0.5); n2.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); ef.add(n2); });
-    }
-    usBox(ef, usS(34), usS(3), usS(34), brz, 0, usS(29), 0); usBox(ef, usS(20), usS(3), usS(20), brz, 0, usS(58), 0);
-    usCyl(ef, 0.05, usS(2), usS(25), brz, 0, usS(152), 0, 4);
-    // hotele Strip (Bellagio, Caesars, Venetian) i neony
-    [[38, -20, 120, 0xe8dcc6, "BELLAGIO"], [40, 10, 110, 0xf0ead8, "CAESARS PALACE"], [-38, 30, 145, 0xe2d8c0, "THE VENETIAN"], [-36, 64, 100, 0xd8cdb2, "FLAMINGO"]].forEach(function(h, q){
-      var b = usWiezowiec(G, usS(140), usS(30), usS(h[2]), h[0], h[1], "#6d5a40", "#" + h[3].toString(16), 80 + q, 0xb8aa90);
-      b.rotation.y = q % 2 ? 0.3 : -0.3;
-      usNeon(G, h[4], usS(60), usS(10), ["#ffd23f", "#ff3df0", "#3dd2ff", "#ff5a7a"][q], h[0] + (h[0] > 0 ? -usS(16) : usS(16)), usS(h[2]) + usS(8), h[1], h[0] > 0 ? -Math.PI/2 : Math.PI/2);
-      buildings.push({ x: C.x + h[0], z: C.z + h[1], r: usS(50) });
+    usStaw(lux, C.x, C.z + 40, 35, [[0, 0, 22], [16, 16, 8], [-16, 16, 8], [16, -16, 8], [-16, -16, 8]], { wkop: 0.4 });
+    // Stratosphere (Strat): wieza 350 m; Paris Las Vegas: wieza Eiffla w skali 1:2 (165 m)
+    usStaw(Z.strat(), C.x + 10, C.z - 60, 6.5, [[0, 0, 5]]);
+    var ef = Z.eiffel(); ef.scale.setScalar(0.49); usStaw(ef, C.x - 34, C.z - 10, 9.4, [[-6.8, -6.8, 2.4], [6.8, -6.8, 2.4], [-6.8, 6.8, 2.4], [6.8, 6.8, 2.4]]);
+    // hotele Strip (Bellagio z fontanna, Caesars, Venetian, Flamingo) i neony
+    [[38, -20, 120, 0xe8dcc6, "BELLAGIO"], [40, 10, 110, 0xf0ead8, "CAESARS PALACE"], [-38, 30, 145, 0xe2d8c0, "THE VENETIAN"], [-36, 64, 100, 0xd8a8a2, "FLAMINGO"]].forEach(function(h, q){
+      var g = new THREE.Group(), H = usS(h[2]), W = usS(118); usWiezowiec(g, W, usS(30), H, 0, 0, "#6d5a40", "#" + h[3].toString(16), 80 + q, 0xb8aa90); usWiezowiec(g, W*0.34, usS(38), H + 3, 0, 0, "#6d5a40", "#" + h[3].toString(16), 85 + q, 0xb8aa90);
+      usNeon(g, h[4], usS(60), usS(10), ["#ffd23f", "#ff3df0", "#3dd2ff", "#ff5a7a"][q], 0, H + 4.8, usS(16));
+      if(q === 0){ var woda = new THREE.Mesh(new THREE.CircleGeometry(6.5, 40), usMat(0x174a66, 0.05, 0.5)); woda.rotation.x = -Math.PI/2; woda.position.set(0, 0.45, 12); g.add(woda); var obr = new THREE.Mesh(new THREE.TorusGeometry(6.6, 0.32, 8, 48), usMat(0xcfc6b4, 0.8)); obr.rotation.x = Math.PI/2; obr.position.set(0, 0.35, 12); g.add(obr); }
+      usStaw(g, C.x + h[0], C.z + h[1], 18.5, [[-12, 0, 5.5], [-4, 0, 5.8], [4, 0, 5.8], [12, 0, 5.5]].concat(q ? [] : [[0, 12, 6.8]]));
     });
-    // fontanny Bellagio (jezioro 8,5 akra)
-    var woda = new THREE.Mesh(new THREE.CircleGeometry(usS(70), 40), usMat(0x2a6a9a, 0.1, 0.4)); woda.rotation.x = -Math.PI/2; woda.position.set(20, 0.15, -22); G.add(woda);
     // napis "Welcome to Fabulous Las Vegas" (1959, Betty Willis) — romb na dwoch slupach
-    var wn = new THREE.Group(); wn.position.set(0, 0, 110); G.add(wn);
+    var wn = new THREE.Group();
     usBox(wn, 0.6, 7, 0.6, usMat(0xf2f2f2), -2.6, 3.5, 0); usBox(wn, 0.6, 7, 0.6, usMat(0xf2f2f2), 2.6, 3.5, 0);
     var r = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 4.2), usMat(0xf6f3ea, 0.5, 0, 0x444444)); r.position.set(0, 8.4, 0); wn.add(r);
     usNeon(wn, "WELCOME · LAS VEGAS", 7.2, 1.8, "#ff2a2a", 0, 8.4, 0.05);
-    // kasyno: wejscie i strefa ruletki
-    var ka = new THREE.Group(); ka.position.set(0, 0, 0); G.add(ka);
-    usBox(ka, 30, 10, 18, usMat(0x2a0a3a, 0.6), 0, 5, 0);
-    usNeon(ka, "CASINO · RULETKA", 26, 4, "#ffd23f", 0, 12.5, 9.1);
-    usNeon(ka, "$ 500 NA CZERWONE $", 18, 2.4, "#ff3a3a", 0, 7.5, 9.1);
-    buildings.push({ x: C.x, z: C.z, r: 12 });
-    usDodaj(G, 0);
-    buildings.push({ x: C.x, z: C.z + 40, r: usS(70) }, { x: C.x + 10, z: C.z - 60, r: usS(14) }, { x: C.x - 34, z: C.z - 10, r: usS(25) });
-    US.kasyno = { x: C.x, z: C.z + 15, r: 7 };
-    usMiejsce("LAS VEGAS STRIP", C.x, C.z + 110 + 6, 8, 600, 0, [["seba", "VEGAS, MORDO! Tu się wygrywa busa w jedna noc. Albo traci Priusa."], ["radek", "Snop światła z Luxora widać z samolotu z 440 kilometrow. Zapisuję."]]);
+    M = usStaw(wn, C.x, C.z + 110, 4, [[-2.6, 0, 0.6], [2.6, 0, 0.6]], { tp: "Welcome" }); if(M) usMiejsce("LAS VEGAS STRIP", M.d.x, M.d.z, 10, 600, 0, [["seba", "VEGAS, MORDO! Tu się wygrywa busa w jedna noc. Albo traci Priusa."], ["radek", "Snop światła z Luxora widać z samolotu z 440 kilometrow. Zapisuję."]]);
   }
   // ruletka amerykanska: 38 przegrodek (1-36, 0, 00), 18 czerwonych — szansa 47,37%
   var US_CZERW = { 1:1, 3:1, 5:1, 7:1, 9:1, 12:1, 14:1, 16:1, 18:1, 19:1, 21:1, 23:1, 25:1, 27:1, 30:1, 32:1, 34:1, 36:1 };
@@ -48256,26 +47895,15 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
 
   // ================= MOUNT RUSHMORE =================
   function usRushmore(){
-    var C = usP(43.8791, -103.4591), G = usGrupa(C.x, C.z);
-    var granit = usMat(0xb9b2a6, 0.95), granit2 = usMat(0xa59d90, 0.95);
-    // masyw: sciana ok. 150 m szerokosci, glowy 18 m (Waszyngton, Jefferson, Roosevelt, Lincoln)
-    var g = new THREE.Mesh(new THREE.DodecahedronGeometry(usS(110), 1), granit2); g.scale.set(1.3, 0.75, 0.7); g.position.set(0, usS(40), -usS(55)); G.add(g);
-    [[-usS(36), usS(92), 0], [-usS(13), usS(88), -usS(6)], [usS(6), usS(84), -usS(10)], [usS(30), usS(86), -usS(2)]].forEach(function(h, i){
-      var gl = new THREE.Group(); gl.position.set(h[0], h[1], h[2] + usS(20)); G.add(gl);
-      var tw = new THREE.Mesh(new THREE.SphereGeometry(usS(8), 18, 14), granit); tw.scale.set(0.82, 1.15, 0.9); gl.add(tw);
-      var nos = new THREE.Mesh(new THREE.ConeGeometry(usS(1.6), usS(5), 8), granit); nos.rotation.x = Math.PI/2; nos.position.set(0, -usS(1), usS(7.2)); gl.add(nos);
-      usBox(gl, usS(10), usS(1.4), usS(3), granit, 0, usS(2.5), usS(6.2));
-      usBox(gl, usS(6), usS(1), usS(2), granit2, 0, -usS(4.8), usS(6.6));
-      if(i === 2){ usBox(gl, usS(9), usS(1.2), usS(1), usMat(0x6a655c, 0.6), 0, usS(1.8), usS(7.6)); }       // okulary Roosevelta
-    });
-    usDodaj(G, usS(60));
+    var C = usP(43.8791, -103.4591);
+    usZabytek("rushmore", 8752, 452, 0, [[-18, -3, 7.5], [-9, -2, 9], [0, -2, 9.5], [9, -2, 9], [18, -3, 7.5]]);
     usMiejsce("MOUNT RUSHMORE", C.x, C.z + usS(80), 10, 750, 0, [["radek", "Mount Rushmore: Waszyngton, Jefferson, Roosevelt i Lincoln. Glowy po 18 metrów, kute dynamitem 14 lat."], ["seba", "Mordo, wyrzezbiliby tu nas. Seba i Radek. Brakuje miejsca tylko na Draba."]]);
   }
 
   // ================= TEKSAS: CADILLAC RANCH, KIWONY, HOUSTON =================
   function usTeksas(){
     // Cadillac Ranch (Amarillo, 1974): 10 Cadillakow 1949-1963 wkopanych maska w ziemie pod katem 49-52 st.
-    var A = usP(35.1872, -101.9871), G = usGrupa(A.x, A.z);
+    var A = usP(35.1872, -101.9871), G = usGrupaW(A, 14); US.tp["Cadillac"] = { x: A.x, z: A.z + 8 };
     var kol = [0xe23a3a, 0x3ad2e2, 0xf2d23a, 0x9a3ae2, 0x3ae26a, 0xff8a2a, 0xffffff, 0xe23aa8, 0x2a6aff, 0xf2f2a2];
     for(var i = 0; i < 10; i++){
       var c = new THREE.Group(); c.position.set((i - 4.5)*2.4, 0, 0); c.rotation.x = -0.88; G.add(c);
@@ -48305,7 +47933,7 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
     usDodaj(H, 0);
     usMiejsce("POLA NAFTOWE · MIDLAND", K.x, K.z + 26, 9, 450, 0, [["radek", "Basen Permski. Teksas wydobywa tu ponad 5 milionow barylek dziennie. Kiwony ruszaja się jak metronom."], ["seba", "Mordo, tu benzyna lezy pod ziemia za darmo. Pod Brwinowem tylko ziemniaki."]]);
     // Houston: Space Center — Saturn V (110,6 m, 10,1 m srednicy) lezacy na kozlach
-    var S = usP(29.5518, -95.0981), N = usGrupa(S.x, S.z);
+    var S = usP(29.5518, -95.0981), N = usGrupaW(S, 19); US.tp["Saturn V"] = { x: S.x, z: S.z + usS(60) + 2 };
     var biel = usMat(0xf1f1ec, 0.6), czarny = usMat(0x16181c, 0.6);
     var st1 = new THREE.Mesh(new THREE.CylinderGeometry(usS(5.05), usS(5.05), usS(42), 28), biel); st1.rotation.z = Math.PI/2; st1.position.set(-usS(34), usS(8), 0); N.add(st1);
     for(var b = 0; b < 5; b++){ var pas = new THREE.Mesh(new THREE.CylinderGeometry(usS(5.1), usS(5.1), usS(2), 28), czarny); pas.rotation.z = Math.PI/2; pas.position.set(-usS(52) + b*usS(9), usS(8), 0); N.add(pas); }
@@ -48394,23 +48022,14 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
 
   // ================= MIAMI BEACH =================
   function usMiami(){
-    var C = usP(25.7826, -80.1300), G = usGrupa(C.x, C.z); G.rotation.y = Math.PI/2;    // Ocean Drive biegnie z polnocy na poludnie, fronty na wschod
-    var pastel = [0xf6c2d0, 0xbfe8e0, 0xf8e6a0, 0xc8d8f8, 0xf8d0b0, 0xe0c8f0];
+    var C = usP(25.7826, -80.1300), Z = window.__zabytki, pierw = null, akc = [[0.55, 0.08, 0.16], [0.03, 0.35, 0.33], [0.60, 0.30, 0.04], [0.05, 0.16, 0.45], [0.55, 0.12, 0.05], [0.28, 0.08, 0.42]];    // Ocean Drive
+    var pastel = [[0.62, 0.40, 0.44], [0.38, 0.58, 0.54], [0.64, 0.55, 0.30], [0.42, 0.50, 0.64], [0.64, 0.46, 0.34], [0.52, 0.42, 0.62]];
     ["COLONY", "BRETON", "CARLYLE", "PARK CENTRAL", "LESLIE", "CARDOZO"].forEach(function(n, i){
-      var h = new THREE.Group(); h.position.set((i - 2.5)*16, 0, 0); G.add(h);
-      usBox(h, 14, 12 + (i % 3)*3, 10, usMat(pastel[i], 0.8), 0, (12 + (i % 3)*3)/2, 0);
-      usBox(h, 2.2, 15 + (i % 3)*3, 2.2, usMat(0xffffff, 0.7), 0, (15 + (i % 3)*3)/2, 5.2);
-      usNeon(h, n, 9, 1.6, ["#ff4ab8", "#3affe0", "#ffd23f", "#4a9aff", "#ff7a3a", "#c84aff"][i], 0, 8 + (i % 3)*1.5, 5.35);
-      buildings.push({ x: C.x, z: C.z - (i - 2.5)*16, r: 7 });
+      var h = new THREE.Group(), H = 11.4 + (i % 3)*2.8; h.add(Z.artdeco(14, 10, H, pastel[i], akc[i])); usNeon(h, n, 6.5, 1.3, ["#ff4ab8", "#3affe0", "#ffd23f", "#4a9aff", "#ff7a3a", "#c84aff"][i], 0, 3.75, 8.15);
+      var M = usStaw(h, C.x, C.z - (i - 2.5)*18, 9.4, [[-3.5, 0, 5.2], [3.5, 0, 5.2]], { max: 110 }); if(!M) return; M.o = Math.hypot(M.d.x - C.x, M.d.z - C.z); if(!pierw || M.o < pierw.o) pierw = M;
+      var c = Math.cos(M.ob), s = Math.sin(M.ob); [-8.8, 8.8].forEach(function(x){ try{ makeTree(M.x + x*c + 7*s, M.z - x*s + 7*c); }catch(e){} });
     });
-    var pien = usMat(0x8a6a4a, 0.9), lisc = usMat(0x2e8a3a, 0.8);
-    for(var p = 0; p < 14; p++){
-      var x = (p - 6.5)*7, pal = new THREE.Group(); pal.position.set(x, 0, 14); G.add(pal);
-      var pn = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.38, 9, 8), pien); pn.position.y = 4.5; pn.rotation.z = (p % 3 - 1)*0.08; pal.add(pn);
-      for(var l = 0; l < 7; l++){ var a = l/7*2*Math.PI, li = new THREE.Mesh(new THREE.ConeGeometry(0.5, 4.2, 4), lisc); li.position.set(Math.cos(a)*1.6, 8.6, Math.sin(a)*1.6); li.rotation.set(Math.sin(a)*1.2, 0, -Math.cos(a)*1.2); pal.add(li); }
-    }
-    usDodaj(G, 0);
-    usMiejsce("MIAMI · OCEAN DRIVE", C.x + 9, C.z, 6, 450, 0, [["seba", "Miami, mordo. Palmy, neony i 32 stopnie. Bobrzki by tu umarly z wrazenia."], ["radek", "Art deco z lat trzydziestych. Sezon huraganow od czerwca do listopada — notuję."]]);
+    if(pierw){ US.tp["Miami"] = pierw.d; usMiejsce("MIAMI · OCEAN DRIVE", pierw.d.x, pierw.d.z, 9, 450, 0, [["seba", "Miami, mordo. Palmy, neony i 32 stopnie. Bobrzki by tu umarly z wrazenia."], ["radek", "Art deco z lat trzydziestych. Sezon huraganow od czerwca do listopada — notuję."]]); }
   }
 
   // ---- budowa calosci (z budowy swiata gry) ----
@@ -48419,6 +48038,7 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
     [usNowyJork, usChicago, usWaszyngton, usLuk, usSeattle, usKalifornia, usVegas, usRushmore, usTeksas, usZachod, usMiami].forEach(function(f){
       try{ f(); }catch(e){ try{ console.warn("USA", f.name, e); }catch(_){} }
     });
+    usTP();
   }
   // ---- co klatke: misje (STOJ w strefie), ruletka, pierogi, bar, animacje ----
   function usaKrok(dt){
@@ -62619,6 +62239,7 @@ var MARS_DATA = {
       // czernila teren i drzewa (szorstkie materialy z wlasnymi wstawkami shadera biora najrozmytsze poziomy PMREM)
       var chce = !G.planeta;
       if(chce !== G.envNa){ G.envNa = chce; for(var k=0;k<ODB.length;k++){ ODB[k].envMap = chce ? G.env : null; ODB[k].needsUpdate = true; } }
+      UNK.value = G.noc;
       for(var i=0;i<FAS_MAT.length;i++) FAS_MAT[i].userData.uNoc.value = G.noc;
       niebo();
     }catch(e){}
@@ -62703,6 +62324,49 @@ var MARS_DATA = {
   }
   // wymiary pudelka jako atrybut (fasada liczy okna symetrycznie wzgledem srodka sciany)
   function wymiary(o){ var g = o.geometry; if(g.attributes.aWym) return; var p = g.parameters, n = g.attributes.position.count, a = new Float32Array(n*3); for(var i=0;i<n;i++){ a[i*3] = p.width; a[i*3+1] = p.height; a[i*3+2] = p.depth; } g.setAttribute("aWym", new THREE.BufferAttribute(a, 3)); }
+  // ---------------- 3b. ZABYTKI: KAMIEN, MARMUR, TYNK ----------------
+  // Budowle z gladkich bryl dostaja material w skali metrow liczony ze wspolrzednych powierzchni (uv x wymiar bryly):
+  //   rodzaj 0 ciosy kamienia (mijane spoiny, kazdy blok inny), 1 plyty marmuru / tynk z zylami, 2 kopula (poludniki i pasy).
+  // Spoiny sa wypukle (normalne z pola wysokosci), sciany maja zacieki i brud przy ziemi.
+  var KAM_GL = ["attribute vec4 aKm; varying vec4 vKm;", "varying vec4 vKm; uniform float uNocK; float kH; float kR; float kM; vec3 kE; float kX(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x*p.y); } float kN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(kX(i), kX(i+vec2(1,0)), f.x), mix(kX(i+vec2(0,1)), kX(i+vec2(1,1)), f.x), f.y); }",
+    ["{ float kd = floor(vKm.w/10.0), bh = vKm.w - kd*10.0, u = vKm.x, v = vKm.y, w = max(fwidth(u), fwidth(v)) + 1e-4, dal = 1.0 - smoothstep(bh*0.10, bh*0.75, w), sp = 0.0; kH = 0.0; kR = 0.92; kM = 0.0; kE = vec3(0.0);",
+    "  float pl = kN(vec2(u*0.21, v*0.16))*0.6 + kN(vec2(u*0.9, v*0.7) + 7.0)*0.4, zac = kN(vec2(u*1.7, v*0.09) + 3.0), dr = kN(vec2(u, v)*9.0);",
+    "  if(kd < 0.5){ float r = floor(v/bh); vec2 c = vec2(u/(bh*(1.6 + 0.5*kX(vec2(r, 9.0)))) + kX(vec2(r, 3.0)), v/bh), f = fract(c); float s = min(min(f.x, 1.0-f.x)*bh*1.8, min(f.y, 1.0-f.y)*bh), b = kX(floor(c) + 0.5), sz = 0.018 + bh*0.012; sp = 1.0 - smoothstep(sz*0.5, sz*1.6 + w*0.6, s);",
+    "    diffuseColor.rgb *= mix(0.94, 0.80 + 0.32*b, dal)*mix(vec3(1.0), vec3(1.05, 0.98, 0.90), (kX(floor(c) + 4.5) - 0.5)*1.4*dal); kH = (-sp*0.030 + (b - 0.5)*0.016 + dr*0.012)*dal; }",
+    "  else if(kd < 1.5){ vec2 c = vec2(u/(bh*1.5), v/bh), f = fract(c); float s = min(min(f.x, 1.0-f.x)*bh*1.5, min(f.y, 1.0-f.y)*bh), b = kX(floor(c) + 0.5); sp = (1.0 - smoothstep(0.006, 0.016 + w*0.6, s))*0.55; float zy = abs(kN(vec2(u*0.7 + kN(vec2(u, v)*1.3)*2.2, v*0.55) + b*13.0) - 0.5); diffuseColor.rgb *= mix(0.97, 0.93 + 0.09*b, dal)*(1.0 - 0.20*smoothstep(0.055, 0.0, zy)*dal); kH = -sp*0.010*dal; kR = 0.50; }",
+    "  else if(kd > 2.5 && kd < 3.5){ kR = 0.28; kM = 1.0; }",
+    "  else if(kd > 3.5 && kd < 4.5){ vec2 c = vec2(u/1.5, v/bh), f = fract(c); float b = kX(floor(c) + 0.5), pas = smoothstep(0.80, 0.86, f.y), pr = 1.0 - smoothstep(0.05, 0.09 + w*0.5, min(f.x, 1.0-f.x)); diffuseColor.rgb = mix(diffuseColor.rgb*mix(1.0, 0.75 + 0.5*b, dal*0.6), vec3(0.55, 0.57, 0.60), max(pas*0.65, pr*dal*0.8)); kR = mix(0.09, 0.35, max(pas, pr*dal)); kM = 0.92; kE = vec3(1.0, 0.78, 0.48)*step(0.62, kX(floor(c*vec2(0.5, 1.0)) + 3.3))*(1.0 - pas)*(1.0 - pr*dal)*uNocK*0.9; }",
+    "  else if(kd > 8.5){ float pn = kX(floor(vec2(u/2.0, v/bh)) + 0.5), sm = smoothstep(0.03 + w*0.5, 0.0, abs(fract(v/bh) - 0.5)*bh - bh*0.5 + 0.03); diffuseColor.rgb *= (0.86 + 0.16*pn*dal)*(0.92 + 0.12*kN(vec2(u*9.0, v*0.4))*dal)*(1.0 - 0.35*sm*dal); kR = 0.40 + 0.08*pn; kM = 0.45; }",   // szczotkowana stal w arkuszach
+    "  else if(kd > 7.5){ kR = 0.45; kE = diffuseColor.rgb*uNocK*1.3; }",
+    "  else if(kd > 6.5){ float zc = kN(vec2(u*2.6, v*0.10)), pl2 = kN(vec2(u*0.5, v*0.35)); diffuseColor.rgb *= 0.72 + 0.30*zc + 0.26*pl2; kR = 0.52 + 0.2*pl2; kM = 0.25; }",
+    "  else if(kd > 4.5){ float wr = v*0.55 + kN(vec2(u*0.18, v*0.22))*3.2, t = kN(vec2(wr*1.6, u*0.05)), r2 = kN(vec2(u*0.8, v*0.35)), r3 = kN(vec2(u*3.1, v*2.2)); diffuseColor.rgb *= mix(vec3(0.72, 0.60, 0.55), vec3(1.22, 1.08, 0.96), t)*(0.70 + 0.30*r2 + 0.22*r3); kH = (r2*0.30 + r3*0.07 + t*0.10)*clamp(1.0 - w*1.4, 0.0, 1.0)*(kd > 5.5 ? 0.10 : 1.0); kR = 0.95; }",
+    "  else { float m = abs(fract(u/bh) - 0.5)*2.0, q = abs(fract(v/(bh*0.8)) - 0.5)*2.0; sp = max(smoothstep(0.95, 0.99, m), smoothstep(0.95, 0.99, q)*0.6)*0.6; kH = -sp*0.02*dal; kR = 0.62; }",
+    "  diffuseColor.rgb *= (1.0 - 0.50*sp*dal)*(kd > 2.5 ? 1.0 : (0.80 + 0.32*pl)*(1.0 - 0.20*smoothstep(0.50, 0.85, zac)*(kd < 1.5 ? 1.0 : 0.6))); diffuseColor.rgb *= mix(1.0, 0.68 + 0.2*dr, smoothstep(1.6, 0.0, vKm.z)*0.75); }"].join("\n"),
+    "if(kH != 0.0){ vec3 q = -vViewPosition, X = dFdx(q), Y = dFdy(q), A = cross(Y, normal), B = cross(normal, X); float de = dot(X, A); vec3 g = sign(de)*(dFdx(kH)*A + dFdy(kH)*B); normal = normalize(abs(de)*normal - g); }"];
+  var KAM = {}, UNK = { value: 0 }; G.kamMat = function(){ if(G._km) return G._km; var o = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, side: THREE.DoubleSide, roughness: 0.3, metalness: 0.5 }), m = kamMaterial(o); m.color.setRGB(1, 1, 1); odbijaj(m, 1.0); return G._km = m; };
+  function kamMaterial(o){ if(KAM[o.uuid]) return KAM[o.uuid]; var m = o.clone(); m.extensions = { derivatives: true }; if(Math.min(m.color.r, m.color.g, m.color.b) > 0.70) m.color.multiplyScalar(0.72/Math.max(m.color.r, m.color.g, m.color.b));
+    m.onBeforeCompile = function(sh){ sh.uniforms.uNocK = UNK; sh.vertexShader = KAM_GL[0] + "\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vKm = aKm;"); sh.fragmentShader = KAM_GL[1] + "\n" + sh.fragmentShader.replace("#include <color_fragment>", "#include <color_fragment>\n" + KAM_GL[2]).replace("#include <roughnessmap_fragment>", "float roughnessFactor = kR;").replace("#include <metalnessmap_fragment>", "float metalnessFactor = kM;").replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n totalEmissiveRadiance += kE;").replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n" + KAM_GL[3]); };
+    m.customProgramCacheKey = function(){ return "zabytek"; }; m.needsUpdate = true; ZNANE.add(m); return KAM[o.uuid] = m; }
+  var OKR = { CylinderGeometry: 1, ConeGeometry: 1, SphereGeometry: 1, BoxGeometry: 1, TorusGeometry: 1 };
+  G.kamien = function(sc){
+    var n = 0, t0 = performance.now(), L = sc.children.slice();
+    L.forEach(function(k){
+      if(!k.visible || k.isSprite || k.isLight || k.isInstancedMesh || (k.userData && k.userData._zabOK)) return; var B = [], kop = 0, ruch = 0;
+      k.traverse(function(o){ if(o.isSprite || !o.isMesh || o.isInstancedMesh || !o.geometry || !OKR[o.geometry.type] || !o.material || Array.isArray(o.material)) return; var m = o.material; if(o.geometry.type === "SphereGeometry" || o.geometry.type === "ConeGeometry") kop++;
+        if(!m.isMeshStandardMaterial || m.isMeshPhysicalMaterial || m.map || m.vertexColors || m.transparent || m.metalness > 0.4 || (m.emissive && m.emissive.getHex() > 0 && m.emissiveIntensity > 0.25) || !o.geometry.attributes.uv) return; B.push(o); });
+      B.forEach(function(o){ var g = o.geometry, p = g.parameters || {}, T = g.type, U = g.attributes.uv, N = g.attributes.normal, q = U.count, i, A = new Float32Array(q*4), c = o.material.color, sx = Math.abs(o.scale.x), sy = Math.abs(o.scale.y), sz = Math.abs(o.scale.z), W, H;
+        if(g.attributes.aKm) return; if(T === "BoxGeometry"){ W = p.width*sx; H = p.height*sy; } else if(T === "SphereGeometry"){ W = 2*Math.PI*p.radius*sx; H = Math.PI*p.radius*sy; } else if(T === "TorusGeometry"){ W = 6.283*p.radius*sx; H = 6.283*p.tube*sy; } else { var R = Math.max(p.radiusTop || 0, p.radiusBottom || p.radius || 0); W = (p.thetaLength || 6.283)*R*sx; H = p.height*sy; }
+        var gr = T === "BoxGeometry" ? Math.max(W, H, p.depth*sz) : T === "SphereGeometry" ? 2*p.radius*sx : Math.max(H, W/3.14); if(!(gr >= 1.6) || gr > 90) return;                                   // drobiazgi i tlo zostaja
+        var ziel = c.g > c.r*1.12 && c.g > c.b*1.05, nieb = c.b > c.r*1.15; if(ziel && T === "SphereGeometry") return; if(nieb && o.material.roughness < 0.4) return;
+        if(T === "BoxGeometry" && !kop && H > 12 && H > Math.min(W, p.depth*sz)*1.1 && c.r < c.b*1.35) return;                                       // zwykly wiezowiec: zostaje fasada z oknami
+        var jas = Math.min(c.r, c.g, c.b) > 0.42, rodz = T === "SphereGeometry" || ziel ? 2 : (jas && c.r < c.b*1.45) ? 1 : 0, bh = rodz === 2 ? Math.max(0.5, Math.min(2.4, W/20)) : Math.max(0.36, Math.min(1.15, gr/15)), y0 = 9;
+        if(k !== o && !k.userData._geoBaked && !o.userData._geoBaked && o.parent === k) y0 = o.position.y - H*0.5; else if(k === o) y0 = 0;
+        for(i=0;i<q;i++){ var u = U.getX(i), v = U.getY(i), a = u*W, b = v*H; if(T === "BoxGeometry"){ var nx = Math.abs(N.getX(i)), ny = Math.abs(N.getY(i)); if(i >= 0){ var f = Math.floor(i/(q/6)); if(f < 2) a = u*p.depth*sz; else if(f < 4) b = v*p.depth*sz; } } else if(q > 0 && Math.abs(N.getY(i)) > 0.999 && T !== "SphereGeometry" && T !== "TorusGeometry"){ a = (u-0.5)*W/3.14; b = (v-0.5)*W/3.14; }
+          A[i*4] = a; A[i*4+1] = b; A[i*4+2] = y0 + (T === "BoxGeometry" && Math.floor(i/(q/6)) > 1 && Math.floor(i/(q/6)) < 4 ? 3 : b); A[i*4+3] = rodz*10 + bh; }
+        g.setAttribute("aKm", new THREE.BufferAttribute(A, 4)); o.material = kamMaterial(o.material); o.userData._fasada = 1; n++; });
+      if(B.length) k.userData._zabOK = 1; });
+    G.zabytki = n; try{ console.log("[grafika] zabytki w kamieniu: " + n + " bryl, " + Math.round(performance.now()-t0) + " ms"); }catch(e){} };
+
   // ---------------- 4. JEZDNIA (wstega drog gry: material 0x24262e, atrybut aDr z teren/wstega.js) ----------------
   // aDr = (odleglosc od osi [m], droga wzdluz trasy [m], oznakowanie 0..1, pol szerokosci [m]).
   // Kruszywo i laty ze wspolrzednych swiata, koleiny i oznakowanie poziome (P-1 przerywana 4 m / 8 m, P-7 krawedziowe)
@@ -64608,6 +64272,277 @@ var MARS_DATA = {
   var _t = setInterval(function(){ if(Z.kolizje()) clearInterval(_t); }, 700);
 })();
 // ==== KONIEC ZNAJDZEK ====
+</script>
+<script>
+// ==== MODUL ZABYTKI START ====
+// Najslynniejsze zabytki swiata: siatki budowane w metrach, material wspolny z grafika.js (G.kamMat: kamien / marmur / kopula / metal / szklo / skala).
+// Kazda powierzchnia niesie aKm = (metry wzdluz, metry w gore, wysokosc nad ziemia, 10*rodzaj + wysokosc ciosu).
+(function(){
+  "use strict";
+  var Z = window.__zabytki = {}, PI = Math.PI;
+  function B(){ this.p = []; this.n = []; this.c = []; this.k = []; this.i = []; this.M = null; }
+  // plat: f(u, v) -> [x, y, z]; nu wzdluz u (w gore), nv wzdluz v (w bok)
+  B.prototype.plat = function(nu, nv, f, kol, r, bh){
+    var P = [], i, j, S = this, b0 = this.p.length/3, w = nv+1, M = this.M; for(i=0;i<=nu;i++) for(j=0;j<=nv;j++){ var q = f(i/nu, j/nv, i, j); P.push(M ? M(q[0], q[1], q[2]) : q); }
+    function V(a, b){ return P[a*w+b]; } function od(a, b){ return Math.hypot(a[0]-b[0], a[1]-b[1], a[2]-b[2]); }
+    var U = []; for(i=0;i<=nu;i++){ var s = 0; for(j=0;j<=nv;j++){ if(j) s += od(V(i, j), V(i, j-1)); U.push(s); } var h = s*0.5; for(j=0;j<=nv;j++) U[i*w+j] -= h; }
+    var W = []; for(j=0;j<=nv;j++){ s = 0; for(i=0;i<=nu;i++){ if(i) s += od(V(i, j), V(i-1, j)); W[i*w+j] = s; } }
+    var sciana = nu >= 1 && Math.abs(V(nu, 0)[1]-V(0, 0)[1]) > 0.05;
+    for(i=0;i<=nu;i++) for(j=0;j<=nv;j++){ var a = V(Math.max(0, i-1), j), b = V(Math.min(nu, i+1), j), c = V(i, Math.max(0, j-1)), d = V(i, Math.min(nv, j+1)), ux = b[0]-a[0], uy = b[1]-a[1], uz = b[2]-a[2], vx = d[0]-c[0], vy = d[1]-c[1], vz = d[2]-c[2];
+      if(ux*ux+uy*uy+uz*uz < 1e-12 || vx*vx+vy*vy+vz*vz < 1e-12){ var i2 = i ? i-1 : i+1, c2 = V(i2, Math.max(0, j-1)), d2 = V(i2, Math.min(nv, j+1)); if(vx*vx+vy*vy+vz*vz < 1e-12){ vx = d2[0]-c2[0]; vy = d2[1]-c2[1]; vz = d2[2]-c2[2]; } }
+      var x = uy*vz-uz*vy, y = uz*vx-ux*vz, z = ux*vy-uy*vx, l = Math.hypot(x, y, z) || 1, q2 = V(i, j); S.p.push(q2[0], q2[1], q2[2]); S.n.push(x/l, y/l, z/l); S.c.push(kol[0], kol[1], kol[2]); var uv = S.UV ? S.UV(i, j) : null; S.k.push(uv ? uv[0] : U[i*w+j], uv ? uv[1] : sciana ? q2[1] : W[i*w+j], q2[1], (r||0)*10 + (bh||0.6)); }
+    for(i=0;i<nu;i++) for(j=0;j<nv;j++){ var e = b0+i*w+j; this.i.push(e, e+w, e+1, e+1, e+w, e+w+1); } };
+  B.prototype.box = function(x, y, z, w, h, d, k, r, bh){ var a = w/2, c = d/2, S = this; [[1,0],[-1,0],[0,1],[0,-1]].forEach(function(n){ S.plat(1, 1, function(u, v){ var t = v*2-1; return n[0] ? [x+n[0]*a, y+h*u, z-t*c*n[0]] : [x+t*a*n[1], y+h*u, z+n[1]*c]; }, k, r, bh); }); [y+h, y].forEach(function(Y){ S.plat(1, 1, function(u, v){ return [x+(v*2-1)*a, Y, z+(1-u*2)*c]; }, k, r, bh); }); };
+  // bryla obrotowa: profil [[r, y], ...]; ostre = kazdy odcinek osobno (kanty)
+  B.prototype.obr = function(x, z, pr, n, k, r, bh, sx, sz, ostre){ sx = sx || 1; sz = sz || 1; var S = this; function T(a){ S.plat(a.length-1, n, function(u, v, i, j){ var t = j/n*2*PI, q = a[i]; return [x+Math.sin(t)*q[0]*sx, q[1], z+Math.cos(t)*q[0]*sz]; }, k, r, bh); } if(ostre) for(var i=0;i<pr.length-1;i++) T([pr[i], pr[i+1]]); else T(pr); };
+  // przeslo z lukiem: Fn(x, y, g) -> swiat (x wzdluz sciany, g grubosc od 0 na zewnatrz do 1 w glab); a pol otworu, s wysokosc wezglowia, ost = luk ostry (wschodni)
+  B.prototype.luk = function(Fn, w, h, a, s, k, r, bh, o){ o = o || {}; var S = this, n = o.n || 8, K = [], O = [], i, hr = (o.ost ? 1.35 : 1)*a, y0 = o.y0 || 0; function kr(t){ if(!o.ost) return [-Math.cos(t)*a, s+Math.sin(t)*a]; var q = t/PI, e = q < 0.5 ? q*2 : (1-q)*2, f = Math.sin(e*PI/2*0.86)/Math.sin(PI/2*0.86); return [(q < 0.5 ? -1 : 1)*a*Math.cos(e*PI/2), s+hr*(0.55*f + 0.45*e)]; }
+    K.push([-a, y0]); O.push([-w/2, y0]); K.push([-a, s]); O.push([-w/2, s]); for(i=1;i<n;i++){ var t = i/n*PI, q = kr(t), dx = -Math.cos(t), dy = Math.sin(t)*(o.ost ? 1.2 : 1), m = Math.min(Math.abs(dx) > 1e-4 ? w/2/Math.abs(dx) : 1e9, dy > 1e-4 ? (h-s)/dy : 1e9); K.push(q); O.push([dx*m, s+dy*m]); } K.push([a, s]); O.push([w/2, s]); K.push([a, y0]); O.push([w/2, y0]);
+    // narozniki prostokata
+    for(i=1;i<O.length;i++){ var A = O[i-1], C = O[i]; if(Math.abs(Math.abs(A[0])-w/2) < 1e-6 && Math.abs(C[1]-h) < 1e-6 && A[1] < h-1e-6){ O.splice(i, 0, [-w/2, h]); K.splice(i, 0, [(K[i-1][0]+K[i][0])/2, (K[i-1][1]+K[i][1])/2]); i++; } else if(Math.abs(A[1]-h) < 1e-6 && Math.abs(Math.abs(C[0])-w/2) < 1e-6 && C[1] < h-1e-6){ O.splice(i, 0, [w/2, h]); K.splice(i, 0, [(K[i-1][0]+K[i][0])/2, (K[i-1][1]+K[i][1])/2]); i++; } }
+    var L = K.length-1, gl = o.g == null ? 1 : o.g; S.UV = function(i, j){ var q = i ? O[j] : K[j]; return [q[0], q[1]]; }; [0].concat(o.tyl ? [1] : []).forEach(function(g){ S.plat(1, L, function(u, v, i, j){ var q = u ? O[j] : K[j]; return Fn(q[0], q[1], g); }, k, r, bh); }); S.UV = null; S.plat(1, L, function(u, v, i, j){ var q = K[j]; return Fn(q[0], q[1], u*gl); }, o.kw || k, r, bh);
+    if(o.arch){ var ar = o.arch, W = Math.min(0.32*a, (w/2-a)*0.8); S.plat(1, L-2, function(u, v, i, j){ var q = K[j+1], X = q[0], Y = q[1]-s, l = Math.hypot(X, Math.max(0, Y)) || 1; return Fn(X*(1+u*W/l), q[1] + Math.max(0, Y)*(u*W/l), -ar); }, k, 1, bh); }
+    if(o.dno) S.plat(1, L, function(u, v, i, j){ var q = K[j]; return Fn(q[0], u ? q[1] : y0, gl); }, o.dno, r, bh); };
+  B.prototype.geo = function(){ var g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(this.n, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(this.c, 3)); g.setAttribute("aKm", new THREE.Float32BufferAttribute(this.k, 4)); g.setIndex(this.i); return g; };
+  B.prototype.siatka = function(){ var m = new THREE.Mesh(this.geo(), window.__grafika.kamMat()); m.castShadow = m.receiveShadow = true; m.name = "zabytek"; m.userData._fasada = 1; return m; };
+  Z.B = B;
+  var CIEM = [0.018,0.014,0.011];
+
+  // ---- AMFITEATR: elipsa a x b, arkady w kilku kondygnacjach, attyka, widownia, arena z hypogeum; ruina: od strony zniszczonej zostaje nizszy pierscien wewnetrzny ----
+  Z.amfiteatr = function(q){
+    var S = new B(), a = q.a, b = q.b, N = q.n || 40, h = q.h || 3.1, lev = q.pietra || 3, k = q.kol || [0.37,0.285,0.185], k2 = k.map(function(v){ return v*0.82; }), gr = q.gr || 1.1, i, l;
+    function E(A, C){ return function(t){ return [Math.sin(t)*A, Math.cos(t)*C, Math.sin(t)/A, Math.cos(t)/C]; }; }
+    function pierscien(A, C, od, il, lv, y0, att){ var e = E(A, C); for(var i=0;i<N;i++){ if(!od(i)) continue; var t0 = i/N*2*PI, t1 = (i+1)/N*2*PI, p = e(t0), r = e(t1), w = Math.hypot(r[0]-p[0], r[1]-p[1]);
+        for(var l=0;l<lv;l++){ (function(l){ var yb = y0 + l*h; function F(x, y, g){ var t = t0 + (x/w+0.5)*(t1-t0), P = e(t), L = Math.hypot(P[2], P[3]), G = -g*gr; return [P[0]+P[2]/L*G, yb+y, P[1]+P[3]/L*G]; }
+          S.luk(F, w, h*0.88, w*0.31, h*0.46, k, 0, 0.42, { n: 6, tyl: 1, kw: k2, arch: 0.05, dno: null });
+          S.plat(1, 2, function(u, v){ return F((v-0.5)*w, h*(0.88+0.12*u), -0.10 - 0.10*u); }, k, 0, 0.4); S.plat(1, 2, function(u, v){ return F((v-0.5)*w, h, -0.20+u*1.2); }, k2, 0, 0.5); S.plat(1, 2, function(u, v){ return F((v-0.5)*w, h*0.88, 1-u*1.10); }, k2, 0, 0.5);
+          // polkolumna na filarze
+          S.plat(5, 6, function(u, v){ var f = (v-0.5)*PI, rr = w*0.085*(u < 0.08 || u > 0.92 ? 1.35 : 1-0.12*u); return F(-w/2+Math.sin(f)*rr, h*0.88*u, -Math.cos(f)*rr/gr-0.01); }, k, 1, 1.4); })(l); }
+        if(att && att(i)) (function(){ var yb = y0+lv*h, H = h*1.05; function F(x, y, g){ var t = t0+(x/w+0.5)*(t1-t0), P = e(t), L = Math.hypot(P[2], P[3]), G = -g*gr; return [P[0]+P[2]/L*G, yb+y, P[1]+P[3]/L*G]; } [0,1].forEach(function(g){ S.plat(1, 2, function(u, v){ return F((v-0.5)*w, H*u, g); }, k, 0, 0.5); }); S.plat(1, 2, function(u, v){ return F((v-0.5)*w, H, -0.25+u*1.25); }, k2, 0, 0.5); S.plat(1, 2, function(u, v){ return F((v-0.5)*w, H*(0.88+0.12*u), -0.12-0.13*u); }, k, 0, 0.5);
+          if(i % 2) S.plat(1, 1, function(u, v){ return F((v-0.5)*w*0.26, H*(0.36+0.26*u), -0.02); }, CIEM, 3, 1); S.plat(1, 4, function(u, v){ var f = (v-0.5)*PI; return F(-w/2+Math.sin(f)*w*0.07, H*0.88*u, -Math.cos(f)*0.10); }, k, 1, 1.4); })(); } }
+    var ruina = q.ruina ? function(i){ var t = (i+0.5)/N; return t < 0.30 || t > 0.78; } : function(){ return true; }, wewn = 0.80;
+    pierscien(a, b, ruina, 0, lev, 0, q.attyka ? ruina : null); if(q.ruina) pierscien(a*0.90, b*0.88, function(i){ return !ruina(i); }, 0, 2, 0, null);
+    // skosne przypory na koncach zewnetrznego muru
+    if(q.ruina) [0.30,0.78].forEach(function(t, e){ var s = e ? -1 : 1; for(var j=0;j<5;j++){ var T = (t+s*(j+0.4)/N*0.75)*2*PI, P = E(a-0.4, b-0.4)(T), H = (lev+1)*h*(1-j/5.6); S.box(P[0], 0, P[1], 1.0, H, 1.0, [0.34,0.17,0.10], 0, 0.3); } });
+    // widownia: stopnie i mury promieniste
+    var W = q.pelna ? 14 : 11, yz = q.ruina ? h*1.9 : h*(lev-0.4); for(i=0;i<W;i++) (function(i){ var f0 = 0.86-i/W*0.34, f1 = 0.86-(i+1)/W*0.34, y0 = yz*(1-i/W)+0.5, y1 = yz*(1-(i+1)/W)+0.5; S.plat(1, N, function(u, v){ var t = v*2*PI, f = u ? f1 : f0; return [Math.sin(t)*a*f, y0, Math.cos(t)*b*f]; }, k2, 0, 0.5); S.plat(1, N, function(u, v){ var t = v*2*PI; return [Math.sin(t)*a*f1, y1+(y0-y1)*u, Math.cos(t)*b*f1]; }, k, 0, 0.45); })(i);
+    S.plat(1, N, function(u, v){ var t = v*2*PI, f = 0.86+u*0.09; return [Math.sin(t)*a*f, yz+0.5-u*0.1, Math.cos(t)*b*f]; }, k2, 0, 0.5);
+    S.plat(1, N, function(u, v){ var t = v*2*PI; return [Math.sin(t)*a*0.52, 0.02+u*0.5, Math.cos(t)*b*0.52]; }, k, 0, 0.4); S.plat(1, N, function(u, v){ var t = v*2*PI, f = 0.52*(1-u); return [Math.sin(t)*a*f, 0.12, Math.cos(t)*b*f]; }, [0.50,0.38,0.24], 5, 1);
+    if(q.ruina) for(i=-5;i<=5;i++){ var x = i*a*0.075, L = b*0.44*Math.sqrt(Math.max(0, 1-Math.pow(i*0.075/0.50, 2))); S.box(x, 0.1, 0, 0.32, 0.75-0.05*(i*i%3), L*2, [0.30,0.18,0.11], 0, 0.26); }
+    return S.siatka(); };
+
+  // ---- kopula cebulowa z iglica ----
+  function cebula(S, x, y, z, R, k, zl, n){ var P = [[0.90,0],[0.92,0.10],[1.02,0.30],[1.09,0.55],[1.10,0.80],[1.04,1.08],[0.90,1.36],[0.69,1.62],[0.45,1.82],[0.24,1.98],[0.10,2.12],[0.04,2.24]].map(function(p){ return [p[0]*R, y+p[1]*R*0.92]; }); S.obr(x, z, P, n||28, k, 2, Math.max(0.35, R*0.31)); var t = y+2.24*R*0.92; S.obr(x, z, [[0.10*R,t-0.06*R],[0.13*R,t],[0.03*R,t+0.06*R],[0.09*R,t+0.16*R],[0.02*R,t+0.25*R],[0.06*R,t+0.34*R],[0.012*R,t+0.42*R],[0.004*R,t+0.72*R]], 10, zl, 3, 1); }
+  function chatri(S, x, y, z, R, k, zl){ for(var i=0;i<8;i++){ var a = i/8*2*PI+PI/8; S.obr(x+Math.sin(a)*R*0.82, z+Math.cos(a)*R*0.82, [[0.10*R,y],[0.075*R,y+0.1*R],[0.07*R,y+1.0*R],[0.12*R,y+1.12*R]], 6, k, 1, 1); } S.obr(x, z, [[R,y-0.02],[R,y+0.05*R],[R*0.86,y+0.05*R]], 16, k, 1, 0.6, 1, 1, 1); S.obr(x, z, [[R*0.78,y+1.10*R],[R*1.28,y+1.14*R],[R*1.28,y+1.20*R],[R*0.92,y+1.30*R]], 16, k, 1, 0.6, 1, 1, 1); cebula(S, x, y+1.28*R, z, R*0.86, k, zl, 16); }
+
+  Z.tadz = function(){
+    var S = new B(), m = [0.52,0.50,0.455], m2 = [0.43,0.405,0.355], in1 = [0.17,0.13,0.11], zl = [0.70,0.48,0.16], cz = [0.36,0.13,0.08], i, j;
+    S.box(0, -1.2, 0, 32, 1.5, 32, cz, 0, 0.35); S.box(0, 0.3, 0, 30, 1.9, 30, m, 1, 0.63); S.box(0, 2.05, 0, 30.5, 0.16, 30.5, m2, 1, 0.6);
+    for(i=0;i<4;i++) for(j=0;j<11;j++){ (function(i, j){ var c = [1,0,-1,0][i], s = [0,1,0,-1][i], x = -13.6+j*2.72; if(j === 5) return; S.luk(function(X, y, g){ X += x; var d = 15.06-g*0.16; return [X*c+d*s, 0.42+y, -X*s+d*c]; }, 2.3, 1.45, 0.72, 0.72, m, 1, 0.7, { ost: 1, n: 6, dno: m2, arch: 0.02 }); })(i, j); }
+    // korpus: kwadrat ze scietymi naroznikami, na kazdej scianie iwan z ostrym lukiem i dwie kondygnacje nisz
+    var R = 8.6, y0 = 2.2, H = 8.4; for(i=0;i<8;i++) (function(i){ var a = i*PI/4, s = Math.sin(a), c = Math.cos(a), sr = i % 2 === 0, D = sr ? R : R*1.155, hw = sr ? R-2.35 : 1.68; function F(dx, w0){ return function(X, y, g){ X += dx; var d = D-g; return [X*c+d*s, y0+y, -X*s+d*c]; }; }
+      if(sr){ var pw = 3.5; S.M = null; // pisztak (wyzsza rama iwanu)
+        S.luk(function(X, y, g){ var d = D+0.42-g*2.3; return [X*c+d*s, y0+y, -X*s+d*c]; }, pw*2, H+1.9, 2.35, 4.9, m, 1, 1.2, { ost: 1, n: 14, dno: m2, kw: m2 });
+        [[-1,1],[1,1]].forEach(function(e){ S.plat(1, 1, function(u, v){ var X = e[0]*pw, d = D+0.42-v*2.2; return [X*c+d*s, y0+u*(H+1.9), -X*s+d*c]; }, m, 1, 1.2); }); S.plat(1, 1, function(u, v){ var X = (v*2-1)*pw, d = D+0.42-u*2.2; return [X*c+d*s, y0+H+1.9, -X*s+d*c]; }, m2, 1, 1); S.plat(1, 1, function(u, v){ var X = (v*2-1)*pw, d = D-1.78; return [X*c+d*s, y0+H+1.9*u, -X*s+d*c]; }, m, 1, 1);
+        // intarsja: pas kaligrafii dookola ramy
+        [[-3.05,0.35,0.26,9.4],[2.79,0.35,0.26,9.4]].forEach(function(q){ S.plat(1, 1, function(u, v){ var X = q[0]+v*q[2], d = D+0.435; return [X*c+d*s, y0+q[1]+u*q[3], -X*s+d*c]; }, in1, 1, 0.3); }); S.plat(1, 1, function(u, v){ var X = -3.05+v*6.1, d = D+0.435; return [X*c+d*s, y0+9.5+u*0.26, -X*s+d*c]; }, in1, 1, 0.3);
+        S.plat(1, 1, function(u, v){ var X = (v*2-1)*0.75, d = D-1.86; return [X*c+d*s, y0+u*2.7, -X*s+d*c]; }, CIEM, 3, 1); S.plat(1, 1, function(u, v){ var X = (v*2-1)*0.75, d = D-1.86; return [X*c+d*s, y0+3.3+u*1.9, -X*s+d*c]; }, CIEM, 3, 1);
+        [-1,1].forEach(function(e){ var w = hw-pw, dx = e*(pw+w/2); [0,1].forEach(function(l){ S.luk(function(X, y, g){ X += dx; var d = D-g*0.9; return [X*c+d*s, y0+l*H/2+y, -X*s+d*c]; }, w, H/2, w*0.34, 1.75, m, 1, 0.9, { ost: 1, n: 8, dno: m2, kw: m2, arch: 0.02 }); }); S.obr((e*pw)*c+(D+0.42)*s, -(e*pw)*s+(D+0.42)*c, [[0.17,y0],[0.17,y0+H+3.0],[0.30,y0+H+3.1],[0.20,y0+H+3.5],[0.02,y0+H+4.0]], 8, m, 1, 1); });
+      } else [0,1].forEach(function(l){ S.luk(function(X, y, g){ var d = D-g*0.9; return [X*c+d*s, y0+l*H/2+y, -X*s+d*c]; }, hw*2, H/2, hw*0.62, 1.75, m, 1, 0.9, { ost: 1, n: 10, dno: m2, kw: m2, arch: 0.02 }); });
+      S.plat(1, 1, function(u, v){ var X = (v*2-1)*(hw+0.1), d = D+0.14*u; return [X*c+d*s, y0+H-0.02+u*0.5, -X*s+d*c]; }, m2, 1, 0.5); S.plat(1, 1, function(u, v){ var X = (v*2-1)*(hw+0.1), d = (D+0.14)*(1-u); return [X*c*(1-u)+d*s, y0+H+0.48, -X*s*(1-u)+d*c]; }, m, 1, 1.2); })(i);
+    var yk = y0+H+0.45; S.obr(0, 0, [[4.35,yk],[4.35,yk+0.4],[4.15,yk+0.4],[4.15,yk+3.0],[4.35,yk+3.1],[4.35,yk+3.35],[4.2,yk+3.4]], 40, m, 1, 0.8, 1, 1, 1); S.obr(0, 0, [[4.17,yk+2.45],[4.17,yk+2.8]], 40, in1, 1, 0.3); cebula(S, 0, yk+3.35, 0, 4.55, m, zl, 48);
+    for(i=0;i<4;i++){ var A = i*PI/2+PI/4; chatri(S, Math.sin(A)*8.0, yk, Math.cos(A)*8.0, 1.55, m, zl); var x = Math.sin(A)*19.3, z = Math.cos(A)*19.3; x = Math.sign(x)*13.4; z = Math.sign(z)*13.4;
+      S.obr(x, z, [[1.35,2.2],[1.35,2.9],[1.15,3.0]], 16, m, 1, 0.7, 1, 1, 1); [[1.12,3.0,1.02,8.4],[0.98,8.9,0.88,14.0],[0.85,14.5,0.76,19.0]].forEach(function(q){ S.obr(x, z, [[q[0],q[1]],[q[2],q[3]]], 18, m, 1, 0.55); S.obr(x, z, [[q[2],q[3]-0.5],[q[2]+0.50,q[3]],[q[2]+0.50,q[3]+0.12]], 18, m2, 1, 0.5, 1, 1, 1); S.obr(x, z, [[q[2]+0.46,q[3]+0.12],[q[2]+0.46,q[3]+0.5]], 18, m, 1, 0.4); S.obr(x, z, [[q[2]+0.50,q[3]+0.12],[q[2]-0.12,q[3]+0.12]], 18, m2, 1, 0.5); }); chatri(S, x, 19.15, z, 0.92, m, zl); }
+    S.box(0, -0.8, 27, 9.0, 1.0, 20, cz, 0, 0.35); S.box(-2.55, 0.2, 27, 0.5, 0.22, 18.6, m, 1, 0.5); S.box(2.55, 0.2, 27, 0.5, 0.22, 18.6, m, 1, 0.5); S.box(0, 0.2, 17.9, 5.6, 0.22, 0.5, m, 1, 0.5); S.box(0, 0.2, 36.1, 5.6, 0.22, 0.5, m, 1, 0.5); S.plat(1, 1, function(u, v){ return [(v*2-1)*2.35, 0.30, 36-u*18]; }, [0.05,0.12,0.14], 3, 1);
+    for(i=0;i<6;i++) [-1,1].forEach(function(e){ S.obr(e*3.75, 19.5+i*3.0, [[0.05,0.2],[0.06,0.5],[0.42,0.62],[0.46,1.2],[0.36,2.1],[0.20,2.9],[0.02,3.5]], 9, [0.035,0.085,0.028], 5, 1); });
+    return S.siatka(); };
+
+  Z.bramaIndii = function(){
+    var S = new B(), k = [0.44,0.29,0.15], k2 = [0.37,0.235,0.12], W = 13, H = 17, G = 5.2, i; S.box(0, -0.6, 0, 18, 1.0, 11, [0.42,0.17,0.10], 0, 0.4); S.box(0, 0.3, 0, 15.4, 0.55, 7.8, k2, 0, 0.45);
+    function F(x, y, g){ return [x, 0.8+y, G/2-g*G]; } S.luk(F, W, H, 3.5, 8.6, k, 0, 0.62, { n: 18, tyl: 1, kw: k2, arch: 0.02 });
+    [-1,1].forEach(function(e){ S.luk(function(x, y, g){ return [e*(W/2-g*2.6), 0.8+y, -x*e]; }, G, H, 1.25, 5.2, k, 0, 0.62, { n: 10, kw: k2, dno: k2, arch: 0.02 }); });
+    [[4.2,0.35,0.28],[9.9,0.5,0.34],[H-0.5,0.7,0.62]].forEach(function(q){ [[1],[-1]].forEach(function(e){ [-1,1].forEach(function(s){ var w = q[0] > 12 ? W : (W/2-3.55); if(q[0] > 12){ if(s < 0) return; S.box(0, 0.8+q[0], 0, W+q[2]*2, q[1], G+q[2]*2, k2, 0, 0.5); } else S.box(s*(W/2-w/2+q[2]/2), 0.8+q[0], e[0]*(G/2+q[2]/2-0.02), w+q[2], q[1], q[2], k2, 0, 0.5); }); }); [-1,1].forEach(function(s){ if(q[0] < 12) S.box(s*(W/2+q[2]/2-0.02), 0.8+q[0], 0, q[2], q[1], G*(q[0] < 5 ? 1 : 1)+q[2], k2, 0, 0.5); }); });
+    var y = 0.8+H+0.2; [[W-0.6,G-0.4,2.3],[W-2.2,G-1.1,1.0],[W-4.0,G-1.8,0.9],[W-6.0,G-2.4,0.7]].forEach(function(q, j){ S.box(0, y, 0, q[0], q[2], q[1], j ? k2 : k, 0, 0.5); if(!j) [1,-1].forEach(function(e){ S.box(0, y+0.55, e*(q[1]/2+0.02), 6.2, 1.1, 0.05, [0.30,0.18,0.09], 1, 1.4); }); y += q[2]; }); S.obr(0, 0, [[1.2,y],[1.35,y+0.25],[0.9,y+0.45],[1.7,y+1.0],[1.8,y+1.1],[1.55,y+1.08],[0.1,y+0.75]], 24, k, 1, 0.8);
+    [[-1],[1]].forEach(function(e){ [1,-1].forEach(function(s){ S.obr(e[0]*5.15, s*(G/2+0.05), [[0.75,0.8+11.2],[0.75,0.8+11.35],[0.55,0.8+11.35],[0.5,0.8+11.6]], 16, k2, 1, 0.5); }); });
+    // baldachim i znicz pod lukiem
+    S.box(0, 0.85, 0, 2.6, 0.4, 2.6, [0.02,0.02,0.022], 1, 1); S.box(0, 1.25, 0, 1.3, 1.0, 1.3, [0.02,0.02,0.022], 1, 1); [-1,1].forEach(function(a){ [-1,1].forEach(function(b){ S.obr(a*1.2, b*1.2, [[0.16,1.2],[0.10,1.35],[0.03,2.0]], 8, [0.6,0.42,0.14], 3, 1); }); }); return S.siatka(); };
+
+  Z.burdz = function(){
+    var S = new B(), sz = [0.30,0.38,0.44], st = [0.55,0.57,0.60], i, w, P = [[0,0,0]]; S.obr(0, 0, [[22.5,-0.8],[22.5,0.25],[14,0.32]], 48, [0.34,0.32,0.29], 1, 1.6, 1, 1, 1); for(i=0;i<3;i++){ var aw = i*2*PI/3; S.obr(Math.sin(aw+PI/3)*15.5, Math.cos(aw+PI/3)*15.5, [[3.8,0.33],[3.8,0.62],[3.4,0.62],[3.4,0.45],[0,0.45]], 28, [0.10,0.22,0.28], 3, 1, 1, 1, 1); }
+    // 27 cofniec po spirali: kazde skrzydlo konczy sie coraz wyzej i blizej rdzenia
+    function skrz(a, L0, L1, y0, y1, hw){ var c = Math.cos(a), s = Math.sin(a), n = 10, T = []; T.push([hw, L0]); T.push([hw, L1-hw]); for(var i=1;i<n;i++){ var t = i/n*PI; T.push([Math.cos(t)*hw, L1-hw+Math.sin(t)*hw]); } T.push([-hw, L1-hw]); T.push([-hw, L0]); S.plat(1, T.length-1, function(u, v, i, j){ var q = T[j]; return [q[0]*c+q[1]*s, y0+(y1-y0)*u, -q[0]*s+q[1]*c]; }, sz, 4, 3.4); S.plat(1, T.length-1, function(u, v, i, j){ var q = u ? T[j] : [0, (L0+L1)/2]; return [q[0]*c+q[1]*s, y1, -q[0]*s+q[1]*c]; }, st, 3, 1); [0,0.5,1].forEach(function(f){ var q = f === 0.5 ? [0, L1+0.05] : [(f ? -1 : 1)*(hw+0.04), L1-hw]; S.obr(q[0]*c+q[1]*s, -q[0]*s+q[1]*c, [[0.13,y0],[0.13,y1+1.2]], 5, st, 3, 1); }); }
+    var LV = 9, H0 = 5, top = 150; for(i=0;i<LV;i++) for(w=0;w<3;w++){ var kr = i*3+w, y1 = H0+12+(top-12)*Math.pow((kr+1)/27, 0.92), L = 14.2*(1-kr/29)+1.0, hw = 2.25*(1-kr*0.016); skrz(w*2*PI/3, 0.6, L, 0.3, y1, hw); }
+    S.obr(0, 0, [[2.7,0.3],[2.6,120],[2.35,top+5]], 6, sz, 4, 3.4); [[2.0,top+5,1.8,top+14],[1.55,top+14,1.35,top+24],[1.05,top+24,0.9,top+34],[0.62,top+34,0.5,top+45],[0.32,top+45,0.06,top+66]].forEach(function(q, j){ S.obr(0, 0, [[q[0],q[1]],[q[2],q[3]]], 18, j < 2 ? sz : st, j < 2 ? 4 : 3, 3.4); S.obr(0, 0, [[q[2]+0.25,q[3]],[0.1,q[3]+0.05]], 18, st, 3, 1); });
+    for(w=0;w<3;w++){ var A = w*2*PI/3+PI/3; S.M = (function(A){ var c = Math.cos(A), s = Math.sin(A); return function(x, y, z){ return [x*c+z*s, y, -x*s+z*c]; }; })(A); S.box(0, 0.3, 6.4, 7.5, 4.6, 5.0, sz, 4, 2.3); S.box(0, 4.9, 6.6, 8.3, 0.3, 5.8, st, 3, 1); } S.M = null; return S.siatka(); };
+
+  Z.petra = function(){
+    var S = new B(), k = [0.52,0.25,0.15], k2 = [0.44,0.20,0.115], i; function no(x, y){ return Math.sin(x*0.55+y*0.21)*0.9 + Math.sin(x*1.3-y*0.62+2)*0.45 + Math.sin(x*0.23+1)*1.3 + Math.sin(y*0.9+x*0.2)*0.35; }
+    // sciana wawozu z wneka na fasade
+    S.plat(30, 50, function(u, v){ var x = -19+v*38, y = -1+u*29, w = Math.max(0, Math.min(1, (Math.abs(x)-8.7)/1.2)), g = Math.max(0, Math.min(1, (y-20.8)/1.6)), m = Math.max(w, g); return [x + Math.sin(y*0.4)*0.25*m, y + no(x*0.6, 3)*0.5*u, (no(x, y)*0.75+2.6)*m - 1.0*(1-m) - u*u*1.6*m]; }, k, 5, 1); [-1,1].forEach(function(e){ S.plat(10, 8, function(u, v){ var y = -1+u*29; return [e*(19+Math.sin(y*0.5)*0.4-v*2.5*u), y+no(e*19*0.6, 3)*0.5*u, (no(e*19, y)*0.75+2.6-u*u*1.6)-v*13]; }, k, 5, 1); }); S.plat(6, 20, function(u, v){ var x = -19+v*38; return [x*(1-u*0.12), 28+no(x*0.6, 3)*0.5+Math.sin(u*3)*0.8, (no(x, 28)*0.75+1.0)-u*12]; }, k2, 5, 1); S.plat(8, 20, function(u, v){ return [(-19+v*38)*(1-0.12*u), -1+u*29, -11-Math.sin(v*9)*0.5]; }, k2, 5, 1);
+    function kol(x, z, y, h, r){ S.obr(x, z, [[r*1.35,y],[r*1.35,y+0.18],[r*1.12,y+0.30],[r,y+0.42],[r*1.0,y+h*0.35],[r*0.86,y+h*0.86]], 16, k, 6, 1); S.obr(x, z, [[r*0.88,y+h*0.86],[r*1.0,y+h*0.90],[r*1.12,y+h*0.93],[r*1.5,y+h*0.975]], 16, k2, 6, 1); S.box(x, y+h*0.97, z, r*3.1, h*0.03, r*3.1, k, 6, 1); }
+    S.box(0, -0.4, 1.0, 17.0, 0.7, 4.6, k2, 6, 1); S.box(0, 0.3, 0.7, 16.4, 0.35, 3.6, k, 6, 1);
+    [-6.9,-4.35,-1.75,1.75,4.35,6.9].forEach(function(x, j){ kol(x, (j === 0 || j === 5) ? 0.2 : (Math.abs(x) < 4.5 ? 1.7 : 0.2), 0.65, 8.7, 0.62); });
+    S.box(0, 9.35, 0.6, 15.9, 0.55, 2.6, k, 6, 1); S.box(0, 9.9, 0.6, 15.5, 0.65, 2.3, k2, 6, 1); S.box(0, 10.55, 0.75, 16.5, 0.35, 3.1, k, 6, 1); S.box(0, 9.35, 1.8, 10.0, 1.55, 1.2, k, 6, 1);
+    function trojkat(x0, x1, xs, y, h, z, g){ S.plat(1, 1, function(u, v){ return [u ? xs : x0+(x1-x0)*v, y+u*h, z]; }, k2, 6, 1); [[x0,xs],[xs,x1]].forEach(function(q, e){ if(Math.abs(q[0]-q[1]) < 0.01) return; var ya = e ? y+h : y, yb = e ? y : y+h; [0,0.38].forEach(function(o){ S.plat(1, 1, function(u, v){ return [q[0]+(q[1]-q[0])*v, ya+(yb-ya)*v+o, z-g*u+0.35]; }, k, 6, 1); }); S.plat(1, 1, function(u, v){ return [q[0]+(q[1]-q[0])*v, ya+(yb-ya)*v+0.38*u, z+0.35]; }, k, 6, 1); }); }
+    trojkat(-5.2, 5.2, 0, 10.9, 1.5, 2.15, 2.2);
+    // sciana tylna portyku, drzwi, nisze
+    S.box(0, 0.6, -0.9, 16.6, 8.9, 0.5, k2, 6, 1); S.box(0, 0.62, -0.62, 3.6, 6.3, 0.12, k, 6, 1); S.box(0, 0.62, -0.54, 2.7, 5.5, 0.08, CIEM, 3, 1); [-3.05,3.05].forEach(function(x){ S.box(x, 0.9, -0.62, 1.5, 3.8, 0.1, CIEM, 3, 1); }); [-5.6,5.6].forEach(function(x){ S.box(x, 1.2, -0.45, 1.5, 0.5, 0.7, k, 6, 1); S.obr(x, -0.3, [[0.45,1.7],[0.40,2.6],[0.5,3.3],[0.42,3.8],[0.18,4.1],[0.24,4.4],[0.02,4.8]], 10, k2, 6, 1); });
+    // pietro: tholos miedzy polowkami przerwanego przyczolka
+    var y = 12.5; S.box(0, 10.9, 0.0, 15.6, 1.6, 1.5, k2, 6, 1); [-1,1].forEach(function(e){ [4.2,6.6].forEach(function(x){ kol(e*x, 0.55, y, 5.1, 0.46); }); S.box(e*5.4, y, -0.3, 3.3, 5.1, 0.9, k2, 6, 1); S.box(e*5.4, y+5.1, 0.2, 3.9, 0.9, 1.9, k, 6, 1); trojkat(e > 0 ? 3.5 : -7.4, e > 0 ? 7.4 : -3.5, e*3.55, y+6.0, 1.7, 1.15, 1.6); S.obr(e*5.4, 0.35, [[0.32,y+0.5],[0.36,y+1.6],[0.42,y+2.3],[0.15,y+2.7],[0.2,y+3.0],[0.02,y+3.3]], 10, k, 6, 1); });
+    S.obr(0, 0.1, [[1.75,y],[1.75,y+5.1]], 28, k2, 6, 1); for(i=0;i<7;i++){ var A = (i-3)*0.5; kol(Math.sin(A)*2.15, 0.1+Math.cos(A)*2.15, y, 5.1, 0.33); } S.obr(0, 0.1, [[2.75,y+5.1],[2.75,y+5.9],[2.95,y+5.95],[2.95,y+6.2],[2.3,y+6.7],[1.2,y+7.9],[0.45,y+8.4]], 28, k, 6, 1); S.obr(0, 0.1, [[0.45,y+8.35],[0.7,y+8.5],[0.42,y+8.7],[0.95,y+9.5],[0.8,y+10.0],[0.35,y+10.2],[0.5,y+10.4],[0.05,y+10.8]], 16, k2, 6, 1); return S.siatka(); };
+
+  // belka kratownicy a -> b, bok t (4 sciany)
+  B.prototype.belka = function(a, b, t, k, r){ var d = [b[0]-a[0], b[1]-a[1], b[2]-a[2]], l = Math.hypot(d[0], d[1], d[2]) || 1, w = Math.abs(d[1]/l) > 0.92 ? [1,0,0] : [0,1,0], X = [d[1]*w[2]-d[2]*w[1], d[2]*w[0]-d[0]*w[2], d[0]*w[1]-d[1]*w[0]], m = Math.hypot(X[0], X[1], X[2]), Y; X = X.map(function(v){ return v/m*t/2; }); Y = [d[1]*X[2]-d[2]*X[1], d[2]*X[0]-d[0]*X[2], d[0]*X[1]-d[1]*X[0]].map(function(v){ return v/l; }); var R = [[1,1],[-1,1],[-1,-1],[1,-1]]; for(var i=0;i<4;i++){ var p = R[i], q = R[(i+1)%4]; this.plat(1, 1, function(u, v){ var e = v ? q : p, c = u ? b : a; return [c[0]+X[0]*e[0]+Y[0]*e[1], c[1]+X[1]*e[0]+Y[1]*e[1], c[2]+X[2]*e[0]+Y[2]*e[1]]; }, k, r == null ? 7 : r, 1); } };
+  // czworokatna wiezyca kratowa miedzy czterema krawedziami: E(y) -> [4 x [x, z]]
+  B.prototype.krata = function(E, ys, t, tk, k){ for(var i=0;i<ys.length-1;i++){ var a = E(ys[i]), b = E(ys[i+1]); for(var j=0;j<4;j++){ var n = (j+1)%4, A = [a[j][0], ys[i], a[j][1]], Bq = [b[j][0], ys[i+1], b[j][1]], C = [a[n][0], ys[i], a[n][1]], D = [b[n][0], ys[i+1], b[n][1]]; this.belka(A, Bq, tk, k); this.belka(A, D, t, k); this.belka(C, Bq, t, k); this.belka(Bq, D, t*1.15, k); } } };
+
+  Z.eiffel = function(){
+    var S = new B(), k = [0.20,0.125,0.07], k2 = [0.15,0.095,0.055], H = 90, y1 = 16, y2 = 32, y3 = 76, i, j, L;
+    function obr(y){ var T = [[0,17],[8,12.6],[y1,9.6],[24,7.2],[y2,5.5],[45,3.7],[60,2.45],[y3,1.55],[82,1.2]]; for(var i=1;i<T.length;i++) if(y <= T[i][0]){ var f = (y-T[i-1][0])/(T[i][0]-T[i-1][0]); return T[i-1][1]+(T[i][1]-T[i-1][1])*f; } return 1.2; } function sz(y){ return y < y1 ? 6.4-2.0*y/y1 : y < y2 ? 4.1-1.4*(y-y1)/(y2-y1) : 2.7; }
+    for(i=0;i<4;i++) (function(i){ var sx = i < 2 ? 1 : -1, sg = i % 2 ? 1 : -1; function E(y){ var o = obr(y), w = Math.min(o-0.05, sz(y)); return [[sx*o,sg*o],[sx*(o-w),sg*o],[sx*(o-w),sg*(o-w)],[sx*o,sg*(o-w)]]; } S.krata(E, [1.6,4,6.4,8.8,11.2,13.6,y1], 0.20, 0.55, k); S.krata(E, [y1+1.2,19.4,22,24.6,27.2,29.8,y2], 0.15, 0.40, k); S.krata(E, [y2+0.8,35.2,37.8,40.4,43,45.6], 0.11, 0.28, k);
+      S.box(sx*13.8, -0.8, sg*13.8, 7.8, 2.6, 7.8, [0.36,0.31,0.24], 0, 0.55); })(i);
+    var ys = [45.6]; while(ys[ys.length-1] < y3-1) ys.push(ys[ys.length-1]+Math.max(1.5, obr(ys[ys.length-1])*0.62)); ys.push(y3); S.krata(function(y){ var o = obr(y); return [[o,o],[-o,o],[-o,-o],[o,-o]]; }, ys, 0.09, 0.26, k);
+    // luki pod pierwszym pietrem
+    for(i=0;i<4;i++) (function(i){ var c = [1,0,-1,0][i], s = [0,1,0,-1][i]; function P(x, y){ var d = obr(y)-0.15; return [x*c+d*s, y, -x*s+d*c]; } var n = 22, a = [], b = []; for(var j=0;j<=n;j++){ var t = PI*j/n; a.push(P(-Math.cos(t)*10.4, 3.0+Math.sin(t)*11.0)); b.push(P(-Math.cos(t)*11.6, 3.0+Math.sin(t)*12.4)); } for(j=0;j<n;j++){ S.belka(a[j], a[j+1], 0.34, k); S.belka(b[j], b[j+1], 0.34, k); S.belka(a[j], b[j+1], 0.13, k); S.belka(b[j], a[j+1], 0.13, k); } })(i);
+    // pietra: taras, wspornikowa galeria, balustrady
+    [[y1,10.6,1.5,26],[y2,6.5,1.1,18],[y3,2.5,1.2,8]].forEach(function(q){ var y = q[0], w = q[1], h = q[2]; S.box(0, y-0.3, 0, w*2-0.8, 0.5, w*2-0.8, k2, 7, 1); S.box(0, y+0.2, 0, w*2, h*0.55, w*2, k, 7, 1); S.box(0, y+0.2+h*0.55, 0, w*2+0.5, 0.18, w*2+0.5, k2, 7, 1); for(var i=0;i<4;i++){ var c = [1,0,-1,0][i], s = [0,1,0,-1][i]; for(var j=0;j<=q[3];j++){ var x = -w+j/q[3]*2*w, d = w+0.22; S.belka([x*c+d*s, y+h*0.6, -x*s+d*c], [x*c+d*s, y+h*0.6+0.85, -x*s+d*c], 0.07, k); S.belka([x*c+(d-0.2)*s, y+0.2, -x*s+(d-0.2)*c], [x*c+(d-1.0)*s, y-0.9, -x*s+(d-1.0)*c], 0.10, k); } S.belka([-w*c+(w+0.22)*s, y+h*0.6+0.85, w*s+(w+0.22)*c], [w*c+(w+0.22)*s, y+h*0.6+0.85, -w*s+(w+0.22)*c], 0.10, k); } });
+    S.box(0, y1+0.9, 6.6, 11, 2.3, 3.4, [0.24,0.27,0.30], 4, 1.1); S.box(0, y1+0.9, -6.6, 11, 2.3, 3.4, [0.24,0.27,0.30], 4, 1.1); S.box(0, y2+0.7, 0, 5.2, 1.8, 5.2, [0.24,0.27,0.30], 4, 0.9); S.box(0, y3+1.0, 0, 3.4, 1.9, 3.4, [0.24,0.27,0.30], 4, 0.95); S.obr(0, 0, [[1.6,y3+2.9],[1.7,y3+3.2],[1.2,y3+4.4],[0.75,y3+5.3],[0.7,y3+6.2],[0.42,y3+6.9]], 16, k, 7, 1); S.obr(0, 0, [[0.36,y3+6.8],[0.28,y3+9.6],[0.16,y3+10],[0.12,H+2],[0.03,H+4]], 8, k2, 7, 1);
+    for(i=0;i<4;i++) S.belka([1.2*(i%2?1:-1), y3+4, 1.2*(i<2?1:-1)], [0.3*(i%2?1:-1), y3+8, 0.3*(i<2?1:-1)], 0.10, k); return S.siatka(); };
+
+  // twarz: plat na elipsoidzie z nosem, oczodolami, ustami i broda; T przenosi punkt lokalny (przod +z)
+  function twarz(S, T, R, k, r, o){ o = o || {}; function g(x, s){ return Math.exp(-x*x/(s*s)); } S.plat(34, 34, function(u, v){ var b = (u-0.5)*2.9, a = (v-0.5)*3.6, d = 0;
+      d += 0.20*g(a, 0.15)*Math.max(0, Math.min(1, (0.20-b)/0.42))*(b > -0.26 ? 1 : g(b+0.26, 0.05)); d += 0.055*g(b-0.27, 0.10)*g(a, 0.75); d -= 0.10*(g(a-0.36, 0.17)+g(a+0.36, 0.17))*g(b-0.10, 0.11); d += 0.045*(g(a-0.36, 0.09)+g(a+0.36, 0.09))*g(b-0.09, 0.05); d += 0.05*g(a, 0.26)*(g(b+0.44, 0.045)+g(b+0.56, 0.05)); d -= 0.03*g(a, 0.24)*g(b+0.50, 0.025); d += 0.09*g(a, 0.26)*g(b+0.82, 0.16); d += 0.04*(g(a-0.62, 0.25)+g(a+0.62, 0.25))*g(b+0.12, 0.22);
+      if(o.broda) d += (0.16+0.03*Math.sin(a*19+b*7))*Math.max(0, Math.min(1, (-0.44-b)/0.2))*g(a, 1.0) + 0.05*g(b+0.36, 0.06)*g(a, 0.42); if(o.was) d += 0.07*g(b+0.36, 0.06)*g(a, 0.42);
+      var q = R*(1+d*(o.sila || 1)); return T(Math.sin(a)*Math.cos(b)*0.80*q, Math.sin(b)*1.08*q, Math.cos(a)*Math.cos(b)*0.94*q); }, k, r, 0.5); }
+  // szata: przekroje [y, rx, rz, faldy], pionowe faldy
+  function szata(S, P, k, r, bh, n){ S.plat((P.length-1)*4, 72, function(u, v){ var t = u*(P.length-1), i = Math.min(P.length-2, t|0), f = t-i, a = v*2*PI, q = P[i].map(function(x, j){ return x+(P[i+1][j]-x)*(f*f*(3-2*f)); }), w = 1 + q[3]*(Math.sin(a*n+Math.sin(q[0]*0.4)*0.8)*0.6 + Math.sin(a*(n*1.7|0)+1+q[0]*0.12)*0.4); return [Math.sin(a)*q[1]*w, q[0], Math.cos(a)*q[2]*w]; }, k, r, bh); }
+  function konczyna(S, T, k, r, bh, fald){ S.plat((T.length-1)*3, 20, function(u, v){ var t = u*(T.length-1), i = Math.min(T.length-2, t|0), f = t-i, A = T[i], C = T[i+1], p = [0,1,2,3].map(function(j){ return A[j]+(C[j]-A[j])*f; }), d = [C[0]-A[0], C[1]-A[1], C[2]-A[2]], l = Math.hypot(d[0], d[1], d[2]) || 1, a = v*2*PI, up = Math.abs(d[1]/l) > 0.9 ? [0,0,1] : [0,1,0], X = [d[1]*up[2]-d[2]*up[1], d[2]*up[0]-d[0]*up[2], d[0]*up[1]-d[1]*up[0]], m = Math.hypot(X[0], X[1], X[2]); X = X.map(function(q){ return q/m; }); var Y = [(d[1]*X[2]-d[2]*X[1])/l, (d[2]*X[0]-d[0]*X[2])/l, (d[0]*X[1]-d[1]*X[0])/l], w = p[3]*(1+(fald||0)*Math.sin(a*5+t*3)); return [p[0]+(X[0]*Math.cos(a)+Y[0]*Math.sin(a))*w, p[1]+(X[1]*Math.cos(a)+Y[1]*Math.sin(a))*w, p[2]+(X[2]*Math.cos(a)+Y[2]*Math.sin(a))*w]; }, k, r, bh); }
+
+  Z.wolnosc = function(){
+    var S = new B(), g = [0.13,0.33,0.26], gr = [0.38,0.34,0.27], i, zl = [0.85,0.50,0.10], y0 = 21.5;
+    // fort w ksztalcie gwiazdy i cokol
+    S.plat(1, 44, function(u, v, i, j){ var a = j/44*2*PI, R = j % 4 < 2 ? 15.5 : 11.5; return [Math.sin(a)*R*(1-0.03*u), -0.8+u*4.4, Math.cos(a)*R*(1-0.03*u)]; }, gr, 0, 0.7); S.plat(1, 44, function(u, v, i, j){ var a = j/44*2*PI, R = (j % 4 < 2 ? 15.5 : 11.5)*0.97*(1-u); return [Math.sin(a)*R, 3.6, Math.cos(a)*R]; }, [0.20,0.28,0.12], 5, 1);
+    S.box(0, 3.5, 0, 14, 1.4, 14, gr, 0, 0.6); S.box(0, 4.9, 0, 12, 1.0, 12, gr, 0, 0.5);
+    for(i=0;i<4;i++) (function(i){ var c = [1,0,-1,0][i], s = [0,1,0,-1][i]; S.plat(1, 1, function(u, v){ var h = 5.3-u*1.0, x = (v*2-1)*h; return [x*c+h*s, 5.9+u*12.5, -x*s+h*c]; }, gr, 0, 0.62); S.plat(1, 1, function(u, v){ var h = 5.36-u*0.35, x = (v*2-1)*1.9; return [x*c+h*s, 11.3+u*4.4, -x*s+h*c]; }, CIEM, 3, 1); [-1.9,-0.65,0.65,1.9].forEach(function(x){ var h = 5.25; S.obr(x*c+h*s, -x*s+h*c, [[0.32,11.2],[0.26,11.6],[0.24,15.3],[0.34,15.8]], 8, gr, 1, 0.8); }); })(i);
+    S.box(0, 10.2, 0, 10.8, 0.7, 10.8, gr, 1, 0.8); S.box(0, 16.3, 0, 10.4, 0.6, 10.4, gr, 1, 0.8); S.box(0, 18.4, 0, 9.6, 0.8, 9.6, gr, 1, 0.8); S.box(0, 19.2, 0, 8.2, 1.4, 8.2, gr, 1, 0.8); S.box(0, 20.6, 0, 6.6, 0.9, 6.6, gr, 1, 0.8);
+    szata(S, [[y0,3.0,2.7,0.07],[y0+3,2.75,2.45,0.08],[y0+7,2.45,2.1,0.08],[y0+11,2.15,1.75,0.07],[y0+13.5,2.05,1.55,0.05],[y0+15.6,2.2,1.5,0.03],[y0+16.9,1.7,1.15,0.02],[y0+17.6,0.75,0.75,0],[y0+18.6,0.62,0.66,0]], g, 7, 1, 13); konczyna(S, [[1.6,y0+16.6,0.3,1.0],[0.2,y0+13.6,1.6,0.85],[-1.8,y0+10.2,1.7,0.7],[-2.4,y0+7,1.4,0.35]], g, 7, 1, 0.10);
+    // prawa reka z pochodnia (od strony -x patrzac z przodu), lewa z tablica
+    konczyna(S, [[-1.6,y0+16.1,0,1.05],[-2.35,y0+18.2,0.15,0.95],[-2.7,y0+20.2,0.25,0.66]], g, 7, 1, 0.12); konczyna(S, [[-2.55,y0+19.4,0.2,0.50],[-2.95,y0+22.6,0.35,0.40],[-3.05,y0+24.4,0.4,0.30],[-3.05,y0+25.0,0.4,0.36]], g, 7, 1); S.obr(-3.05, 0.4, [[0.16,y0+23.6],[0.22,y0+25.0],[0.5,y0+26.0],[0.95,y0+26.3],[0.95,y0+26.8],[0.88,y0+26.8],[0.5,y0+26.5]], 16, g, 7, 1); S.obr(-3.05, 0.4, [[0.42,y0+26.5],[0.62,y0+27.2],[0.50,y0+28.0],[0.24,y0+28.8],[0.02,y0+29.6]], 14, zl, 8, 1);
+    konczyna(S, [[1.7,y0+16.0,0.1,1.0],[2.4,y0+13.6,0.5,0.85],[2.2,y0+12.4,1.5,0.5],[1.9,y0+12.6,2.0,0.34]], g, 7, 1, 0.10); S.M = function(x, y, z){ var c = Math.cos(0.5), s = Math.sin(0.5), X = x*Math.cos(0.32)+y*Math.sin(0.32), Y = -x*Math.sin(0.32)+y*Math.cos(0.32); return [2.35+X*c+z*s, y0+12.2+Y, 1.75-X*s+z*c]; }; S.box(0, -1.2, 0, 1.7, 3.0, 0.32, g, 7, 1); S.M = null;
+    twarz(S, function(x, y, z){ return [x, y0+19.6+y, 0.15+z]; }, 1.12, g, 7); S.obr(0, -0.12, [[1.02,y0+18.8],[1.12,y0+19.6],[1.05,y0+20.3],[0.7,y0+20.9],[0.02,y0+21.15]], 18, g, 7, 1); S.obr(0, -0.05, [[1.06,y0+20.15],[1.22,y0+20.2],[1.28,y0+20.75],[1.08,y0+20.75]], 24, g, 7, 1); for(i=0;i<7;i++){ var a = (i-3)*0.44, c = Math.sin(a), d = Math.cos(a); S.plat(1, 4, function(u, v, q, j){ var w = (1-u)*0.13, t = j*PI/2; return [c*(1.2+u*1.75)+Math.cos(t)*w*(1-Math.abs(c)*0.4), y0+20.5+d*(0.2+u*1.7)+Math.sin(t)*w*0.6, 0.15+Math.sin(t)*w]; }, g, 7, 1); }
+    return S.siatka(); };
+
+  Z.cristo = function(){
+    var S = new B(), k = [0.44,0.43,0.385], y0 = 8.4, i; S.plat(6, 26, function(u, v){ var a = v*2*PI, R = (11.5-u*3.0)*(1+0.10*Math.sin(a*5+u*4)+0.06*Math.sin(a*11)); return [Math.sin(a)*R, -1.2+u*3.4, Math.cos(a)*R]; }, [0.24,0.20,0.16], 5, 1); S.plat(1, 26, function(u, v){ var a = v*2*PI, R = 8.6*(1-u)*(1+0.10*Math.sin(a*5+4)+0.06*Math.sin(a*11)); return [Math.sin(a)*R, 2.2, Math.cos(a)*R]; }, [0.30,0.27,0.22], 0, 0.6);
+    S.obr(0, 0, [[4.9,2.2],[4.9,2.8],[4.2,2.8],[4.0,7.4],[4.4,7.6],[4.4,8.1],[3.4,8.1],[3.3,8.5]], 4, [0.05,0.048,0.045], 1, 0.9, 1, 1, 1);
+    szata(S, [[y0,2.15,1.9,0.10],[y0+4,2.0,1.75,0.10],[y0+9,1.95,1.6,0.09],[y0+14,2.05,1.55,0.07],[y0+18,2.35,1.55,0.05],[y0+20.6,2.6,1.5,0.03],[y0+22.4,2.1,1.25,0.02],[y0+23.4,0.95,0.95,0],[y0+24.6,0.85,0.88,0]], k, 1, 0.32, 11);
+    [-1,1].forEach(function(e){ konczyna(S, [[e*1.2,y0+21.2,0,1.45],[e*4,y0+21.2,0,1.30],[e*8,y0+21.0,0,1.18],[e*11.4,y0+20.9,0,1.25],[e*11.6,y0+20.9,0,0.9]], k, 1, 0.32, 0.05);
+      // zwisajacy rekaw
+      S.plat(8, 26, function(u, v){ var x = 2.0+v*9.4, h = (1.1+2.4*Math.pow(v, 2.2)+1.8*Math.pow(1-v, 3))*(1+0.08*Math.sin(v*34)); return [e*x, y0+20.4-u*h, Math.sin(v*30+u*2)*0.20+(0.5-u*0.2)]; }, k, 1, 0.32); S.plat(8, 26, function(u, v){ var x = 2.0+v*9.4, h = (1.1+2.4*Math.pow(v, 2.2)+1.8*Math.pow(1-v, 3))*(1+0.08*Math.sin(v*34)); return [e*x, y0+20.4-u*h, Math.sin(v*30+u*2)*0.20-(0.5-u*0.2)]; }, k, 1, 0.32);
+      konczyna(S, [[e*11.3,y0+20.9,0,0.55],[e*12.6,y0+20.95,0.05,0.42],[e*13.4,y0+21.0,0.12,0.50],[e*14.4,y0+21.0,0.2,0.30],[e*15.1,y0+21.0,0.25,0.10]], k, 1, 0.32); konczyna(S, [[e*13.2,y0+21.1,0.2,0.2],[e*13.7,y0+21.4,0.65,0.12]], k, 1, 0.32); });
+    konczyna(S, [[-1.8,y0+22.2,0.9,0.7],[0.2,y0+17.5,1.55,0.65],[1.6,y0+12,1.35,0.6],[1.9,y0+6,1.2,0.35]], k, 1, 0.32, 0.12); twarz(S, function(x, y, z){ var c = Math.cos(0.18), s = Math.sin(0.18); return [x, y0+26.0+y*c-z*s, 0.35+y*s+z*c]; }, 1.45, k, 1, { broda: 1 });
+S.plat(16, 30, function(u, v){ var a = (v-0.5)*4.1+PI, h = u*4.9, R = h < 1.45 ? 1.5*Math.sqrt(Math.max(0, 1-Math.pow(1-h/1.45, 2))) : 1.5-0.02*(h-1.45)*(h-1.45); R *= 1+0.05*Math.sin(a*13+h*1.5); return [Math.sin(a)*R*0.92, y0+27.75-h, Math.cos(a)*R*1.0+0.12+(h < 1.45 ? 0.25*(1-h/1.45) : 0)]; }, k.map(function(v){ return v*0.9; }), 1, 0.32); return S.siatka(); };
+
+  Z.bigben = function(){
+    var S = new B(), k = [0.42,0.32,0.18], k2 = [0.35,0.26,0.145], dach = [0.085,0.095,0.10], zl = [0.75,0.50,0.15], W = 6.4, i, j; function f4(f){ for(var i=0;i<4;i++) f([1,0,-1,0][i], [0,1,0,-1][i], i); }
+    S.box(0, -0.8, 0, W+1.6, 2.0, W+1.6, k2, 0, 0.5); S.box(0, 1.2, 0, W, 27, W, k, 0, 0.42);
+    f4(function(c, s){ for(var j=0;j<=6;j++){ var x = -W/2+j/6*W, w = j % 6 ? 0.22 : 0.85, d = W/2+(j % 6 ? 0.12 : 0.05), P = [x*c+d*s, -x*s+d*c]; S.box(P[0], 1.2, P[1], s ? 0.34+(j%6?0:0.5) : w, 27, s ? w : 0.34+(j%6?0:0.5), k2, 1, 1.2); } for(var l=0;l<6;l++) for(j=0;j<6;j++){ x = -W/2+(j+0.5)/6*W; d = W/2+0.02; S.plat(1, 1, function(u, v){ var X = x+(v-0.5)*0.42; return [X*c+d*s, 3.6+l*4.2+u*2.7, -X*s+d*c]; }, [0.05,0.055,0.06], 3, 1); } for(l=0;l<6;l++) S.plat(1, 1, function(u, v){ var X = (v-0.5)*(W+0.5), D = W/2+0.30; return [X*c+D*s, 2.4+l*4.2+u*0.45, -X*s+D*c]; }, k, 1, 1); });
+    // kondygnacja zegara
+    S.box(0, 28.2, 0, W+1.1, 0.7, W+1.1, k2, 1, 0.8); S.box(0, 28.9, 0, W+0.8, 7.6, W+0.8, k, 0, 0.42); S.box(0, 36.5, 0, W+1.5, 0.6, W+1.5, k2, 1, 0.8);
+    f4(function(c, s){ var D = W/2+0.44, cy = 32.7, R = 3.0; function P(x, y, o){ return [x*c+(D+o)*s, cy+y, -x*s+(D+o)*c]; } S.plat(1, 1, function(u, v){ return P((v*2-1)*3.35, (u*2-1)*3.35, 0.02); }, [0.40,0.27,0.09], 3, 1); S.plat(1, 48, function(u, v){ var a = v*2*PI; return P(Math.sin(a)*R*u, Math.cos(a)*R*u, 0.05); }, [0.80,0.79,0.70], 8, 1); [[1,0.93],[0.72,0.695],[0.30,0.275]].forEach(function(q){ S.plat(1, 48, function(u, v){ var a = v*2*PI, r = R*(u ? q[0] : q[1]); return P(Math.sin(a)*r, Math.cos(a)*r, 0.075); }, q[0] === 1 ? zl : [0.02,0.03,0.05], 3, 1); });
+      for(var h=0;h<12;h++){ var a = h*PI/6, sa = Math.sin(a), ca = Math.cos(a), w = h % 3 ? 0.10 : 0.17; S.plat(1, 1, function(u, v){ var r = R*(0.73+u*0.18), t = (v*2-1)*w; return P(sa*r+ca*t, ca*r-sa*t, 0.07); }, [0.02,0.03,0.05], 3, 1); } [[2.05,0.62,0.17],[2.55,-1.05,0.11]].forEach(function(q, e){ var l = e ? R*0.88 : R*0.58, sa = Math.sin(q[0]*(e ? 1 : 1)), ca = Math.cos(q[0]); S.plat(1, 1, function(u, v){ var r = -0.5+u*(l+0.5), t = (v*2-1)*q[2]*(1-u*0.6); return P(sa*r+ca*t, ca*r-sa*t, 0.10+e*0.02); }, [0.015,0.02,0.04], 3, 1); }); });
+    // dzwonnica z ostrolukami, dach w dwoch spadach, latarnia, iglica
+    f4(function(c, s){ for(var j=0;j<5;j++){ var x0 = -W/2+(j+0.5)/5*(W-0.4)+0.2; S.luk(function(x, y, g){ x += x0; var d = W/2+0.1-g*0.7; return [x*c+d*s, 37.1+y, -x*s+d*c]; }, (W-0.4)/5+0.09, 3.6, 0.40, 2.0, k, 0, 0.42, { ost: 1, n: 6, dno: [0.03,0.03,0.03] }); } }); S.box(0, 40.7, 0, W+0.9, 0.5, W+0.9, k2, 1, 0.8);
+    function ostroslup(y, w0, w1, h, kol){ f4(function(c, s){ S.plat(1, 1, function(u, v){ var w = w0+(w1-w0)*u, x = (v*2-1)*w; return [x*c+w*s, y+u*h, -x*s+w*c]; }, kol, 0, 0.35); }); } ostroslup(41.2, W/2+0.2, 1.75, 5.4, dach); f4(function(c, s){ [[-1.5,42.0],[0,42.0],[1.5,42.0],[-0.7,43.9],[0.7,43.9]].forEach(function(q){ var t = (q[1]-41.2)/5.4, d = (W/2+0.2)*(1-t)+1.75*t; S.box(q[0]*c+(d-0.12)*s, q[1], -q[0]*s+(d-0.12)*c, s ? 0.6 : 0.5, 0.85, s ? 0.5 : 0.6, zl, 3, 1); }); });
+    S.box(0, 46.5, 0, 3.8, 0.35, 3.8, zl, 3, 1); f4(function(c, s){ [-1.3,-0.45,0.45,1.3].forEach(function(x){ S.box(x*c+1.45*s, 46.85, -x*s+1.45*c, 0.22, 2.3, 0.22, zl, 3, 1); }); }); S.box(0, 46.8, 0, 2.2, 2.3, 2.2, [0.90,0.72,0.35], 8, 1); S.box(0, 49.1, 0, 3.7, 0.3, 3.7, zl, 3, 1); ostroslup(49.4, 1.75, 0.16, 7.4, dach); S.obr(0, 0, [[0.16,56.6],[0.36,57.0],[0.14,57.4],[0.08,58.6],[0.02,60.2]], 8, zl, 3, 1); [-1,1].forEach(function(a){ [-1,1].forEach(function(b){ S.obr(a*(W/2+0.35), b*(W/2+0.35), [[0.34,36.6],[0.30,42.6],[0.42,42.8],[0.02,45.0]], 8, k2, 1, 0.6); }); });
+    // skrzydlo palacu westminsterskiego
+    S.box(-13.6, -0.8, 0, 20.8, 11.6, 8.4, k, 0, 0.42); for(j=0;j<=9;j++) [-1,1].forEach(function(e){ var x = -23.6+j*2.24; S.box(x, -0.4, e*4.35, 0.42, 12.4, 0.6, k2, 1, 0.8); S.obr(x, e*4.4, [[0.26,12],[0.26,12.7],[0.34,12.8],[0.02,14.6]], 6, k2, 1, 0.6); if(j < 9) [1.2,6.2].forEach(function(y){ S.luk(function(X, Y, g){ return [e*(X)+x+1.12, y+Y, e*(4.30-g*0.35)]; }, 1.75, 4.0, 0.52, 2.5, k, 0, 0.42, { ost: 1, n: 6, dno: [0.05,0.06,0.07] }); }); });
+    [-1,1].forEach(function(e){ S.plat(1, 1, function(u, v){ return [-24+v*20.8, 10.8+u*3.6, e*4.2*(1-u)]; }, dach, 0, 0.35); }); S.plat(1, 1, function(u, v){ return [-24, 10.8+u*3.6, (v*2-1)*4.2*(1-u)]; }, k, 0, 0.42); return S.siatka(); };
+
+  Z.gateway = function(){ var S = new B(), k = [0.62,0.64,0.67], H = 64, C = 3.0022/31.5, A = H/(Math.cosh(3.0022)-1); function P(x){ return H+1-A*(Math.cosh(C*x)-1); } [0,1,2].forEach(function(e){ S.plat(90, 2, function(u, v, i){ var w = (u-0.5)*2, x = Math.sign(w)*(1-Math.pow(1-Math.abs(w), 1.7))*31.5, y = P(x), dy = -A*C*Math.sinh(C*x), l = Math.hypot(1, dy), nx = -dy/l, ny = 1/l, q = 2.9-1.95*y/H, a0 = PI/2+PI+e*2*PI/3, a1 = a0+2*PI/3, a = [Math.cos(a0)+(Math.cos(a1)-Math.cos(a0))*v, Math.sin(a0)+(Math.sin(a1)-Math.sin(a0))*v]; return [x+nx*a[1]*q, y+ny*a[1]*q-1, a[0]*q]; }, k, 9, 1.8); }); [-1,1].forEach(function(e){ S.box(e*31.5, -1.0, 0, 9, 1.25, 9, [0.36,0.34,0.31], 1, 1.2); }); return S.siatka(); };
+
+  Z.igla = function(){ var S = new B(), k = [0.52,0.52,0.50], k2 = [0.40,0.41,0.42], y = 50, i; S.obr(0, 0, [[9,-0.8],[9,0.3],[0,0.35]], 32, [0.30,0.29,0.27], 1, 1.4, 1, 1, 1); S.obr(0, 0, [[1.0,0.3],[0.9,30],[1.0,y]], 6, k2, 7, 1); for(i=0;i<3;i++) [-1,1].forEach(function(e){ var a = i*2*PI/3, T = []; for(var j=0;j<=16;j++){ var t = j/16, R = 6.4-9.2*t+(5.0)*t*t+(t > 0.62 ? Math.pow((t-0.62)/0.38, 2)*2.6 : 0); T.push([Math.sin(a)*R+Math.cos(a)*e*(0.75-0.35*t), t*y, Math.cos(a)*R-Math.sin(a)*e*(0.75-0.35*t)]); } for(j=0;j<16;j++){ S.belka(T[j], T[j+1], 0.62-0.2*j/16, k, 7); if(e > 0 && j % 2 === 0) S.belka(T[j+1], [T[j+1][0]-Math.cos(a)*1.1, T[j+1][1], T[j+1][2]+Math.sin(a)*1.1], 0.25, k, 7); } });
+    S.obr(0, 0, [[2.9,30],[3.1,30.3],[3.1,31.4],[2.6,31.7],[1,31.7]], 24, k, 7, 1); S.obr(0, 0, [[1.4,y-3],[3.2,y-1.2],[6.3,y-0.3],[6.9,y+0.1]], 40, k, 7, 1); S.obr(0, 0, [[6.5,y+0.1],[6.7,y+1.9]], 40, [0.25,0.30,0.34], 4, 1.8); S.obr(0, 0, [[7.4,y-0.1],[7.5,y+0.15],[6.6,y+0.2]], 48, k, 7, 1); S.obr(0, 0, [[6.9,y+1.9],[7.9,y+2.1],[7.9,y+2.4],[6.2,y+2.8]], 48, k, 7, 1); for(i=0;i<24;i++){ var a = i/24*2*PI; S.belka([Math.sin(a)*7.8, y+2.3, Math.cos(a)*7.8], [Math.sin(a)*7.4, y+0.1, Math.cos(a)*7.4], 0.10, k, 7); } S.obr(0, 0, [[5.4,y+2.7],[5.4,y+4.0]], 40, [0.25,0.30,0.34], 4, 1.4); S.obr(0, 0, [[5.9,y+4.0],[5.9,y+4.25],[3.6,y+5.3],[1.7,y+6.6],[1.1,y+8.4],[0.5,y+9.0],[0.3,y+9.2]], 40, k, 7, 1); S.obr(0, 0, [[0.28,y+9],[0.16,y+14],[0.03,y+17.5]], 8, k, 7, 1); return S.siatka(); };
+
+  Z.bajterek = function(){ var S = new B(), k = [0.55,0.56,0.55], zl = [0.85,0.52,0.12], n = 18, i, e, j; S.obr(0, 0, [[11,-0.8],[11,0.4],[9.5,0.9],[8.5,0.9],[8.5,0.5],[0,0.5]], 40, [0.34,0.32,0.28], 1, 1.1, 1, 1, 1); S.obr(0, 0, [[1.9,0.4],[1.5,40]], 14, [0.25,0.30,0.34], 4, 2.4); function R(t){ return 4.6-2.9*Math.sin(Math.min(1, t/0.55)*PI/2)+(t > 0.55 ? Math.pow((t-0.55)/0.45, 1.8)*6.0 : 0); }
+    for(i=0;i<n;i++) for(e=-1;e<=1;e+=2){ var T = []; for(j=0;j<=18;j++){ var t = j/18, a = i/n*2*PI+e*t*0.9; T.push([Math.sin(a)*R(t), 0.5+t*45, Math.cos(a)*R(t)]); } for(j=0;j<18;j++) S.belka(T[j], T[j+1], 0.26, k, 7); } [0.12,0.3,0.5,0.7,0.85,1].forEach(function(t){ S.obr(0, 0, [[R(t)-0.12,0.4+t*45],[R(t)+0.12,0.5+t*45],[R(t)-0.12,0.65+t*45]], 36, k, 7, 1); }); S.obr(0, 0, [[1.6,38],[3.4,40.5],[4.6,42.5]], 24, k, 7, 1); S.plat(20, 40, function(u, v){ var b = (u-0.5)*PI, a = v*2*PI; return [Math.sin(a)*Math.cos(b)*5.6, 46.4+Math.sin(b)*5.6, Math.cos(a)*Math.cos(b)*5.6]; }, zl, 3, 1); for(i=0;i<8;i++){ T = []; for(j=0;j<=20;j++){ var b = j/20*2*PI, A = i*PI/8; T.push([Math.sin(A)*Math.cos(b)*5.66, 46.4+Math.sin(b)*5.66, Math.cos(A)*Math.cos(b)*5.66]); } for(j=0;j<20;j++) S.belka(T[j], T[j+1], 0.13, [0.60,0.55,0.42], 7); } return S.siatka(); };
+
+  Z.hollywood = function(h){ var S = new B(), k = [0.80,0.80,0.78], x = -27, kr = { H: [[0,0,0,1],[1,0,1,1],[0,0.5,1,0.5]], O: [[0,0.12,0,0.88],[1,0.12,1,0.88],[0.1,0,0.9,0],[0.1,1,0.9,1]], L: [[0,0,0,1],[0,0,1,0]], Y: [[0,1,0.5,0.45],[1,1,0.5,0.45],[0.5,0,0.5,0.5]], W: [[0,1,0.25,0],[0.25,0,0.5,0.7],[0.5,0.7,0.75,0],[0.75,0,1,1]], D: [[0,0,0,1],[0,0,0.75,0],[0,1,0.75,1],[0.75,0,1,0.2],[1,0.2,1,0.8],[1,0.8,0.75,1]] };
+    "HOLLYWOOD".split("").forEach(function(l, i){ var w = l === "W" ? 6.2 : 4.4, H = 8.2, y = h ? h(x+w/2) : 0, zz = Math.sin(i*2.1)*0.7; kr[l].forEach(function(q){ var a = [x+q[0]*w, y+1.4+q[1]*H], b = [x+q[2]*w, y+1.4+q[3]*H], dx = b[0]-a[0], dy = b[1]-a[1], L = Math.hypot(dx, dy), nx = -dy/L*0.6, ny = dx/L*0.6, ex = dx/L*0.6, ey = dy/L*0.6, c = [[a[0]-ex+nx,a[1]-ey+ny],[b[0]+ex+nx,b[1]+ey+ny],[b[0]+ex-nx,b[1]+ey-ny],[a[0]-ex-nx,a[1]-ey-ny]]; [0.18,-0.18].forEach(function(z){ S.plat(1, 1, function(u, v){ var p = c[u ? (v ? 1 : 0) : (v ? 2 : 3)]; return [p[0], p[1], zz+z]; }, k, 7, 1); }); for(var j=0;j<4;j++){ var p = c[j], r = c[(j+1)%4]; S.plat(1, 1, function(u, v){ var t = v ? r : p; return [t[0], t[1], zz+(u ? 0.18 : -0.18)]; }, k, 7, 1); } }); [0.05,0.5,0.95].forEach(function(f){ S.belka([x+f*w, y-1.5, zz-0.25], [x+f*w, y+1.4+H*0.95, zz-0.25], 0.22, [0.20,0.19,0.18]); S.belka([x+f*w, y-1.5, zz-3.4], [x+f*w, y+1.4+H*0.7, zz-0.3], 0.18, [0.20,0.19,0.18]); }); x += w+1.6; }); return S.siatka(); };
+
+  Z.rushmore = function(){ var S = new B(), k = [0.36,0.31,0.26]; function no(x, y){ return Math.sin(x*0.31+y*0.17)*1.1+Math.sin(x*0.83-y*0.41+1)*0.55+Math.sin(x*1.9+y*1.3)*0.22+Math.sin(y*0.7)*0.4; } S.plat(26, 60, function(u, v){ var a = (v-0.5)*PI*1.04, y = -1.5+u*27, R = 1-0.20*u-0.25*Math.pow(u, 5); return [Math.sin(a)*(24+no(a*9, y))*R, y+no(a*7, 5)*u*0.9, Math.cos(a)*(8.5+no(a*9+3, y)*0.8)*R-3]; }, k, 5, 1); S.plat(26, 40, function(u, v){ var a = PI+(v-0.5)*PI*1.04, y = -1.5+u*27, R = 1-0.20*u-0.25*Math.pow(u, 5); return [Math.sin(a)*(24+no(a*9, y))*R, y+no(a*7, 5)*u*0.9, Math.cos(a)*(8+no(a*9+3, y)*0.8)*R-3]; }, k, 5, 1); S.plat(8, 60, function(u, v){ var a = v*2*PI, R = 0.55*(1-u); return [Math.sin(a)*24*R, 25.4+Math.sin(u*PI)*1.0+no(a*7, 5)*0.9*(1-u), Math.cos(a)*8.2*R-3]; }, k, 5, 1);
+    [[-11.2,17.6,1.6,0.14,5.6,{sila:1.7}],[-3.3,17.2,1.9,0.05,5.2,{sila:1.7}],[4.2,16.4,0.7,-0.32,5.0,{was:1,sila:1.7}],[11.8,16.2,0.6,-0.24,5.4,{broda:1,sila:1.7}]].forEach(function(q){ var c = Math.cos(q[3]), s = Math.sin(q[3]); twarz(S, function(x, y, z){ return [q[0]+x*c+z*s, q[1]+y, q[2]-1.0-x*s+z*c]; }, q[4], k.map(function(v){ return v*1.25; }), 6, q[5]); S.plat(10, 20, function(u, v){ var b = 0.2+u*1.37, a = (v-0.5)*4.6, R = q[4]*(1.07+0.03*Math.sin(a*11+u*5)); return [q[0]+Math.sin(a)*Math.cos(b)*0.86*R*c+Math.cos(a)*Math.cos(b)*0.9*R*s, q[1]+Math.sin(b)*1.12*R, q[2]-1.5-Math.sin(a)*Math.cos(b)*0.86*R*s+Math.cos(a)*Math.cos(b)*0.9*R*c]; }, k, 6, 1); });
+    S.plat(8, 30, function(u, v){ var x = -25+v*50, t = u, br = Math.sqrt(Math.max(0, 1-Math.pow(v*2-1, 4))); return [x+no(v*20, 1)*0.5, -1.8+(1-t)*(6.5+no(x, 2))*br, -3+(8.0+t*8.5)*(0.45+0.55*br)+no(x*1.3, t*5)*0.8*br]; }, [0.40,0.36,0.31], 5, 1); return S.siatka(); };
+
+  // wiezowiec: srodek bryly w (0,0,0); typ "kamien" (pilastry, pasy podokienne), "szklo" (sciana oslonowa z zebrami), "hotel" (balkony), "beton"
+  function lin(h){ return [1,3,5].map(function(i){ return Math.pow(parseInt(h.substr(i, 2), 16)/255, 2.2); }); }
+  Z.wiezowiec = function(w, d, h, o){ o = o || {}; var S = new B(), z = o.z || 1, typ = o.typ, y0 = -h/2, k = o.kol, sz = o.szyba || [0.05,0.075,0.095], P = 1.03, i, j, k2 = k.map(function(v){ return v*0.78; });
+    function los(){ z = (z*16807) % 2147483647; return z/2147483647; } for(i=0;i<3;i++) los();
+    function sc(f){ for(var i=0;i<4;i++){ var c = [1,0,-1,0][i], s = [0,1,0,-1][i], a = (i%2 ? d : w)/2, b = (i%2 ? w : d)/2; f(function(x, y, o){ return [x*c+(b+o)*s, y0+y, -x*s+(b+o)*c]; }, a, i); } }
+    function lama(T, x, y, b, H, gl, kk, r, bh){ S.plat(1, 1, function(u, v){ return T(x+(v-0.5)*b, y+u*H, gl); }, kk, r, bh); [-1,1].forEach(function(e){ S.plat(1, 1, function(u, v){ return T(x+e*b/2, y+u*H, e > 0 ? gl*(1-v) : gl*v); }, kk, r, bh); }); }
+    function pas(y, H, gl, kk, r){ S.box(0, y0+y, 0, w+gl*2, H, d+gl*2, kk, r == null ? 1 : r, 0.9); }
+    S.plat(1, 1, function(u, v){ return [(v*2-1)*w/2, h/2, (1-u*2)*d/2]; }, [0.10,0.10,0.105], 1, 1.4); sc(function(T, a){ S.plat(1, 1, function(u, v){ return T((v*2-1)*a, u*h, 0); }, sz, 4, P); });
+    var par = Math.min(4.4, h*0.12);
+    if(typ === "kamien"){ sc(function(T, a){ var n = Math.max(3, Math.round(a*2/1.75)); for(j=0;j<=n;j++) lama(T, -a+j/n*2*a, 0, j % n ? 0.55 : 1.5, h, j % n ? 0.26 : 0.38, k, 1, 1.4); for(j=0;j<n;j++) for(var q=0;q<3;q++) S.plat(1, 1, function(u, v){ return T(-a+(j+v)/n*2*a, h-2.1+q*0.5+u*0.22, 0.12); }, k2, 1, 1); });
+      pas(0, par, 0.34, k2); pas(par, 0.35, 0.55, k); if(h > 30) pas(h*0.52, 0.8, 0.45, k); pas(h-0.7, 1.3, 0.50, k); pas(h-1.0, 0.3, 0.66, k2); }
+    else if(typ === "hotel"){ sc(function(T, a, i){ var n = Math.floor((h-par)/P); if(a*2 > 8){ for(j=1;j<n;j++){ S.plat(1, 1, function(u, v){ return T((v*2-1)*(a-0.5), par+j*P, u*0.42); }, k2, 1, 1); S.plat(1, 1, function(u, v){ return T((v*2-1)*(a-0.5), par+j*P+u*0.36, 0.42); }, k, 1, 1.5); } var m = Math.max(2, Math.round(a*2/3.4)); for(j=0;j<=m;j++) lama(T, -a+j/m*2*a, 0, j % m ? 0.22 : 1.3, h, 0.46, k, 1, 1.6); } else lama(T, 0, 0, a*2, h, 0.05, k, 1, 1.6); }); pas(0, par*0.3, 0.5, k2); pas(par, 0.5, 0.9, k); pas(h-0.5, 1.2, 0.55, k); }
+    else { var g = typ === "beton" ? k : k.map(function(v){ return v*0.7+0.02; }), r = typ === "beton" ? 1 : 9; sc(function(T, a){ var n = Math.max(2, Math.round(a*2/(typ === "beton" ? 2.6 : 3.4))); for(j=0;j<=n;j++) lama(T, -a+j/n*2*a, 0, j % n ? 0.16 : 0.5, h, j % n ? 0.20 : 0.24, g, r, 2); }); var nk = Math.max(1, Math.round(h/(typ === "beton" ? P*2 : P*12))); for(j=1;j<nk;j++) pas(j/nk*h-0.2, typ === "beton" ? 0.5 : 0.9, 0.12, g, r); pas(0, 0.5, 0.30, g, r); pas(par, 0.4, 0.8, g, r); pas(h-0.3, 1.0, 0.22, g, r); }
+    if(!o.dach){ var W = Math.min(w, d); S.box((los()-0.5)*w*0.25, h/2, (los()-0.5)*d*0.25, w*0.42, 1.6+los()*1.6, d*0.42, k2, 1, 1); for(i=0;i<4;i++) S.box((los()-0.5)*w*0.7, h/2, (los()-0.5)*d*0.7, 0.9+los(), 0.7+los()*0.6, 0.9+los(), [0.30,0.31,0.32], 7, 1); if(typ === "kamien" && W > 7){ var X = w*0.30, Y = -d*0.28, H = h/2; [-0.6,0.6].forEach(function(a){ [-0.6,0.6].forEach(function(b){ S.belka([X+a, H, Y+b], [X+a, H+1.5, Y+b], 0.12, [0.08,0.07,0.06]); }); }); S.obr(X, Y, [[0.95,H+1.5],[0.95,H+3.3],[1.05,H+3.35],[0.05,H+4.1]], 14, [0.16,0.10,0.06], 7, 1); } else if(los() > 0.5) S.belka([0, h/2, 0], [0, h/2+4+los()*5, 0], 0.16, [0.5,0.5,0.5]); }
+    return S.siatka(); };
+
+  // korona Chryslera: siedem coraz wezszych lukow ze stali na kazdej elewacji, trojkatne okna, iglica; podstawa a x a, y = 0
+  Z.koronaChryslera = function(a, H){ var S = new B(), st = [0.66,0.68,0.70], n = 7, i; for(i=0;i<4;i++) (function(i){ var c = [1,0,-1,0][i], s = [0,1,0,-1][i]; for(var q=0;q<n;q++) (function(q){ var f = q/n, R = a/2*(1-f*0.82), y = H*0.62*(1-Math.pow(1-f, 1.35)), dz = a/2*(1-Math.pow(f, 1.25)*0.86), hh = H*0.26*(1-f*0.35);
+      function T(x, Y, o){ return [x*c+(dz+o)*s, y+Y, -x*s+(dz+o)*c]; } S.plat(1, 18, function(u, v){ var t = PI*v; return T(-Math.cos(t)*R*u, Math.sin(t)*hh*u*1.25, 0); }, st, 9, 1.2); S.plat(1, 18, function(u, v){ var t = PI*v; return T(-Math.cos(t)*R, Math.sin(t)*hh*1.25, -u*a*0.30); }, st, 9, 1.2); S.plat(1, 1, function(u, v){ return T((v*2-1)*R, -u*H*0.12, 0); }, st, 9, 1.2);
+      var m = 7-Math.floor(q*0.7); for(var w=0;w<m;w++){ var t = PI*(w+1)/(m+1), x = -Math.cos(t)*R*0.74, Y = Math.sin(t)*hh*0.92, b = R*0.13; S.plat(1, 1, function(u, v){ var px = (v*2-1)*b*(1-u), py = -b+u*b*2.4, co = Math.cos(t-PI/2), si = -Math.sin(t-PI/2); return T(x+px*co-py*si*-1, Y+py*co+px*si, 0.04); }, [0.85,0.80,0.62], 8, 1); } })(q); })(i); S.obr(0, 0, [[a*0.17,H*0.60],[a*0.10,H*0.80],[a*0.05,H*1.0],[a*0.02,H*1.3],[0.02,H*1.62]], 10, st, 9, 1.2); return S.siatka(); };
+
+  function f4(f){ for(var i=0;i<4;i++) f([1,0,-1,0][i], [0,1,0,-1][i], i); }
+  // okno na scianie: T(x, y, wysuniecie) -> punkt; rama, parapet, opcjonalny naczolek
+  function okno(S, T, x, y, w, h, o){ o = o || {}; var r = o.rama || [0.62,0.61,0.58], g = o.gl || 0.10; S.plat(1, 1, function(u, v){ return T(x+(v-0.5)*w, y+u*h, 0.02); }, o.szyba || [0.035,0.05,0.065], o.noc ? 4 : 3, 9); [-1,1].forEach(function(e){ S.plat(1, 1, function(u, v){ return T(x+e*w/2+(v-0.5)*0.14, y+u*h, g); }, r, 1, 2); }); [0.5].forEach(function(f){ S.plat(1, 1, function(u, v){ return T(x+(v-0.5)*w, y+h*f+(u-0.5)*0.07, g*0.6); }, r, 1, 2); S.plat(1, 1, function(u, v){ return T(x+(v-0.5)*0.07, y+u*h, g*0.6); }, r, 1, 2); }); S.plat(1, 1, function(u, v){ return T(x+(v-0.5)*(w+0.4), y-0.16+u*0.16, g*1.8); }, r, 1, 2); S.plat(1, 1, function(u, v){ return T(x+(v-0.5)*(w+0.4), y, u*g*1.8); }, r, 1, 2); S.plat(1, 1, function(u, v){ return T(x+(v-0.5)*(w+0.3), y+h+u*0.2, g*1.5); }, o.nad || r, 1, 2);
+    if(o.nacz) S.plat(1, 2, function(u, v){ return T(x+(v-0.5)*(w+0.5), y+h+0.2+u*((1-Math.abs(v*2-1))*0.42+0.03), g*1.6); }, r, 1, 2); }
+  function kolumna(S, x, z, y, h, r, k){ S.box(x, y, z, r*2.7, h*0.03, r*2.7, k, 1, 1); S.obr(x, z, [[r*1.2,y+h*0.03],[r*1.02,y+h*0.06],[r,y+h*0.35],[r*0.84,y+h*0.90],[r*1.15,y+h*0.93],[r*1.3,y+h*0.97]], 14, k, 1, 1.6); S.box(x, y+h*0.965, z, r*2.8, h*0.035, r*2.8, k, 1, 1); }
+  function balustrada(S, w, d, y, k){ f4(function(c, s, i){ var a = (i%2 ? d : w)/2, b = (i%2 ? w : d)/2, n = Math.max(3, Math.round(a*2/0.55)); function T(x, Y, o){ return [x*c+(b+o)*s, Y, -x*s+(b+o)*c]; } S.plat(1, 1, function(u, v){ return T((v*2-1)*a, y+0.62+u*0.16, 0.08); }, k, 1, 2); S.plat(1, 1, function(u, v){ return T((v*2-1)*a, y+0.78, 0.08-u*0.26); }, k, 1, 2); for(var j=0;j<=n;j++) S.plat(1, 1, function(u, v){ return T(-a+j/n*2*a+(v-0.5)*(j%6 ? 0.16 : 0.42), y+u*0.65, 0); }, k, 1, 2); }); }
+  function naczolek(S, x0, x1, y, h, z0, z1, k, k2){ var m = (x0+x1)/2; S.plat(1, 2, function(u, v){ return [x0+(x1-x0)*v, y+u*(h*(1-Math.abs(v*2-1))+0.05), z1-0.25]; }, k2, 1, 1); [-1,1].forEach(function(e){ var a = e < 0 ? x0 : x1; S.plat(1, 1, function(u, v){ return [a+(m-a)*u, y+h*u+0.22, z0+(z1-z0)*v]; }, k, 1, 1); S.plat(1, 1, function(u, v){ return [a+(m-a)*u, y+h*u-0.05+v*0.3, z1]; }, k, 1, 1); }); S.box(m, y-0.35, (z0+z1)/2, x1-x0+0.3, 0.4, z1-z0+0.2, k, 1, 1); }
+
+  Z.bialyDom = function(){ var S = new B(), k = [0.66,0.65,0.61], k2 = [0.56,0.55,0.51], W = 20, D = 10, H = 7, i, j; S.box(0, -1.2, 0, W+1.2, 1.6, D+1.2, k2, 0, 0.5); S.box(0, 0.4, 0, W, H, D, k, 1, 1.1); S.box(0, 0.4+H, 0, W+0.7, 0.4, D+0.7, k, 1, 1.1); S.box(0, H-0.5, 0, W+0.3, 0.25, D+0.3, k2, 1, 1); balustrada(S, W, D, H+0.8, k);
+    f4(function(c, s, i){ var a = (i%2 ? D : W)/2, b = (i%2 ? W : D)/2, n = i%2 ? 5 : 11; function T(x, y, o){ return [x*c+(b+o)*s, y, -x*s+(b+o)*c]; } for(j=0;j<n;j++){ var x = (j-(n-1)/2)*(a*2-1.2)/n; if(i%2 === 0 && Math.abs(j-5) < 2 && i === 0) continue; okno(S, T, x, 1.3, 0.85, 1.9, { nacz: j%2, rama: k }); okno(S, T, x, 4.4, 0.85, 1.6, { rama: k }); } });
+    S.box(0, H+0.8, 0, W*0.55, 1.5, D*0.5, k2, 1, 1); S.box(0, H+2.3, 0, W*0.58, 0.2, D*0.54, [0.20,0.21,0.21], 1, 1); [-1,1].forEach(function(e){ [-3.2,3.2].forEach(function(x){ S.box(x, H+0.8, e*2.0, 0.9, 2.9, 0.7, k, 1, 1); }); });
+    // portyk polnocny z naczolkiem (przod, +z), poludniowy polokragly (tyl)
+    [-2.7,-0.9,0.9,2.7].forEach(function(x){ kolumna(S, x, D/2+2.4, 0.4, 6.1, 0.34, k); }); [-2.7,2.7].forEach(function(x){ kolumna(S, x, D/2+0.7, 0.4, 6.1, 0.34, k); }); S.box(0, 6.5, D/2+1.5, 6.6, 0.8, 3.0, k, 1, 1); naczolek(S, -3.4, 3.4, 7.6, 1.5, D/2-0.2, D/2+3.1, k, k2); S.box(0, -0.8, D/2+1.7, 7.2, 1.2, 3.8, k2, 1, 1); S.plat(1, 1, function(u, v){ return [(v-0.5)*1.5, 0.4+u*3.0, D/2+0.05]; }, [0.09,0.055,0.03], 1, 1); S.box(0, 3.4, D/2+0.1, 2.0, 0.3, 0.4, k, 1, 1);
+    for(j=0;j<6;j++){ var a = PI*(j+0.5)/6; kolumna(S, Math.cos(a)*3.1, -D/2-Math.sin(a)*2.9, 0.4, 6.1, 0.32, k); } S.plat(1, 20, function(u, v){ var a = PI*v; return [Math.cos(a)*3.6, 6.5+u*1.1, -D/2-Math.sin(a)*3.4]; }, k, 1, 1); S.plat(1, 20, function(u, v){ var a = PI*v; return [Math.cos(a)*3.6*u, 7.6, -D/2-Math.sin(a)*3.4*u]; }, k2, 1, 1); S.plat(1, 20, function(u, v){ var a = PI*v; return [Math.cos(a)*3.0*u, 3.6, -D/2-Math.sin(a)*2.8*u]; }, k, 1, 1);
+    // skrzydla parterowe
+    [-1,1].forEach(function(e){ S.box(e*15, -1.2, -1, 10, 4.4, 4.6, k, 1, 1.1); S.box(e*15, 3.2, -1, 10.3, 0.3, 4.9, k, 1, 1); for(j=0;j<5;j++) okno(S, function(x, y, o){ return [e*15+x, y, 1.3+o]; }, (j-2)*1.85, 0.7, 0.8, 1.7, { rama: k }); }); S.belka([0, H+2.4, 0], [0, H+6.6, 0], 0.12, [0.7,0.7,0.7]); for(i=0;i<7;i++) S.plat(1, 6, function(u, v){ return [0.06+v*2.0, H+5.4+(i+u)/7*1.1, Math.sin(v*6)*0.12]; }, i%2 ? [0.7,0.7,0.7] : [0.42,0.02,0.04], 1, 9); S.plat(1, 3, function(u, v){ return [0.06+v*0.85, H+5.88+u*0.63, Math.sin(v*2.55)*0.12+0.015]; }, [0.02,0.03,0.12], 1, 9); return S.siatka(); };
+
+  Z.kapitol = function(){ var S = new B(), k = [0.66,0.64,0.59], k2 = [0.55,0.53,0.48], i, j; S.box(0, -1.4, 0, 53, 2.2, 15, k2, 0, 0.6); S.box(0, 0.8, 0, 22, 7.2, 12.5, k, 1, 1.2); [-1,1].forEach(function(e){ S.box(e*13.5, 0.8, 0, 6, 6.2, 8.5, k, 1, 1.2); S.box(e*21, 0.8, 0, 10, 7.2, 13, k, 1, 1.2); S.box(e*21, 8.0, 0, 10.6, 0.45, 13.6, k, 1, 1.2); S.box(e*13.5, 7.0, 0, 6.2, 0.4, 9.0, k, 1, 1.2); for(j=0;j<6;j++) kolumna(S, e*21+(j-2.5)*1.5, 7.9, 0.8, 6.4, 0.33, k); S.box(e*21, 7.2, 7.4, 8.8, 0.8, 2.0, k, 1, 1.2); naczolek(S, e*21-4.6, e*21+4.6, 8.4, 1.6, 6.0, 8.6, k, k2); S.box(e*21, 8.4, -1, 7, 1.3, 7, [0.24,0.26,0.27], 1, 1.4); });
+    S.box(0, 8.0, 0, 22.7, 0.5, 13.2, k, 1, 1.2); for(j=0;j<8;j++) kolumna(S, (j-3.5)*1.7, 8.6, 0.8, 6.9, 0.36, k); S.box(0, 7.7, 7.6, 13.4, 0.8, 3.0, k, 1, 1.2); naczolek(S, -7, 7, 8.9, 2.1, 6.0, 9.3, k, k2); for(j=0;j<8;j++) S.box(0, -1.4+j*0.27, 9.4+(8-j)*0.42, 14, 0.29, 0.86, k2, 1, 1);
+    f4(function(c, s, i){ if(i%2) return; for(var e=-2;e<=2;e++) for(j=0;j<(e ? (Math.abs(e) === 2 ? 5 : 3) : 9);j++){ var n = e ? (Math.abs(e) === 2 ? 5 : 3) : 9, X = [ -21, -13.5, 0, 13.5, 21 ][e+2]+(j-(n-1)/2)*1.9, b = e === 0 ? 6.25 : Math.abs(e) === 1 ? 4.25 : 6.5; (function(b){ var T = function(x, y, o){ return [x*c, y, (b+o)*c]; }; okno(S, T, X, 1.8, 0.85, 1.9, { rama: k, nacz: 1 }); okno(S, T, X, 5.0, 0.85, 1.4, { rama: k }); })(b); } }); [-1,1].forEach(function(e){ for(j=0;j<6;j++){ var T = function(x, y, o){ return [e*(26+o), y, -x*e]; }; okno(S, T, (j-2.5)*2.0, 1.8, 0.85, 1.9, { rama: k, nacz: 1 }); okno(S, T, (j-2.5)*2.0, 5.0, 0.85, 1.4, { rama: k }); } });
+    // beben z kolumnada i kopula
+    S.obr(0, 0, [[7.6,8.4],[7.6,9.6],[7.0,9.7],[7.0,10.6]], 8, k, 1, 1.2, 1, 1, 1); S.obr(0, 0, [[5.6,10.5],[5.6,15.6]], 40, k2, 1, 1.2); for(i=0;i<32;i++){ var a = i/32*2*PI; kolumna(S, Math.sin(a)*6.5, Math.cos(a)*6.5, 10.6, 4.6, 0.20, k); if(i%2) S.plat(1, 1, function(u, v){ var q = a+(v-0.5)*0.12; return [Math.sin(q)*5.65, 11.2+u*2.8, Math.cos(q)*5.65]; }, [0.04,0.05,0.06], 3, 9); }
+    S.obr(0, 0, [[6.9,15.2],[7.0,15.7],[5.9,15.8],[5.9,17.6],[6.2,17.8]], 48, k, 1, 1.2); for(i=0;i<32;i++){ a = i/32*2*PI; S.plat(1, 1, function(u, v){ var q = a+(v-0.5)*0.10; return [Math.sin(q)*5.95, 16.1+u*1.1, Math.cos(q)*5.95]; }, [0.04,0.05,0.06], 3, 9); } var P = []; for(j=0;j<=14;j++){ var t = j/14*1.36; P.push([5.95*Math.cos(t), 17.8+Math.sin(t)*7.4]); } S.obr(0, 0, P, 48, k, 1, 1.2); for(i=0;i<16;i++){ a = i/16*2*PI; for(j=0;j<14;j++) S.belka([Math.sin(a)*P[j][0]*1.01, P[j][1], Math.cos(a)*P[j][0]*1.01], [Math.sin(a)*P[j+1][0]*1.01, P[j+1][1], Math.cos(a)*P[j+1][0]*1.01], 0.16, k2, 1); }
+    S.obr(0, 0, [[1.6,24.9],[1.7,25.3],[1.2,25.3]], 20, k, 1, 1); for(i=0;i<10;i++){ a = i/10*2*PI; kolumna(S, Math.sin(a)*1.25, Math.cos(a)*1.25, 25.3, 2.1, 0.11, k); } S.obr(0, 0, [[0.8,25.3],[0.8,27.4]], 14, k2, 1, 1); S.obr(0, 0, [[1.5,27.3],[1.5,27.7],[1.0,28.3],[0.55,28.7],[0.5,29.3],[0.6,29.4]], 18, k, 1, 1); S.obr(0, 0, [[0.38,29.4],[0.34,30.4],[0.42,31.0],[0.30,31.5],[0.17,31.7],[0.20,32.0],[0.04,32.4]], 12, [0.07,0.10,0.08], 7, 1); S.box(0, -1.4, 0, 56, 1.0, 20, [0.22,0.21,0.20], 1, 1.6); return S.siatka(); };
+
+  Z.obelisk = function(){ var S = new B(), k = [0.60,0.575,0.52], k2 = [0.52,0.49,0.43]; S.obr(0, 0, [[9,-1.0],[9,0.15],[0,0.2]], 48, [0.34,0.33,0.31], 1, 1.3, 1, 1, 1); f4(function(c, s, i){ [[2.35,1.98,0.15,12.8,k],[1.98,1.46,12.8,42.4,k2],[1.46,0,42.4,47.1,k]].forEach(function(q){ S.plat(q[1] ? 6 : 1, 1, function(u, v){ var w = q[0]+(q[1]-q[0])*u, x = (v*2-1)*w; return [x*c+w*s, q[2]+(q[3]-q[2])*u, -x*s+w*c]; }, q[4], 0, 0.62); }); [-0.42,0.42].forEach(function(x){ S.plat(1, 1, function(u, v){ var X = x+(v-0.5)*0.3; return [X*c+1.36*s, 43.0+u*0.22, -X*s+1.36*c]; }, [0.02,0.02,0.02], 3, 9); }); }); for(var i=0;i<24;i++){ var a = i/24*2*PI, x = Math.sin(a)*8, z = Math.cos(a)*8; S.belka([x, 0.1, z], [x, 4.4, z], 0.09, [0.65,0.65,0.65]); for(var j=0;j<5;j++) S.plat(1, 3, function(u, v){ return [x+v*1.3, 3.5+(j+u)/5*0.75, z+Math.sin(v*5+i)*0.1]; }, j%2 ? [0.7,0.7,0.7] : [0.42,0.02,0.04], 1, 9); } return S.siatka(); };
+
+  Z.wtc = function(){ var S = new B(), a = 8.5, b = a*0.5, H = 116, y0 = 15.8, gl = [0.13,0.17,0.20], st = [0.62,0.64,0.67], i; S.box(0, -1.0, 0, a*2, y0+1.0, a*2, [0.30,0.34,0.36], 9, 1.0); f4(function(c, s){ for(var j=0;j<=16;j++){ var x = -a+j/8*a; S.belka([x*c+(a+0.18)*s, 1.5, -x*s+(a+0.18)*c], [x*c+(a+0.18)*s, y0, -x*s+(a+0.18)*c], 0.22, st, 9); } S.plat(1, 1, function(u, v){ var x = (v*2-1)*3; return [x*c+(a+0.05)*s, -0.5+u*4.5, -x*s+(a+0.05)*c]; }, [0.10,0.13,0.15], 4, 4.5); });
+    var D = [[a,a],[-a,a],[-a,-a],[a,-a]], q = b*Math.SQRT2, G = [[q,0],[0,q],[-q,0],[0,-q]]; for(i=0;i<4;i++) (function(i){ var d1 = D[i], d2 = D[(i+1)%4], g1 = G[(i+1)%4], g0 = G[i]; S.plat(28, 1, function(u, v){ return [ (d1[0]+(d2[0]-d1[0])*v)*(1-u)+g1[0]*u, y0+(H-y0)*u, (d1[1]+(d2[1]-d1[1])*v)*(1-u)+g1[1]*u ]; }, gl, 4, 1.05); S.plat(28, 1, function(u, v){ return [ d1[0]*(1-u)+(g0[0]+(g1[0]-g0[0])*v)*u, y0+(H-y0)*u, d1[1]*(1-u)+(g0[1]+(g1[1]-g0[1])*v)*u ]; }, gl.map(function(v){ return v*1.15; }), 4, 1.05); S.belka([d1[0], y0, d1[1]], [g0[0], H, g0[1]], 0.22, st, 9); S.belka([d1[0], y0, d1[1]], [g1[0], H, g1[1]], 0.22, st, 9); S.belka([g0[0], H, g0[1]], [g1[0], H, g1[1]], 0.5, st, 9); })(i);
+    S.obr(0, 0, [[4.2,H],[4.2,H+0.1],[0,H+0.1]], 4, [0.2,0.2,0.2], 1, 1, 1, 1, 1); S.obr(0, 0, [[3.4,H],[3.6,H+1.4],[3.6,H+1.8],[3.2,H+1.8]], 28, st, 9, 1); S.obr(0, 0, [[0.95,H],[0.8,H+9],[0.55,H+10],[0.5,H+20],[0.3,H+21],[0.24,H+31],[0.03,H+34.5]], 10, st, 9, 2); for(i=0;i<8;i++){ var t = i/8*2*PI; S.belka([Math.sin(t)*3.4, H+1.6, Math.cos(t)*3.4], [Math.sin(t)*0.6, H+9.4, Math.cos(t)*0.6], 0.07, st, 9); } return S.siatka(); };
+
+  Z.transamerica = function(){ var S = new B(), k = [0.60,0.58,0.52], H = 54, a = 7.4, n = 44, i; f4(function(c, s, e){ function w(y){ return a-(a-0.85)*y/H; } for(i=0;i<n;i++) (function(i){ var y = 3.6+i*(H-3.6)/n, h = (H-3.6)/n; [[0,0.50,k,1,0],[0.50,1,[0.045,0.06,0.075],4,-0.10]].forEach(function(q){ S.plat(1, 1, function(u, v){ var Y = y+(q[0]+(q[1]-q[0])*u)*h, W = w(Y), x = (v*2-1)*W; return [x*c+(W+q[4])*s, Y, -x*s+(W+q[4])*c]; }, q[2], q[3], q[3] === 4 ? h*0.5 : 1.2); }); })(i); for(i=0;i<8;i++){ var x0 = -a+(i+0.5)/4*a, x1 = x0*0.93; S.belka([x0*c+a*s, -0.8, -x0*s+a*c], [(x0+a/8)*c+w(3.6)*s, 3.6, -(x0+a/8)*s+w(3.6)*c], 0.38, k, 1); S.belka([x0*c+a*s, -0.8, -x0*s+a*c], [(x0-a/8)*c+w(3.6)*s, 3.6, -(x0-a/8)*s+w(3.6)*c], 0.38, k, 1); } }); S.box(0, -0.8, 0, a*1.6, 4.4, a*1.6, [0.06,0.08,0.09], 4, 1.8);
+    [-1,1].forEach(function(e){ S.plat(1, 4, function(u, v, i, j){ var q = [[0,-1.7],[1,-1.7],[1,1.7],[0,1.7],[0,-1.7]][j], y = 20+u*29, W = 7.4-6.55*y/H; return [e*(W-1.5+q[0]*(1.5+(1-u)*0.4+3.9*u)), y, q[1]*(1-u*0.25)]; }, k, 1, 1.2); S.plat(1, 1, function(u, v){ var W = 7.4-6.55*49/H; return [e*(W-1.5+u*5.4), 49, (v*2-1)*1.28]; }, k, 1, 1.2); S.plat(1, 1, function(u, v){ var W = 7.4-6.55*20/H; return [e*(W-1.5+u*1.9), 20, (v*2-1)*1.7]; }, k, 1, 1.2); });
+    f4(function(c, s){ S.plat(1, 1, function(u, v){ var W = 0.85*(1-u), x = (v*2-1)*W; return [x*c+W*s, H+u*18, -x*s+W*c]; }, [0.55,0.57,0.58], 9, 0.8); }); S.box(0, -1.2, 0, 17, 1.0, 17, [0.30,0.28,0.26], 1, 1.4); return S.siatka(); };
+
+  Z.strat = function(){ var S = new B(), k = [0.60,0.58,0.53], i, j, a, H = 72; S.obr(0, 0, [[5.5,-1],[5.5,2.4],[4.6,2.9],[0,3.0]], 32, [0.34,0.32,0.30], 1, 1.2); for(i=0;i<3;i++) (function(i){ var a = i*2*PI/3, c = Math.cos(a), s = Math.sin(a); function R(t){ return 4.6-3.0*Math.pow(Math.min(1, t/0.72), 0.8)+(t > 0.8 ? (t-0.8)*9 : 0); } S.plat(18, 6, function(u, v){ var q = v*2*PI, r = 1.05-0.35*u, x = R(u)+Math.cos(q)*r, z = Math.sin(q)*r*0.8; return [x*c+z*s, u*H, x*s-z*c]; }, k, 1, 1.6); })(i); S.obr(0, 0, [[1.5,0],[1.2,H]], 12, k, 1, 1.6); [0.2,0.4,0.6].forEach(function(t){ S.obr(0, 0, [[2.0,H*t],[3.0-t*1.2,H*t+0.3],[2.0,H*t+0.6]], 18, k, 1, 1); });
+    S.obr(0, 0, [[2.6,H-3],[4.6,H],[6.0,H+1.4]], 40, k, 1, 1); S.obr(0, 0, [[6.0,H+1.4],[6.2,H+3.0]], 40, [0.09,0.12,0.15], 4, 1.6); S.obr(0, 0, [[6.5,H+3.0],[6.5,H+3.4],[5.6,H+3.5]], 40, k, 9, 1); S.obr(0, 0, [[5.6,H+3.5],[5.8,H+5.2]], 40, [0.09,0.12,0.15], 4, 1.7); S.obr(0, 0, [[6.2,H+5.2],[6.2,H+5.6],[3.4,H+6.2],[3.2,H+8.2],[1.6,H+8.8],[1.2,H+10]], 40, k, 9, 1); S.obr(0, 0, [[0.9,H+10],[0.6,H+16],[0.35,H+17],[0.25,H+23],[0.03,H+26]], 8, [0.6,0.6,0.6], 9, 2); for(i=0;i<3;i++){ a = i*2*PI/3; S.belka([Math.cos(a)*3.0, H+6.2, Math.sin(a)*3.0], [Math.cos(a)*0.5, H+15, Math.sin(a)*0.5], 0.25, k, 9); } return S.siatka(); };
+
+  // kamienica z cegly ze sklepem na parterze: front +z
+  Z.kamienica = function(w, d, h, k){ var S = new B(), k2 = [0.46,0.41,0.33], i, j, n = Math.max(2, Math.round(w/2.6)), p = Math.max(1, Math.round((h-4)/2.9)), hp = (h-4)/p; S.box(0, -1, 0, w, h+1, d, k, 0, 0.24); S.box(0, h, 0, w-0.6, 0.02, d-0.6, [0.08,0.08,0.08], 1, 1); f4(function(c, s, i){ if(i === 1 || i === 3) return; var b = d/2; function T(x, y, o){ return [x*c+(b+o)*s, y, -x*s+(b+o)*c]; } for(j=0;j<n;j++) for(var q=0;q<p;q++) okno(S, T, (j-(n-1)/2)*(w-0.8)/n, 4.3+q*hp, 1.05, hp*0.62, { rama: k2, nacz: q === 0, noc: 1 });
+      if(i === 0){ S.plat(1, 1, function(u, v){ return T((v*2-1)*(w/2-0.5), 0.6+u*2.3, 0.03); }, [0.05,0.07,0.08], 4, 2.6); S.plat(1, 1, function(u, v){ return T((v*2-1)*(w/2-0.4), -0.2+u*0.8, 0.10); }, [0.10,0.07,0.05], 1, 1); for(j=0;j<=n;j++) S.box((j/n*2-1)*(w/2-0.3), 0, d/2+0.12, 0.35, 3.1, 0.28, k2, 1, 1); S.box(0, 3.05, d/2+0.15, w+0.1, 0.3, 0.5, k2, 1, 1); S.plat(1, 1, function(u, v){ return T((v*2-1)*0.6, 0+u*2.5, 0.07); }, [0.14,0.07,0.03], 1, 1); } }); S.box(0, h-0.6, 0.1, w+0.2, 0.25, d+0.3, k2, 1, 1); S.box(0, h-0.1, 0.15, w+0.4, 0.55, d+0.5, k2, 1, 1); for(j=0;j<n*3;j++) S.box((j+0.5)/(n*3)*w-w/2, h-0.45, d/2+0.25, 0.18, 0.4, 0.35, k2, 1, 1); [-1,1].forEach(function(e){ S.box(e*w*0.3, h+0.4, -d*0.2, 0.9, 1.6, 0.7, k, 0, 0.24); }); return S.siatka(); };
+
+  // hotel art deco (Ocean Drive): pastel, "brwi" nad oknami, srodkowy pylon, zaokraglone naroza; front +z
+  Z.artdeco = function(w, d, h, k, akc){ var S = new B(), bi = [0.68,0.67,0.63], i, j, p = Math.max(2, Math.round((h-3)/2.8)), hp = (h-3)/p, R = 1.6; function obw(f, y0, H, off, kk, r, bh){ var P = [], a = w/2+off, b = d/2+off, q = R+off; [[1,1],[-1,1],[-1,-1],[1,-1]].forEach(function(e, i){ for(var t=0;t<=5;t++){ var A = (i*PI/2)+t/5*PI/2; P.push([(e[0])*(a-q)+Math.cos(A)*q, (e[1])*(b-q)+Math.sin(A)*q]); } }); P.push(P[0]); S.plat(1, P.length-1, function(u, v, i2, j2){ return [P[j2][0], y0+u*H, P[j2][1]]; }, kk, r, bh); if(f) S.plat(1, P.length-1, function(u, v, i2, j2){ return [P[j2][0]*(u ? 0.0 : 1), y0+H, P[j2][1]*(u ? 0.0 : 1)]; }, kk, r, bh); if(off > 0) S.plat(1, P.length-1, function(u, v, i2, j2){ var m = u ? 1 : 0.8; return [P[j2][0]*m, y0, P[j2][1]*m]; }, kk, r, bh); }
+    obw(1, -1, h+1, 0, k, 1, 9); for(i=0;i<p;i++){ var y = 3.4+i*hp; obw(0, y, hp*0.50, 0.02, [0.05,0.07,0.085], 4, hp*0.55); obw(1, y+hp*0.52, 0.18, 0.55, bi, 1, 3); obw(0, y-0.25, 0.14, 0.06, akc, 1, 3); var n = Math.round(w/1.6); for(j=0;j<=n;j++) [-1,1].forEach(function(e){ S.box((j/n-0.5)*(w-R*2), y, e*(d/2+0.03), 0.34, hp*0.52, 0.10, k, 1, 9); }); } obw(1, h, 0.7, 0.10, bi, 1, 3); obw(0, h-0.5, 0.16, 0.08, akc, 1, 3);
+    [[2.4,0.5,h+2.2],[1.5,0.9,h+3.6],[0.6,1.3,h+5.0]].forEach(function(q){ S.box(0, 3.0, d/2+q[1]/2, q[0], q[2]-3.0, q[1], q[0] === 1.5 ? akc : bi, 1, 9); }); S.box(0, 2.7, d/2+1.6, w*0.7, 0.35, 3.4, bi, 1, 3); [-1,1].forEach(function(e){ S.obr(e*w*0.30, d/2+2.8, [[0.18,-0.5],[0.18,2.7]], 10, bi, 1, 3); }); S.plat(1, 1, function(u, v){ return [(v*2-1)*w*0.33, 0.1+u*2.4, d/2+0.06]; }, [0.05,0.07,0.085], 4, 2.6); S.box(0, -1, d/2+1.8, w*0.8, 1.1, 3.6, [0.42,0.38,0.34], 1, 0.8); return S.siatka(); };
+})();
+// ==== KONIEC ZABYTKOW ====
 </script>
 </body>
 </html>
