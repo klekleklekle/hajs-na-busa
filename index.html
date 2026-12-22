@@ -40583,7 +40583,7 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
       t = 0;
       var entry = te*te * 0.04;
       var w0 = moonRampWidthFalloff(absA, R);
-      return R.H * entry * w0;
+      return 0; /*KBAZA: wejscie skoczni*/ // bylo R.H*entry*w0: sciana 86 m tuz przed poczatkiem najazdu
     }
     if(t > 1){
       // za progiem: ostry spadek (dziura / urwisko) — skok w pustkę
@@ -40788,7 +40788,9 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
   // Rozdzielczosc siatki kuli — TE SAME liczby, ktorych uzywa SphereGeometry
   // w buildMoonSite. Fizyka musi znac podzial siatki, zeby jezdzic po tych
   // samych trojkatach, ktore widzi gracz.
-  var MOON_MESH_W = 384, MOON_MESH_H = 256;
+  var MOON_MESH_W = 384, MOON_MESH_H = 320; /*KBAZA: siatka*/
+  function moonRzad(t){ return t*(0.25+0.75*t*t); }
+  function moonRzadOdw(v){ var t = Math.max(0, Math.min(1, Math.cbrt(v))); for(var i=0;i<6;i++) t -= (t*(0.25+0.75*t*t)-v)/(0.25+2.25*t*t); return Math.max(0, Math.min(1, t)); }
   // Wysokosc terenu DOKLADNIE taka, jak rysuje siatka: interpolacja
   // barycentryczna po tym samym trojkacie. Bez tego auto jechalo po ciaglej
   // mapie wysokosci, a widzialo cieciwy rozpiete co 37-49 jedn. (przy
@@ -40797,14 +40799,14 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
     var d = moonGeoToDir(mx, mz);
     var L = moonWorldDirToMeshLocal(d.nx, d.ny, d.nz);
     var uv = moonMapUVFromDir(L.x, L.y, L.z);          // u = phi/2pi, v = theta/pi
-    var fx = uv.u * MOON_MESH_W, fy = uv.v * MOON_MESH_H;
-    var ix = Math.floor(fx), iy = Math.floor(fy);
-    var s = fx - ix, tt = fy - iy;
+    /*KBAZA: rzad w fizyce*/ var fx = uv.u * MOON_MESH_W, fy = moonRzadOdw(uv.v) * MOON_MESH_H;
+    var ix = Math.floor(fx), iy = Math.min(MOON_MESH_H - 1, Math.floor(fy)), vA = moonRzad(iy/MOON_MESH_H), vB = moonRzad((iy+1)/MOON_MESH_H);
+    var s = fx - ix, tt = Math.max(0, Math.min(1, (uv.v - vA)/(vB - vA)));
     if(iy < 0){ iy = 0; tt = 0; }
     if(iy > MOON_MESH_H - 1){ iy = MOON_MESH_H - 1; tt = 1; }
     function H(gx, gy){
       var u = (((gx % MOON_MESH_W) + MOON_MESH_W) % MOON_MESH_W) / MOON_MESH_W;
-      return moonDispHeightFromMeshUV(u, 1 - gy / MOON_MESH_H);   // uv.y sfery = 1 - iy/H
+      return moonDispHeightFromMeshUV(u, 1 - moonRzad(gy / MOON_MESH_H));   // uv.y sfery = 1 - iy/H
     }
     var hB = H(ix, iy), hD = H(ix + 1, iy + 1);
     // podzial czworokata w three.js r128: trojkaty (a,b,d) i (b,c,d),
@@ -41049,7 +41051,9 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
   var MIEDZNO_X = 70, MIEDZNO_Z = 50;   // lokalne jedn. wzgledem LM (0,0)
 
   // szyld — dokladnie ta sama geometria co placeSign(), tylko do wlasnej grupy
+  function kbApi(){ /*KBAZA: api*/ return kbApi.o || (kbApi.o = { lw: moonLocalToWorld, lok: moonWorldXZToLocal, ox: MOON_OX, oz: MOON_OZ, auto: function(){ var g = buildDjWodaMoonCar(); if(g.parent) g.parent.remove(g); return g; }, flaga: function(k){ var q = kbApi.fl || (kbApi.fl = {}); return q[k] || (q[k] = moonFlagTex(k)); } }); }
   function moonPlaceSign(parent, text,bg,fg,sub,x,topY,z){   // KSIEZYC-JAKOSC: male, subtelne tabliczki
+    /*KBAZA: tablica*/ if(window.__kbaza){ try{ return window.__kbaza.tablica(kbApi(), parent, text, bg, fg, sub, x, z); }catch(eKb){ window.__kbaza.blad = eKb; console.warn('kbaza', eKb); } }
     var key=String(text), tex=_znakTex[key];
     if(!tex){
       var cv=document.createElement("canvas"); cv.width=256; cv.height=64;
@@ -41111,6 +41115,7 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
   }
 
   function moonPlantFlag(parent, kind, wx, wz, title, sub, yaw){
+    /*KBAZA: misja*/ if(window.__kbaza){ try{ return window.__kbaza.misja(kbApi(), parent, kind, wx, wz, title, sub, yaw); }catch(eKb){ window.__kbaza.blad = eKb; console.warn('kbaza', eKb); } }
     var gy = moonHeightWorld(wx, wz);
     var G = new THREE.Group();
     G.position.set(wx, gy, wz);
@@ -41190,6 +41195,7 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
   // ~6661), tylko terrainMeshY() zamieniony na moonHeightWorld() i
   // scene.add() na parent.add()
   function buildMoonStation(parent, sx, sz){
+    /*KBAZA: stacja*/ if(window.__kbaza){ try{ window.__kbaza.stacja(kbApi(), parent, sx, sz); MOON_STATION_X=sx; MOON_STATION_Z=sz; return; }catch(eKb){ window.__kbaza.blad = eKb; console.warn('kbaza', eKb); } }
     var locS = moonWorldXZToLocal(sx, sz);
     var pS = moonSurfacePos(locS.mx, locS.mz, 1.0);
     var gy=pS.y; sx=pS.x; sz=pS.z;
@@ -41256,6 +41262,7 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
   // dom publiczny — proporcje "Willi Draba" (linia 7146): sciany 4.2 wys.,
   // przednia sciana pominieta (wejscie), neon jak w LOMObarze (linia 7109)
   function buildMoonBrothel(parent, bx, bz){
+    /*KBAZA: klub*/ if(window.__kbaza){ try{ return window.__kbaza.klub(kbApi(), parent, bx, bz); }catch(eKb){ window.__kbaza.blad = eKb; console.warn('kbaza', eKb); } }
     var locB = moonWorldXZToLocal(bx, bz);
     var pB = moonSurfacePos(locB.mx, locB.mz, 1.0);
     var by=pB.y; bx=pB.x; bz=pB.z;
@@ -41430,7 +41437,7 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
     var Rmoon = MOON_PLAY_R;
     window._moonPlanetR = Rmoon;
     // gęstsza siatka = ostrzejsze kratery/maria na horyzoncie
-    var planetGeo = new THREE.SphereGeometry(Rmoon, MOON_MESH_W, MOON_MESH_H);   // ta sama siatka, ktora czyta fizyka (moonMeshHeightAt)
+    /*KBAZA: rzedy*/ var planetGeo = new THREE.SphereGeometry(Rmoon, MOON_MESH_W, MOON_MESH_H); (function(){ var p = planetGeo.attributes.position, u = planetGeo.attributes.uv, k = 0; for(var iy=0;iy<=MOON_MESH_H;iy++){ var v = moonRzad(iy/MOON_MESH_H), th = v*Math.PI; for(var ix=0;ix<=MOON_MESH_W;ix++, k++){ var ph = ix/MOON_MESH_W*2*Math.PI; p.setXYZ(k, -Rmoon*Math.cos(ph)*Math.sin(th), Rmoon*Math.cos(th), Rmoon*Math.sin(ph)*Math.sin(th)); u.setXY(k, ix/MOON_MESH_W, 1-v); } } planetGeo.computeVertexNormals(); })();   // ta sama siatka, ktora czyta fizyka (moonMeshHeightAt)
     // displacement z hipsometrii (vertex morph) — zgodny z UV sfery Three.js
     function applyMoonDisplacement(geo){
       if(!window._moonElevBuf) return;
@@ -41514,6 +41521,7 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
       // kamienie na regolicie wokół bazy (po elev!)
       try{
         // KSIEZYC-JAKOSC: 2400 kamieni, prawo potegowe rozmiarow, wgniecone bryly, rozne kolory
+        /*KBAZA: skaly*/ if(window.__kbaza){ window.__kbaza.skaly(kbApi(), g, 2600, [[MIEDZNO_X,MIEDZNO_Z,9],[MIEDZNO_X+15,MIEDZNO_Z+5,17],[MIEDZNO_X-15,MIEDZNO_Z+20,14],[MIEDZNO_X-45,MIEDZNO_Z-10,18],[MIEDZNO_X+95,MIEDZNO_Z-55,34],[MIEDZNO_X+70,MIEDZNO_Z-53,34],[MIEDZNO_X+120,MIEDZNO_Z-53,34],[MIEDZNO_X-5,MIEDZNO_Z-45,28]]); throw 0; }
         var rockGeo = new THREE.IcosahedronGeometry(1, 1);
         (function(){ var pp = rockGeo.attributes.position, sd = 77;
           function r(){ sd = (sd*1103515245 + 12345) & 0x7fffffff; return sd/0x7fffffff; }
@@ -41541,7 +41549,7 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
         inst.instanceMatrix.needsUpdate = true; if(inst.instanceColor) inst.instanceColor.needsUpdate = true;
         inst.frustumCulled = false;
         g.add(inst);
-      }catch(eRk){ console.warn("rocks", eRk); }
+      }catch(eRk){ if(eRk) console.warn("rocks", eRk); }
     // baza MIEDZNO — szyld, stacja z fajkami, dom publiczny z ufoludkami,
     // i szyld prawdziwego krateru (dowod, ze to prawdziwa geografia).
     // WAZNE: g (moonSiteGroup) nie ma wlasnego przesuniecia pozycji — dzieci
@@ -41575,6 +41583,7 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
 
       // Pętle / bramki neonowe nad skoczniami
       [[-150, 250], [-190, 350], [-110, 310], [-150, 420]].forEach(function(c, idx){
+        /*KBAZA: bramki*/ if(window.__kbaza){ window.__kbaza.bramka(kbApi(), parkGrp, c[0], c[1], idx); return; }
         var wp = moonLocalToWorld(c[0], c[1]);
         var ring = new THREE.Mesh(new THREE.TorusGeometry(8, 0.45, 8, 24), (idx%2===0)? neonCyan : neonOrange);
         ring.position.set(wp.x, wp.y + 7.5, wp.z);
@@ -41587,10 +41596,11 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
 
     buildMoonStation(g, mzWX+15, mzWZ+5);
     buildMoonBrothel(g, mzWX-15, mzWZ+20);
+    /*KBAZA: osiedle*/ if(window.__kbaza) try{ window.__kbaza.osiedle(kbApi(), g, mzWX-5, mzWZ-45); }catch(eOs){ window.__kbaza.blad = eOs; console.warn("osiedle", eOs); }
     // garaż DJ WODA — zmiana taxi na lunar super-car
     try{ buildMoonGarage(g, mzWX-45, mzWZ-10); }catch(eGar){ console.warn("garaz", eGar); }
     moonPlaceSign(g, "WEST CRATER", 0x2a2a2a, 0xffffff, "krater z misji Apollo 11",
-                  MOON_OX+180, moonHeightWorld(MOON_OX+180,MOON_OZ-80), MOON_OZ-80);
+                  MOON_OX+180+9, moonHeightWorld(MOON_OX+180,MOON_OZ-80), MOON_OZ-80-9);
     // flagi USA (Apollo) + ZSRR (Łuna / Łunochod)
     try{ buildMoonHistoricFlags(g, mzWX, mzWZ); }catch(eFl){ console.warn("flagi księżyc", eFl); }
 
@@ -41601,40 +41611,7 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
     var apY = _apP.y;
     apX = _apP.x; apZ = _apP.z; // radialnie na powierzchni (nie tylko Y)
     var apHx = 32, apHz = 8;
-    var aprMat = new THREE.MeshStandardMaterial({color:0x4a6048, roughness:0.95});
-    var runMat = new THREE.MeshStandardMaterial({color:0x2a2e36, roughness:0.9});
-    var dashM = new THREE.MeshStandardMaterial({color:0xffffff, emissive:0x666666, emissiveIntensity:0.35, roughness:0.55});
-    var apron = new THREE.Mesh(new THREE.PlaneGeometry(2*(apHx+14), 2*(apHz+14)), aprMat);
-    apron.rotation.x = -Math.PI/2; apron.position.set(apX, apY+0.08, apZ); g.add(apron);
-    var runway = new THREE.Mesh(new THREE.PlaneGeometry(2*apHx, 2*apHz-2), runMat);
-    runway.rotation.x = -Math.PI/2; runway.position.set(apX, apY+0.22, apZ); g.add(runway);
-    var nDg = Math.round(apHx*2/3.5);
-    for(var dig=0; dig<nDg; dig++){
-      var dg = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.55), dashM);
-      dg.rotation.x = -Math.PI/2;
-      dg.position.set(apX - apHx + dig*3.5, apY+0.28, apZ);
-      g.add(dg);
-    }
-    [[apX-apHx+1,apZ],[apX+apHx-1,apZ]].forEach(function(p){
-      for(var tbg=-3;tbg<=3;tbg++){
-        var thg=new THREE.Mesh(new THREE.PlaneGeometry(3,0.75), dashM);
-        thg.rotation.x=-Math.PI/2; thg.position.set(p[0], apY+0.30, p[1]+tbg*1.2); g.add(thg);
-      }
-    });
-    var tw = new THREE.Mesh(new THREE.CylinderGeometry(1.15,1.45,12,12),
-      new THREE.MeshStandardMaterial({color:0xd0d6e0, roughness:0.55, metalness:0.25}));
-    tw.position.set(apX-apHx+3, apY+6, apZ-11); g.add(tw);
-    var twTop = new THREE.Mesh(new THREE.CylinderGeometry(2.4,2.4,2.4,12),
-      new THREE.MeshStandardMaterial({color:0x0a2a4a, roughness:0.15, metalness:0.65, emissive:0x113355, emissiveIntensity:0.25}));
-    twTop.position.set(apX-apHx+3, apY+13, apZ-11); g.add(twTop);
-    var term = new THREE.Mesh(new THREE.BoxGeometry(16,4,8),
-      new THREE.MeshStandardMaterial({color:0xe8ecf2, roughness:0.65, metalness:0.15}));
-    term.position.set(apX-apHx+2, apY+2, apZ+12); g.add(term);
-    var hang = new THREE.Mesh(new THREE.BoxGeometry(18,5,12),
-      new THREE.MeshStandardMaterial({color:0x8a909a, roughness:0.7, metalness:0.3}));
-    hang.position.set(apX+apHx-6, apY+2.5, apZ+18); g.add(hang);
-    moonPlaceSign(g, "MIEDŹNO SPACEPORT", 0x0a1a3d, 0x00e5ff, "MSN · lotnisko księżycowe",
-                  apX, apY+10, apZ-14);
+    /*KBAZA: lotnisko*/ window.__kbaza.lotnisko(kbApi(), g, apX, apZ, apHx, apHz);
     // pad w AIRPORTS — start/ladowanie Travellerem i wybór samolotu na Ksiezycu
     var MOON_AIRPORT = { x:apX, z:apZ, y:apY, hx:apHx, hz:apHz, moon:true, name:"MIEDŹNO SPACEPORT" };
     window.MOON_AIRPORT = MOON_AIRPORT;
@@ -42349,6 +42326,7 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
   }
 
   function buildMoonGarage(parent, gx, gz){
+    /*KBAZA: garaz*/ if(window.__kbaza){ try{ moonGarage.x = gx; moonGarage.z = gz; return window.__kbaza.garaz(kbApi(), parent, gx, gz); }catch(eKb){ window.__kbaza.blad = eKb; console.warn('kbaza', eKb); } }
     var locG = moonWorldXZToLocal(gx, gz);
     var pG = moonSurfacePos(locG.mx, locG.mz, 1.0);
     var gy = pG.y; gx=pG.x; gz=pG.z;
@@ -42658,8 +42636,10 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
     if(sunL){
       sunL.intensity = 0.45 + 3.1 * t; // ostre światło = czytelne kratery
       // swiatlo "z nieskonczonosci" — pozycja daleko w kierunku slonca od gracza
-      sunL.position.set(px + sx*500000, py + sy*500000, pz + sz*500000);
-      if(sunL.target){ sunL.target.position.set(px,py,pz); sunL.target.updateMatrixWorld(); }
+      /*KBAZA: cienie*/ if(!sunL.castShadow){ sunL.castShadow = true; var shC = sunL.shadow.camera; sunL.shadow.mapSize.set(2048, 2048); shC.near = 20; shC.far = 900; shC.left = shC.bottom = -100; shC.right = shC.top = 100; shC.updateProjectionMatrix(); sunL.shadow.bias = -0.0006; sunL.shadow.normalBias = 0.05; if(window._moonPlanet) window._moonPlanet.receiveShadow = true; }
+      var kA = new THREE.Vector3(sx, sy, sz), kB = new THREE.Vector3(0, 1, 0).cross(kA); if(kB.lengthSq() < 1e-4) kB.set(1, 0, 0); kB.normalize(); var kD = new THREE.Vector3().crossVectors(kA, kB), kT = 200/2048*4, cP = new THREE.Vector3(px-MOON_OX, py, pz-MOON_OZ), kb = Math.round(cP.dot(kB)/kT)*kT-cP.dot(kB), kd = Math.round(cP.dot(kD)/kT)*kT-cP.dot(kD), qx = px+kB.x*kb+kD.x*kd, qy = py+kB.y*kb+kD.y*kd, qz = pz+kB.z*kb+kD.z*kd;
+      sunL.position.set(qx + sx*450, qy + sy*450, qz + sz*450);
+      if(sunL.target){ sunL.target.position.set(qx,qy,qz); if(!sunL.target.parent){ sunL.target.userData._geoBaked = 1; sunL.target.userData._keepOnMoon = 1; } sunL.target.updateMatrixWorld(); }
     }
     if(fill){
       fill.intensity = 0.35 + 0.15 * (1-t); // wiecej fill w cieniu
@@ -42672,8 +42652,83 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
     }
   }
 
+  // ==== KSIEZYC: AUTO NA FIZYCE BRYLY START ====
+  // Ta sama fizyka co na Ziemi i Marsie (fizyka/auto.js: bryla 6 DOF, zawieszenie, opony, zderzenia), grawitacja 1,62 m/s^2.
+  // Uklad lokalny przekotwicza sie co klatke pod auto (pion = od srodka Ksiezyca). Grywalna kula ma promien 3000 jednostek,
+  // wiec sila odsrodkowa bylaby setki razy wieksza niz na prawdziwym Ksiezycu — jest odejmowana, zeby skoki byly prawdziwe.
+  // Teren = dokladnie ta siatka, ktora widac (narozniki trojkatow zapamietane), plus plyty budynkow z ksiezyc_baza.js.
+  var KF = { S:null, O:null, X:null, Y:null, Z:null, zapis:null, kes:null, kesBuf:null, nitroT:0, uderzCd:0, lotT:0, lotH:0 };
+  function ksDem(nx, ny, nz){
+    var W = MOON_MESH_W, H = MOON_MESH_H, B = window._moonElevSmooth || window._moonElevBuf || null;
+    if(!KF.kes || KF.kesBuf !== B){ KF.kes = new Float32Array(W*(H+1)).fill(NaN); KF.kesBuf = B; }
+    var L = moonWorldDirToMeshLocal(nx, ny, nz), uv = moonMapUVFromDir(L.x, L.y, L.z), fx = uv.u*W, iy = Math.max(0, Math.min(H-1, Math.floor(moonRzadOdw(uv.v)*H))), v0 = moonRzad(iy/H), ix = Math.floor(fx), s = fx-ix, t = Math.max(0, Math.min(1, (uv.v-v0)/(moonRzad((iy+1)/H)-v0)));
+    function w(gx, gy){ gx = ((gx % W)+W) % W; var k = gy*W+gx, h = KF.kes[k]; if(h !== h) h = KF.kes[k] = moonDispHeightFromMeshUV(gx/W, 1-moonRzad(gy/H)); return h; }
+    var hB = w(ix, iy), hD = w(ix+1, iy+1); if(s >= t) return hB*(1-s) + w(ix+1, iy)*(s-t) + hD*t; return hB*(1-t) + w(ix, iy+1)*(t-s) + hD*s;
+  }
+  // plyty i podjazdy bazy: ile gruntu dochodzi nad regolit w punkcie swiata
+  function ksDodatek(x, y, z){ var D = window.__kbaza && window.__kbaza.doda, m = 0; if(D) for(var i=0;i<D.length;i++){ var d = D[i], a = x-d.o[0], b = y-d.o[1], c = z-d.o[2]; if(a*a+b*b+c*c < d.r*d.r) m = Math.max(m, d.f(a, b, c)); } return m; }
+  function ksWys(x, z){
+    var C = moonPlanetCenter(), R = C.R, rx = KF.Y.x*R+KF.X.x*x+KF.Z.x*z, ry = KF.Y.y*R+KF.X.y*x+KF.Z.y*z, rz = KF.Y.z*R+KF.X.z*x+KF.Z.z*z, r = Math.sqrt(rx*rx+ry*ry+rz*rz); rx /= r; ry /= r; rz /= r;
+    var T = R + ksDem(rx, ry, rz); T += ksDodatek(C.x+rx*T, C.y+ry*T, C.z+rz*T); return (rx*KF.Y.x+ry*KF.Y.y+rz*KF.Y.z)*T - R;
+  }
+  function ksSw(p){ return new THREE.Vector3(KF.O.x+KF.X.x*p.x+KF.Y.x*p.y+KF.Z.x*p.z, KF.O.y+KF.X.y*p.x+KF.Y.y*p.y+KF.Z.y*p.z, KF.O.z+KF.X.z*p.x+KF.Y.z*p.y+KF.Z.z*p.z); }
+  function ksLokP(w){ var a = w.x-KF.O.x, b = w.y-KF.O.y, c = w.z-KF.O.z; return FizAuto.V(a*KF.X.x+b*KF.X.y+c*KF.X.z, a*KF.Y.x+b*KF.Y.y+c*KF.Y.z, a*KF.Z.x+b*KF.Z.y+c*KF.Z.z); }
+  function ksRama(U, dawnaZ){ var C = moonPlanetCenter(); KF.Y = U; KF.X = new THREE.Vector3().crossVectors(U, dawnaZ).normalize(); KF.Z = new THREE.Vector3().crossVectors(KF.X, U).normalize(); KF.O = new THREE.Vector3(C.x+U.x*C.R, C.y+U.y*C.R, C.z+U.z*C.R); }
+  // kurs gry (uklad mx, mz wokol bieguna bazy) <-> kierunek w swiecie
+  function ksKierunek(hd){ var l = moonWorldToLocal(carHead.pos.x, carHead.pos.y, carHead.pos.z), a = moonLocalToWorld(l.mx, l.mz, 0), b = moonLocalToWorld(l.mx+Math.sin(hd)*2, l.mz+Math.cos(hd)*2, 0); return new THREE.Vector3((b.x-b.nx*b.alt)-(a.x-a.nx*a.alt), (b.y-b.ny*b.alt)-(a.y-a.ny*a.alt), (b.z-b.nz*b.alt)-(a.z-a.nz*a.alt)).normalize(); }
+  function ksStworz(){
+    var C = moonPlanetCenter(), U = new THREE.Vector3(carHead.pos.x-C.x, carHead.pos.y-C.y, carHead.pos.z-C.z), r = U.length(); U.multiplyScalar(1/r); ksRama(U, ksKierunek(carHead.heading||0));
+    var h0 = ksWys(0, 0), e = 1, n = FizAuto.V(-(ksWys(e, 0)-ksWys(-e, 0))/2, 1, -(ksWys(0, e)-ksWys(0, -e))/2), h = r-C.R-MOON_SURF_CLEAR; if(h > h0+1.5) h0 = h, n = FizAuto.V(0, 1, 0);
+    KF.S = FizAuto.stworz(FizAuto.PRIUS_XW20, 0, h0, 0, 0, n); var v = carHead._moonSpd||0; KF.S.v = FizAuto.V(0, 0, v); for(var i=0;i<4;i++) KF.S.kola[i].om = v/FizAuto.PRIUS_XW20.kolo.R; KF.zapis = null; KF.lotT = 0;
+  }
+  function ksPrzekotwicz(){
+    var S = KF.S, C = moonPlanetCenter(), pw = ksSw(S.p), q0 = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(KF.X, KF.Y, KF.Z)), U = new THREE.Vector3(pw.x-C.x, pw.y-C.y, pw.z-C.z).normalize(), Z = KF.Z.clone().applyQuaternion(new THREE.Quaternion().setFromUnitVectors(KF.Y, U)); ksRama(U, Z);
+    var qm = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(KF.X, KF.Y, KF.Z)).invert().multiply(q0); function o(v){ var t = new THREE.Vector3(v.x, v.y, v.z).applyQuaternion(qm); return FizAuto.V(t.x, t.y, t.z); }
+    S.p = ksLokP(pw); S.v = o(S.v); S.w = o(S.w); S.a = o(S.a); S.alfa = o(S.alfa); S.q = FizAuto.qnorm(FizAuto.qmul({ w:qm.w, x:qm.x, y:qm.y, z:qm.z }, S.q));
+  }
+  function ksKrok(dt){
+    if(typeof FizAuto === "undefined" || !carObj || !window._moonPlanet) return false;
+    var z = KF.zapis, p = carHead.pos;
+    if(!KF.S || !z || KF.auto !== carObj || Math.hypot(p.x-z.x, p.y-z.y, p.z-z.z) > 1.5) { ksStworz(); KF.auto = carObj; }
+    else { if(Math.abs(carHead.heading-z.hd) > 1e-6) FizAuto.obrocWokolPionu(KF.S, carHead.heading-z.hd); if(Math.abs((carHead._moonSpd||0)-z.spd) > 1e-6 && Math.abs(carHead._moonSpd||0) < 0.05){ KF.S.v.x = KF.S.v.z = 0; for(var q=0;q<4;q++) KF.S.kola[q].om = 0; } }
+    var S = KF.S, fwdK = !!(keys["KeyW"]||keys["ArrowUp"]||touchActive.gas), backK = !!(keys["KeyS"]||keys["ArrowDown"]||touchActive.hand||touchActive.back), lf = !!(keys["KeyA"]||keys["ArrowLeft"]||touchActive.left), rt = !!(keys["KeyD"]||keys["ArrowRight"]||touchActive.right), hand = !!(keys["Space"]||touchActive.hand);
+    var fv = FizAuto.qrot(S.q, FizAuto.V(0,0,1)), vL = S.v.x*fv.x+S.v.y*fv.y+S.v.z*fv.z, gaz = 0, ham = 0, wst = false, dj = !!moonVehMode;
+    if(fwdK){ if(vL < -0.5) ham = 1; else gaz = 1; } else if(backK){ if(vL > 0.5) ham = 1; else { gaz = 1; wst = true; } } if(!fwdK && !backK && Math.hypot(S.v.x, S.v.z) < 1) ham = 1;
+    var nitro = !!((keys["ShiftLeft"]||keys["ShiftRight"]||touchActive.nitro) && typeof fajki !== "undefined" && fajki > 0 && fwdK), mn = dj ? 1.35 : NITRO_MULT;
+    if(nitro){ KF.nitroT += dt; if(KF.nitroT > 0.9){ KF.nitroT = 0; fajki = Math.max(0, fajki-1); } }
+    var wej = { gaz:gaz, hamulec:ham, wstecz:wst, skret:(lf?1:0)-(rt?1:0), reczny:hand && !backK, nitroMoc:nitro ? 60000 : 0, vMax:(dj ? MOON_DJ_MAXSPD : MAXSPD)*(nitro ? NITRO_MULT : 1), arkada:{ silnik:dj ? MOON_DJ_ENGINE : ENGINE, ham:BRAKE*(dj ? 1.6 : 1), tlum:-Math.log(dj ? 0.88 : FRICTION), skret:TURN*(dj ? 1/(1+Math.abs(vL)/160) : 1), chwyt:GRIP, chwytRecz:DRIFT_GRIP, nitro:mn } };
+    var C = moonPlanetCenter(), vt2 = S.v.x*S.v.x+S.v.z*S.v.z;
+    // dysze na zimny gaz (jak w ladownikach): przy gruncie dociskaja auto do regolitu, w locie tylko trzymaja nadwozie prosto i pozwalaja
+    // obrocic nos; tor skoku jest czysto balistyczny (1,62 m/s^2)
+    var gr0 = ksWys(S.p.x, S.p.z), wysG = S.p.y-gr0, nK = FizAuto.naZiemi(S), blisko = nK > 0 || wysG < 1.9;
+    S.grawitacja = 1.62 + vt2/(C.R+S.p.y) + (blisko ? 3.4 + Math.min(dj ? 40 : 26, vt2*0.014) : 0);
+    // pojazd DJ-a (2000 km/h) ma ciag rakietowy takze w locie: przyspiesza, hamuje, skreca torem i sam wraca do gruntu
+    if(dj && !blisko){ S.grawitacja += 7; var fh = Math.hypot(fv.x, fv.z)||1, fx = fv.x/fh, fz = fv.z/fh, vf = S.v.x*fx+S.v.z*fz, vm = wej.vMax, sx = S.v.x-fx*vf, sz = S.v.z-fz*vf, kz = 1-Math.exp(-dt*1.8); S.v.x -= sx*kz; S.v.z -= sz*kz; var da = (gaz && !wst && vf < vm ? MOON_DJ_ENGINE*(nitro ? mn : 1) : 0)-(ham ? Math.min(60, vf/dt) : 0)-0.128*vf; S.v.x += fx*da*dt; S.v.z += fz*da*dt; }
+    if(nK < 2){ var e = 1.5, ng = FizAuto.V(-(ksWys(S.p.x+e, S.p.z)-ksWys(S.p.x-e, S.p.z))/(2*e), 1, -(ksWys(S.p.x, S.p.z+e)-ksWys(S.p.x, S.p.z-e))/(2*e)), bl = Math.max(0, Math.min(1, 1-(wysG-1)/14)), T = new THREE.Vector3(ng.x*bl, 1, ng.z*bl).normalize(), u0 = FizAuto.qrot(S.q, FizAuto.V(0,1,0)), os = new THREE.Vector3(u0.x, u0.y, u0.z).cross(T), kat = Math.atan2(os.length(), u0.x*T.x+u0.y*T.y+u0.z*T.z);
+      if(os.lengthSq() < 1e-8 && kat > 1) os.set(fv.x, fv.y, fv.z); os.normalize().multiplyScalar(Math.min(3.2, kat*4)); var st = ((lf?1:0)-(rt?1:0))*1.5, wz = 1-Math.exp(-dt*(wysG < 3 ? 9 : 5)); os.addScaledVector(T, st); S.w.x += (os.x-S.w.x)*wz; S.w.y += (os.y-S.w.y)*wz; S.w.z += (os.z-S.w.z)*wz; }
+    var bud = [], K = (window.__kbaza && window.__kbaza.kola) || [], zas = 14+Math.sqrt(vt2)*dt*2; for(var i=0;i<K.length;i++){ var k = K[i], dx = k.x-p.x, dz = k.z-p.z; if(dx*dx+dz*dz < (zas+k.r)*(zas+k.r) && p.y-(C.y+Math.sqrt(Math.max(0, C.R*C.R-Math.pow(k.x-C.x, 2)-Math.pow(k.z-C.z, 2)))) < k.h+3 && p.y > C.y){ var kl = ksLokP({ x:k.x, y:p.y, z:k.z }); bud.push({ x:kl.x, z:kl.z, r:k.r }); } }
+    var kopia = [S.p, S.v, S.w, S.q].map(function(v){ return Object.assign({}, v); });
+    // przy wielkiej predkosci krok dzielony, zeby teren byl probkowany co najwyzej co 2,5 m
+    var nk = Math.max(1, Math.min(6, Math.ceil(Math.sqrt(vt2)*dt/2.5))); for(i=0;i<nk;i++) FizAuto.klatka(S, dt/nk, wej, { wys:ksWys, lamMu:function(){ return 1; }, budynki:bud, wysM:function(){ return 60000; }, punktowo:true });
+    if(![S.p.x,S.p.y,S.p.z,S.v.x,S.v.y,S.v.z,S.w.x,S.w.y,S.w.z,S.q.w].every(isFinite)){ S.p = kopia[0]; S.v = FizAuto.V(0,0,0); S.w = FizAuto.V(0,0,0); S.q = kopia[3]; if(!KF.nan){ KF.nan = 1; console.warn("Ksiezyc: krok fizyki auta cofniety"); } }
+    ksPrzekotwicz();
+    var Ow = ksSw(FizAuto.poczatekModelu(S)), qB = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(KF.X, KF.Y, KF.Z)).multiply(new THREE.Quaternion(S.q.x, S.q.y, S.q.z, S.q.w)), U = KF.Y, na = FizAuto.naZiemi(S) > 0;
+    p.set(Ow.x+U.x*MOON_SURF_CLEAR, Ow.y+U.y*MOON_SURF_CLEAR, Ow.z+U.z*MOON_SURF_CLEAR);
+    var F = new THREE.Vector3(0,0,1).applyQuaternion(qB), l0 = moonWorldToLocal(p.x, p.y, p.z), l1 = moonWorldToLocal(p.x+F.x*0.5, p.y+F.y*0.5, p.z+F.z*0.5); if(Math.hypot(l1.mx-l0.mx, l1.mz-l0.mz) > 0.02) carHead.heading = Math.atan2(l1.mx-l0.mx, l1.mz-l0.mz);
+    fv = FizAuto.qrot(S.q, FizAuto.V(0,0,1)); carHead._moonSpd = S.v.x*fv.x+S.v.y*fv.y+S.v.z*fv.z; carHead._moonRadVel = S.v.y; carHead._moonAltRad = Math.hypot(p.x-C.x, p.y-C.y, p.z-C.z)-C.R; carHead._moonAir = !na; carHead._moonUp = { x:U.x, y:U.y, z:U.z };
+    var vh = Math.hypot(S.v.x, S.v.z)*(carHead._moonSpd < 0 ? -1 : 1); carHead.vel.set(Math.sin(carHead.heading)*vh, S.v.y, Math.cos(carHead.heading)*vh);
+    if(!na){ KF.lotT += dt; KF.lotH = Math.max(KF.lotH, S.p.y-ksWys(S.p.x, S.p.z)); } else { if(KF.lotT > 2.5 && typeof toast === "function") toast("🌕 SKOK " + KF.lotT.toFixed(1).replace(".", ",") + " s · " + Math.round(KF.lotH) + " m nad regolitem", "good"); KF.lotT = 0; KF.lotH = 0; }
+    carObj.visible = true; if(taxiCarObj && taxiCarObj !== carObj) taxiCarObj.visible = false; if(djWodaCarObj && djWodaCarObj !== carObj) djWodaCarObj.visible = false;
+    carObj.position.copy(Ow); carObj.matrixAutoUpdate = false; carObj.matrix.compose(Ow, qB, new THREE.Vector3(1,1,1)); carObj.matrixWorldNeedsUpdate = true; if(!carObj.userData._moonMat) carObj.userData._moonMat = new THREE.Matrix4(); carObj.userData._moonMat.copy(carObj.matrix);
+    var km = mfKolaModelu(); if(km) for(i=0;i<4;i++){ var Kk = S.kola[km[i].kolo], o = km[i].obj; o.position.y = Kk.hp.y-Kk.s; o.rotation.y = Kk.d||0; o.rotation.x = Kk.obrot; }
+    if(KF.uderzCd > 0) KF.uderzCd -= dt; if(S.uderzenie > 4 && KF.uderzCd <= 0){ KF.uderzCd = 0.4; if(typeof beep === "function") beep(90+Math.random()*40, Math.min(0.5, 0.12+S.uderzenie*0.02), "sawtooth", Math.min(0.3, 0.08+S.uderzenie*0.012)); }
+    if(window.__kbaza && window.__kbaza.pyl) window.__kbaza.pyl(dt, S, na, Ow, qB, U);
+    KF.zapis = { x:p.x, y:p.y, z:p.z, hd:carHead.heading, spd:carHead._moonSpd }; return true;
+  }
+  // ==== KSIEZYC: AUTO NA FIZYCE BRYLY KONIEC ====
   function updateMoonCar(dt){
     try{ tryMoonGarage(dt); }catch(eTG){}
+    /*KBAZA: fizyka*/ if(ksKrok(dt)){ moonSklep(dt); return; }
     var fwd = keys["KeyW"]||touchActive.gas, back = keys["KeyS"]||touchActive.hand;
     var lf = keys["KeyA"]||keys["ArrowLeft"]||touchActive.left;
     var rt = keys["KeyD"]||keys["ArrowRight"]||touchActive.right;
@@ -42905,6 +42960,9 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
       var wh=carObj.userData.wheels;
       if(wh){ var spin=fwdSpeed*dt*1.4; for(var wi=0;wi<wh.length;wi++){ if(wh[wi]&&wh[wi].rotation) wh[wi].rotation.x += spin; } }
     }
+    moonSklep(dt);
+  }
+  function moonSklep(dt){
     // KOSMOGAZ — ten sam mechanizm co ORLEN/GAZPROM (STATION.cd, linia ~15588).
     // Na Ziemi STATION.cd odlicza w INNEJ petli (updateCar), ktora tu w ogole
     // nie jest wolana — bez wlasnego odliczania stacja zablokowalaby sie
@@ -45898,6 +45956,7 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
     } else if(sw === 1){
       var l = moonWorldToLocal(x, y, z), w = moonLocalToWorld(l.mx, l.mz), cl = (typeof MOON_SURF_CLEAR === "number") ? MOON_SURF_CLEAR : 0;
       o.ux = w.nx; o.uy = w.ny; o.uz = w.nz;
+      if(typeof ksDodatek === "function") cl -= ksDodatek(w.x - w.nx*cl, w.y - w.ny*cl, w.z - w.nz*cl); /*KBAZA: stopy*/
       o.x = w.x - w.nx*cl; o.y = w.y - w.ny*cl; o.z = w.z - w.nz*cl;          // stopy na regolicie (bez przeswitu auta)
     } else if(sw === 3){
       jowPzGrunt(x, y, z, o);                                                   // Jowisz: poklad stacji
@@ -62935,6 +62994,9 @@ var MARS_DATA = {
     return [m[0],m[4],m[8], m[1],m[5],m[9], m[2],m[6],m[10]]; }
 
   // przesun obiekty "zapieczone" w srodku planety (kule, grupy, ksiezyce) razem z nim
+  // obiekty dalej niz 3e4 jedn. od srodka Ziemi — jeden przeglad sceny na klatke zamiast osobnego dla kazdej planety
+  var dalekie = null;
+  function zbierzDalekie(){ var c = window.scene.children, L = []; for(var i=0;i<c.length;i++){ var q = c[i].position; if(q.x > 3e4 || q.x < -3e4 || q.y > 3e4 || q.y < -3e4 || q.z > 3e4 || q.z < -3e4) L.push(c[i]); } dalekie = L; }
   function przesunPlanete(p, nC){
     // Gracz NA planecie: modul liczy scene w ukladzie planety, ale czesc stanu trzyma w swiecie (rama fizyki auta,
     // kamera, samolot). Obrot ukladu i swiatlo ida na zywo (uklQ, uklSlonceEf), a przesuniecie orbitalne srodka
@@ -62943,8 +63005,8 @@ var MARS_DATA = {
     var C = p.X.C, dx = nC[0] - C.x, dy = nC[1] - C.y, dz = nC[2] - C.z;
     if(Math.abs(dx) + Math.abs(dy) + Math.abs(dz) < 1e-6){ p.bylOn = false; return; }
     var tol = 2 + 1e-9*Math.hypot(C.x, C.y, C.z), lista = [];
-    var sc = window.scene.children;
-    for(var i=0;i<sc.length;i++){ var o = sc[i]; if(Math.abs(o.position.x - C.x) < tol && Math.abs(o.position.y - C.y) < tol && Math.abs(o.position.z - C.z) < tol) lista.push(o); }
+    var sc = window.scene.children, dk = dalekie || sc;
+    for(var i=0;i<dk.length;i++){ var o = dk[i]; if(Math.abs(o.position.x - C.x) < tol && Math.abs(o.position.y - C.y) < tol && Math.abs(o.position.z - C.z) < tol) lista.push(o); }
     for(var k in p.X){ var v = p.X[k]; if(v && v.isObject3D && !v.parent && lista.indexOf(v) < 0 && Math.abs(v.position.x - C.x) < tol && Math.abs(v.position.y - C.y) < tol && Math.abs(v.position.z - C.z) < tol) lista.push(v); }
     if(p.bylOn){                                                     // pierwsza klatka po zejsciu: gracz leci razem z planeta
       var Rr = (p.X.R || 3000)*8, Rr2 = Rr*Rr;
@@ -62995,6 +63057,7 @@ var MARS_DATA = {
       if(U.sunGrp){ U.sunGrp.position.copy(U.S); U.sunGrp.updateMatrixWorld(true); }
       var l = Math.hypot(sS[0], sS[1], sS[2]); R.MSD.x = sS[0]/l; R.MSD.y = sS[1]/l; R.MSD.z = sS[2]/l;
       // planety na orbitach: C = kd * WM * (r_planety - r_Ziemi)
+      zbierzDalekie();
       for(var i=0;i<R.pl.length;i++){
         var p = R.pl[i], rp = R.helio(p.EL, d), v = [rp[0]-rE[0], rp[1]-rE[1], rp[2]-rE[2]], c = app(WM, v);
         przesunPlanete(p, [c[0]*R.kd, c[1]*R.kd, c[2]*R.kd]);
@@ -64196,6 +64259,206 @@ var MARS_DATA = {
   setInterval(function(){ if(window.__grafika) A.noc.value = window.__grafika.noc || 0; }, 500);
 })();
 // ==== KONIEC AUTA_NPC ====
+</script>
+<script>
+// ==== MODUL KSIEZYC_BAZA START ====
+// Baza Miedzno na Ksiezycu: stacja, klub-spodek, hangar-garaz, lotnisko ze spiekanego regolitu, osiedle modulow, ladowniki i laziki
+// z prawdziwych misji, skaly, tablice. Wszystko w metrach, plyty ukladaja sie na prawdziwej siatce terenu (A.lw = moonLocalToWorld).
+(function(){
+  "use strict";
+  var PI = Math.PI, L = window.__kbaza = { n: 0, kola: [], doda: [], blad: null }, A = null, mat = null;
+  // ---- budowniczy: aM = (szorstkosc, metalicznosc, swiecenie) ----
+  function K(){ this.p = []; this.n = []; this.c = []; this.m = []; this.i = []; this.T = null; this.S = []; }
+  var P = K.prototype;
+  P.w = function(T, f){ var o = this.T; this.T = o ? function(x, y, z){ var q = T(x, y, z); return o(q[0], q[1], q[2]); } : T; f(); this.T = o; };
+  P.prz = function(x, y, z, ry, f){ var c = Math.cos(ry||0), s = Math.sin(ry||0); this.w(function(a, b, d){ return [x + a*c + d*s, y + b, z - a*s + d*c]; }, f); };
+  P.plat = function(nu, nv, f, k, m){
+    var S = this, w = nv+1, b0 = S.p.length/3, Q = [], i, j; for(i=0;i<=nu;i++) for(j=0;j<=nv;j++){ var q = f(i/nu, j/nv, i, j); Q.push(S.T ? S.T(q[0], q[1], q[2]) : q); }
+    function V(a, b){ return Q[a*w+b]; }
+    for(i=0;i<=nu;i++) for(j=0;j<=nv;j++){ var a = V(Math.max(0,i-1), j), b = V(Math.min(nu,i+1), j), c = V(i, Math.max(0,j-1)), d = V(i, Math.min(nv,j+1)), v = [d[0]-c[0], d[1]-c[1], d[2]-c[2]], u = [b[0]-a[0], b[1]-a[1], b[2]-a[2]];
+      if(v[0]*v[0]+v[1]*v[1]+v[2]*v[2] < 1e-10){ var i2 = i ? i-1 : i+1, c2 = V(i2, Math.max(0,j-1)), d2 = V(i2, Math.min(nv,j+1)); v = [d2[0]-c2[0], d2[1]-c2[1], d2[2]-c2[2]]; }
+      var x = u[1]*v[2]-u[2]*v[1], y = u[2]*v[0]-u[0]*v[2], z = u[0]*v[1]-u[1]*v[0], l = Math.hypot(x, y, z) || 1, e = V(i, j), kk = typeof k === "function" ? k(i/nu, j/nv) : k; S.p.push(e[0], e[1], e[2]); S.n.push(x/l, y/l, z/l); S.c.push(kk[0], kk[1], kk[2]); S.m.push(m[0], m[1], m[2]); }
+    for(i=0;i<nu;i++) for(j=0;j<nv;j++){ var o = b0+i*w+j; S.i.push(o, o+w, o+1, o+1, o+w, o+w+1); } };
+  P.q = function(a, b, c, d, k, m){ this.plat(1, 1, function(u, v){ return u ? (v ? c : d) : (v ? b : a); }, k, m); };
+  // pudelko ze sfazowanymi krawedziami (f = faza), y = spod
+  P.box = function(x, y, z, w, h, d, k, m, f){ var S = this, X = w/2, Z = d/2; f = f == null ? Math.min(0.03, Math.min(w, h, d)*0.12) : f;
+    [[1,0],[-1,0],[0,1],[0,-1]].forEach(function(n){ var W = (n[0] ? Z : X)-f, D = n[0] ? X : Z; function F(t, Y, dd){ return n[0] ? [x+n[0]*dd, Y, z-t*n[0]] : [x+t*n[1], Y, z+n[1]*dd]; }
+      S.q(F(-W,y+f,D), F(W,y+f,D), F(W,y+h-f,D), F(-W,y+h-f,D), k, m); if(f > 0){ S.q(F(-W,y+h-f,D), F(W,y+h-f,D), F(W,y+h,D-f), F(-W,y+h,D-f), k, m); S.q(F(-W,y,D-f), F(W,y,D-f), F(W,y+f,D), F(-W,y+f,D), k, m); var D2 = (n[0] ? Z : X); S.q(F(W,y+f,D), F(D2,y+f,D-f), F(D2,y+h-f,D-f), F(W,y+h-f,D), k, m); } });
+    S.q([x-X+f,y+h,z+Z-f], [x+X-f,y+h,z+Z-f], [x+X-f,y+h,z-Z+f], [x-X+f,y+h,z-Z+f], k, m); S.q([x-X+f,y,z-Z+f], [x+X-f,y,z-Z+f], [x+X-f,y,z+Z-f], [x-X+f,y,z+Z-f], k, m); };
+  // bryla obrotowa wokol osi y; ostre = kanty miedzy odcinkami profilu
+  P.obr = function(x, z, pr, n, k, m, ostre, od, kd){ var S = this; od = od || 0; kd = kd == null ? 2*PI : kd; function T(a){ S.plat(a.length-1, n, function(u, v, i, j){ var t = od + v*(kd-od), q = a[i]; return [x+Math.sin(t)*q[0], q[1], z+Math.cos(t)*q[0]]; }, k, m); } if(ostre) for(var i=0;i<pr.length-1;i++) T([pr[i], pr[i+1]]); else T(pr); };
+  P.rura = function(a, b, r, n, k, m, r2){ var d = [b[0]-a[0], b[1]-a[1], b[2]-a[2]], l = Math.hypot(d[0], d[1], d[2]) || 1; d = d.map(function(q){ return q/l; }); var h = Math.abs(d[1]) < 0.9 ? [0,1,0] : [1,0,0], e = [h[1]*d[2]-h[2]*d[1], h[2]*d[0]-h[0]*d[2], h[0]*d[1]-h[1]*d[0]], el = Math.hypot(e[0], e[1], e[2]); e = e.map(function(q){ return q/el; }); var g = [d[1]*e[2]-d[2]*e[1], d[2]*e[0]-d[0]*e[2], d[0]*e[1]-d[1]*e[0]]; r2 = r2 == null ? r : r2;
+    this.plat(1, n, function(u, v){ var t = v*2*PI, R = u ? r2 : r, c = Math.cos(t)*R, s = Math.sin(t)*R; return [a[0]+d[0]*l*u+e[0]*c+g[0]*s, a[1]+d[1]*l*u+e[1]*c+g[1]*s, a[2]+d[2]*l*u+e[2]*c+g[2]*s]; }, k, m); };
+  P.kula = function(x, y, z, r, n, k, m, sy, sx, sz){ this.plat(Math.max(4, n>>1), n, function(u, v){ var t = u*PI, p = v*2*PI; return [x+Math.sin(t)*Math.sin(p)*r*(sx||1), y-Math.cos(t)*r*(sy||1), z+Math.sin(t)*Math.cos(p)*r*(sz||1)]; }, k, m); };
+  // walec poziomy wzdluz x z kopulkami na koncach (modul cisnieniowy)
+  P.walx = function(x0, x1, y, z, r, n, k, m, kop){ var c = kop == null ? 0.35 : kop, pr = [[0,-c*r],[r*0.5,-c*r*0.87],[r*0.86,-c*r*0.5],[r,0]], g = pr.map(function(q){ return [q[0], x0+q[1]]; }).concat(pr.slice().reverse().map(function(q){ return [q[0], x1-q[1]]; })); this.plat(g.length-1, n, function(u, v, i, j){ var t = v*2*PI, q = g[i]; return [q[1], y+Math.cos(t)*q[0], z+Math.sin(t)*q[0]]; }, k, m); };
+  P.geo = function(){ var g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(this.n, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(this.c, 3)); g.setAttribute("aM", new THREE.Float32BufferAttribute(this.m, 3)); g.setIndex(this.i); return g; };
+  var SZUM = "float kbH(vec3 p){ p = fract(p*0.3183099+0.1); p *= 17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); } float kbN(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.0-2.0*f); return mix(mix(mix(kbH(i),kbH(i+vec3(1,0,0)),f.x),mix(kbH(i+vec3(0,1,0)),kbH(i+vec3(1,1,0)),f.x),f.y),mix(mix(kbH(i+vec3(0,0,1)),kbH(i+vec3(1,0,1)),f.x),mix(kbH(i+vec3(0,1,1)),kbH(i+vec3(1,1,1)),f.x),f.y),f.z); }\n";
+  function material(){ if(mat) return mat; mat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, side: THREE.DoubleSide, roughness: 0.6, metalness: 0.4 });
+    mat.onBeforeCompile = function(sh){ sh.vertexShader = "attribute vec3 aM; varying vec3 vKm; varying vec3 vKp;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vKm = aM; vKp = position;");
+      // pyl ksiezycowy: osiada nisko na wszystkim, plamami; powierzchnie swiecace zostaja czyste
+      sh.fragmentShader = "varying vec3 vKm; varying vec3 vKp;\n" + SZUM + sh.fragmentShader.replace("#include <color_fragment>", "#include <color_fragment>\n float kbA = kbN(vKp*1.1)*0.6 + kbN(vKp*5.3)*0.4, kbS = vKm.z > 0.15 ? 0.0 : 1.0; diffuseColor.rgb *= mix(1.0, 0.84+0.30*kbA, kbS); float kbP = kbS*clamp(smoothstep(1.5, 0.0, vKp.y)*(0.25+0.9*kbA) + smoothstep(0.62, 0.85, kbA)*0.09, 0.0, 0.8); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.150,0.142,0.132), kbP);")
+        .replace("#include <roughnessmap_fragment>", "float roughnessFactor = mix(clamp(vKm.x + (kbA-0.5)*0.14, 0.04, 1.0), 0.97, kbP);").replace("#include <metalnessmap_fragment>", "float metalnessFactor = vKm.y*(1.0-kbP);").replace("#include <emissivemap_fragment>", "totalEmissiveRadiance = diffuseColor.rgb*vKm.z;"); };
+    mat.customProgramCacheKey = function(){ return "kbaza1"; }; return mat; }
+  function siatka(S, nazwa){ var o = new THREE.Mesh(S.geo(), material()); o.castShadow = o.receiveShadow = true; o.name = nazwa || "kbaza"; ozn(o); return o; }
+  function ozn(o){ o.userData._geoBaked = 1; o.userData._fasada = 1; o.userData._zabOK = 1; o.__wydBK = null; o.__wydDal = 1; o._wydRuch = 1; return o; }
+  // barwy liniowe
+  var BIA = [0.62,0.62,0.60], BIA2 = [0.46,0.46,0.45], SZA = [0.24,0.25,0.26], CIE = [0.022,0.023,0.026], STA = [0.42,0.43,0.45], ZLO = [0.62,0.36,0.08], CZE = [0.45,0.03,0.025], POM = [0.62,0.17,0.02], ZOL = [0.65,0.44,0.03], REG = [0.150,0.142,0.132], SPI = [0.100,0.098,0.095], PAS = [0.045,0.046,0.048], ROZ = [1.0,0.07,0.32], CYA = [0.06,0.80,0.85], CIW = [1.0,0.74,0.42], ZIM = [0.80,0.90,1.0], FOL = [0.02,0.05,0.16],
+      mF = [0.55,0.05,0], mM = [0.32,0.9,0], mZ = [0.24,0.95,0], mG = [0.9,0,0], mSz = [0.05,0.4,0], mPan = [0.16,0.55,0];
+  function sw(e){ return [0.35, 0, e]; }
+
+  // ---- osadzenie na terenie: srodek i pion z prawdziwej siatki, lokalna wysokosc gruntu g.userData.gr(x, z) ----
+  function grunt(mx, mz){ var w = A.lw(mx, mz), c = w.alt-w.dem; return [w.x-w.nx*c, w.y-w.ny*c, w.z-w.nz*c]; }
+  function osadz(parent, wx, wz, r, ry){
+    var l = A.lok(wx, wz), o = grunt(l.mx, l.mz), a = grunt(l.mx+r, l.mz), b = grunt(l.mx-r, l.mz), c = grunt(l.mx, l.mz+r), d = grunt(l.mx, l.mz-r), u = new THREE.Vector3(c[0]-d[0], c[1]-d[1], c[2]-d[2]).cross(new THREE.Vector3(a[0]-b[0], a[1]-b[1], a[2]-b[2])).normalize();
+    var g = ozn(new THREE.Group()), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0), u).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0), ry||0)), qi = q.clone().invert(), v = new THREE.Vector3(); g.position.set(o[0], o[1], o[2]); g.quaternion.copy(q);
+    g.userData.gr = function(x, z){ var y = 0, i; for(i=0;i<3;i++){ v.set(x, y, z).applyQuaternion(q); var n = grunt(o[0]+v.x-A.ox, o[2]+v.z-A.oz); v.set(n[0]-o[0], n[1]-o[1], n[2]-o[2]).applyQuaternion(qi); y = v.y; } return y; };
+    g.userData.sw = function(x, z){ v.set(x, 0, z).applyQuaternion(q); return [o[0]+v.x, o[2]+v.z]; };
+    g.userData.lok = function(a, b, c){ v.set(a, b, c).applyQuaternion(qi); return v; }; parent.add(g); L.n++; return g; }
+  function kol(g, x, z, r, h){ var p = g.userData.sw(x, z); L.kola.push({ x: p[0], z: p[1], r: r, h: h||4 }); }
+  function mur(g, x0, z0, x1, z1, r){ var l = Math.hypot(x1-x0, z1-z0), n = Math.max(1, Math.ceil(l/(r*1.3))); for(var i=0;i<=n;i++) kol(g, x0+(x1-x0)*i/n, z0+(z1-z0)*i/n, r); }
+  // plyta ulozona na terenie: kafle spiekanego regolitu z fugami i skarpa na brzegu
+  function plyta(S, gr, x0, x1, z0, z1, dy, t, k, skarpa){ var nx = Math.round((x1-x0)/t), nz = Math.round((z1-z0)/t), i, j, dx = (x1-x0)/nx, dz = (z1-z0)/nz, s = 7; function r(){ s = (s*16807) % 2147483647; return s/2147483647; } function G(x, z, o){ return [x, gr(x, z)+dy+(o||0), z]; }
+    for(i=0;i<nx;i++) for(j=0;j<nz;j++){ var a = x0+i*dx+0.03, b = x0+(i+1)*dx-0.03, c = z0+j*dz+0.03, d = z0+(j+1)*dz-0.03, f = 0.84+r()*0.32; S.q(G(a,d), G(b,d), G(b,c), G(a,c), [k[0]*f,k[1]*f,k[2]*f], [0.86-r()*0.12,0.02,0]); }
+    S.plat(nx, nz, function(u, v){ return G(x0+(x1-x0)*u, z0+(z1-z0)*v, -0.015); }, [k[0]*0.35,k[1]*0.35,k[2]*0.35], mG);
+    if(skarpa) [[x0,z0,x1,z0,0,-1],[x1,z0,x1,z1,1,0],[x1,z1,x0,z1,0,1],[x0,z1,x0,z0,-1,0]].forEach(function(e){ var n = Math.round(Math.hypot(e[2]-e[0], e[3]-e[1])/t); S.plat(1, n, function(u, v){ var x = e[0]+(e[2]-e[0])*v, z = e[1]+(e[3]-e[1])*v, X = x+e[4]*u*skarpa, Z = z+e[5]*u*skarpa; if(u && (v === 0 || v === 1)){ X = x+(x === x0 ? -1 : 1)*skarpa; Z = z+(z === z0 ? -1 : 1)*skarpa; } return [X, gr(X, Z)+(u ? -0.25 : dy-0.01), Z]; }, REG, mG); }); }
+  function pasek(S, gr, x0, x1, z0, z1, dy, k, m){ var n = Math.max(1, Math.round((x1-x0)/3)), q = Math.max(1, Math.round((z1-z0)/3)); S.plat(n, q, function(u, v){ var x = x0+(x1-x0)*u, z = z0+(z1-z0)*v; return [x, gr(x, z)+dy, z]; }, k, m||[0.75,0,0.12]); }
+
+  // ---- tablice ----
+  var TX = {}; function napis(w, h, t1, t2, tlo, kolor, o){ o = o || {}; var k = [w,h,t1,t2,tlo,kolor].join("|"); if(!TX[k]){ var cv = document.createElement("canvas"), W = cv.width = 1024, H = cv.height = Math.max(64, Math.round(1024*h/w)), c = cv.getContext("2d"); c.fillStyle = tlo; c.fillRect(0, 0, W, H); c.strokeStyle = kolor; c.lineWidth = Math.max(4, H*0.03); c.strokeRect(H*0.07, H*0.07, W-H*0.14, H-H*0.14); c.fillStyle = kolor; c.textAlign = "center"; c.textBaseline = "middle";
+      var f = Math.round(H*(t2 ? 0.44 : 0.60)); c.font = "900 " + f + "px Arial"; while(c.measureText(t1).width > W-H*0.4 && f > 14){ f -= 2; c.font = "900 " + f + "px Arial"; } c.fillText(t1, W/2, H*(t2 ? 0.40 : 0.53)); if(t2){ f = Math.round(H*0.20); c.font = "bold " + f + "px Arial"; while(c.measureText(t2).width > W-H*0.4 && f > 10){ f -= 1; c.font = "bold " + f + "px Arial"; } c.fillStyle = "#e9edf2"; c.fillText(t2, W/2, H*0.76); }
+      var tx = new THREE.CanvasTexture(cv); tx.anisotropy = 8; tx.encoding = THREE.sRGBEncoding; TX[k] = new THREE.MeshStandardMaterial({ map: tx, emissive: 0xffffff, emissiveMap: tx, emissiveIntensity: o.sw == null ? 0.45 : o.sw, roughness: 0.5 }); }
+    return ozn(new THREE.Mesh(new THREE.PlaneGeometry(w, h), TX[k])); }
+  function hx(h){ return "#" + ("000000" + (h>>>0).toString(16)).slice(-6); }
+  var TAB = null;
+  L.tablica = function(api, parent, t, bg, fg, sub, x, z){ A = api; var g = osadz(parent, x, z, 1.2, 0); if(!TAB){ var S = new K(); [-1.35,1.35].forEach(function(e){ S.rura([e,-0.4,0], [e,2.75,0], 0.045, 8, STA, mM); S.obr(e, 0, [[0.24,-0.1],[0.22,0.10],[0.07,0.16]], 10, BIA2, mF); S.rura([e,1.2,-0.02], [e*0.75,0,-0.55], 0.02, 6, STA, mM); }); S.box(0, 1.55, 0, 3.30, 1.16, 0.10, SZA, mM, 0.03); S.box(0, 2.74, -0.10, 1.5, 0.03, 0.42, FOL, mPan, 0.008); S.box(0, 2.71, 0.16, 2.6, 0.05, 0.10, STA, mM); S.box(0, 2.695, 0.16, 2.5, 0.015, 0.06, ZIM, sw(1.6), 0); TAB = S.geo(); }
+    var m = new THREE.Mesh(TAB, material()); m.castShadow = true; ozn(m); g.add(m); [0.056,-0.056].forEach(function(d){ var n = napis(3.16, 1.02, String(t), sub ? String(sub) : "", hx(bg||0x141a26), hx(fg||0xffffff), { sw: 0.35 }); n.position.set(0, 2.13, d); if(d < 0) n.rotation.y = PI; g.add(n); }); return g; };
+
+  // ---- hangar lukowy: szer w, wys h, od z0 do z1 (otwarty od z1) ----
+  function luk(S, w, h, z0, z1, k, o){ o = o || {}; var N = 26, kr = Math.round((z1-z0)/0.32); function F(t, r, z){ var a = (t-0.5)*PI, s = Math.sin(a), c = Math.cos(a); return [Math.sign(s)*Math.pow(Math.abs(s), 0.86)*(w/2+r), Math.pow(c, 0.72)*(h+r)-0.1, z]; }
+    S.plat(kr, N, function(u, v, i){ return F(v, 0.10+(i % 2 ? 0.045 : 0), z0+(z1-z0)*u); }, k, [0.42,0.75,0]);                                    // blacha trapezowa
+    S.plat(2, N, function(u, v){ return F(v, -0.14, z0+(z1-z0)*u); }, BIA2, mF); [z0, z1].forEach(function(z, e){ if(!e) S.plat(1, N, function(u, v){ var q = F(v, 0.1, z); return [q[0]*u, u ? q[1] : -0.1, z]; }, k, [0.5,0.6,0]); });
+    var zb = Math.max(2, Math.round((z1-z0)/2.6)); for(var i=0;i<=zb;i++){ var z = z0+0.2+(z1-z0-0.4)*i/zb; S.plat(3, N, function(u, v, a){ return F(v, [-0.14,-0.30,-0.30,-0.14][a], z+[-0.09,-0.09,0.09,0.09][a]); }, STA, mM); }
+    S.plat(3, N, function(u, v, a){ return F(v, [-0.2,0.30,0.30,-0.2][a], z1+[0.16,0.16,-0.14,-0.14][a]); }, o.rama || SZA, mF); }
+
+  // ---- STACJA ----
+  L.stacja = function(api, parent, sx, sz){ A = api; var g = osadz(parent, sx, sz, 7, 0), S = new K(), gr0 = g.userData.gr, gr = g.userData.gr = function(x, z){ var d = Math.max(0, Math.hypot(Math.max(0, Math.abs(x+0.6)-10.4), Math.max(0, Math.abs(z)-9)))/3.6; d = Math.min(1, d); d = d*d*(3-2*d); return 0.12+(gr0(x, z)-0.12)*d; }; plyta(S, gr, -14, 14, -11, 11, 0.02, 2, SPI, 1.4); g.add(siatka(S, "kb-plac"));
+    L.doda.push({ o: g.position.toArray(), r: 19, f: function(a, b, c){ var q = g.userData.lok(a, b, c), x = q.x, z = q.z, y = q.y, s = 0.2-0.25*Math.hypot(Math.max(0, Math.abs(x)-8), Math.max(0, Math.abs(z)-6)), p = Math.abs(x) < 14 && Math.abs(z) < 11 ? gr(x, z)+0.02 : -9; return Math.max(0, Math.max(s, p)-y); } });
+    var st = window.__stacja.buduj("kosmogaz", "KOSMOGAZ", 0xe8a800, "20 FAJEK 300 zł"); st.position.y = 0.0; st.traverse(ozn); g.add(st);
+    // zbiorniki tlenu i wodoru, dystrybutor O2, maszt
+    S = new K(); [[-2.2,-9.0,ZIM],[2.4,-9.0,[0.55,0.10,0.06]]].forEach(function(q, i){ S.kula(q[0], 2.0, q[1], 1.55, 28, BIA, [0.28,0.35,0]); S.obr(q[0], q[1], [[1.565,1.90],[1.585,1.95],[1.585,2.05],[1.565,2.10]], 32, q[2], mF); for(var a=0;a<6;a++){ var t = a/6*2*PI; S.rura([q[0]+Math.sin(t)*1.35,1.5,q[1]+Math.cos(t)*1.35], [q[0]+Math.sin(t)*1.55,-0.1,q[1]+Math.cos(t)*1.55], 0.06, 8, STA, mM); } S.rura([q[0],0.5,q[1]], [q[0],0.25,q[1]+2.2], 0.05, 8, STA, mM); S.rura([q[0],3.5,q[1]], [q[0],3.95,q[1]], 0.06, 8, STA, mM); S.box(q[0]+1.75, 0, q[1]+0.6, 0.5, 1.2, 0.35, BIA2, mF); S.box(q[0]+1.75, 0.85, q[1]+0.78, 0.34, 0.2, 0.02, CYA, sw(0.8), 0); kol(g, q[0], q[1], 1.7); });
+    S.rura([-2.2,0.25,-6.8], [2.4,0.25,-6.8], 0.06, 8, STA, mM); g.add(siatka(S)); [[-6,-3],[-6,3],[4,-3],[4,3]].forEach(function(p){ kol(g, p[0], p[1], 0.5); }); [-2,2].forEach(function(z){ mur(g, -3.2, z, 1.2, z, 0.55); }); mur(g, 4.6, -2.4, 4.6, 2.4, 1.1); mur(g, 7.4, -2.4, 7.4, 2.4, 1.1); kol(g, -8.1, -4.9, 0.9); return g; };
+
+  // ---- KLUB: spodek na trzech nogach, tylko dla UFO ----
+  L.klub = function(api, parent, bx, bz){ A = api; var g = osadz(parent, bx, bz, 6, 0), S = new K(), gr = g.userData.gr, i, t; plyta(S, gr, -9, 9, -9, 11, 0.02, 2, SPI, 1.2);
+    S.obr(0, 0, [[0.6,1.95],[2.2,1.98],[3.4,2.25],[5.4,2.95],[6.15,3.28],[6.30,3.42],[6.30,3.56],[6.10,3.70],[5.0,4.10],[3.6,4.55],[2.9,4.75]], 64, [0.40,0.42,0.46], [0.24,0.92,0]);
+    S.obr(0, 0, [[2.95,4.72],[2.95,5.02],[2.75,5.06],[2.7,4.9]], 48, SZA, mM, 1); for(i=0;i<48;i++){ t = i/48*2*PI; S.plat(1, 1, function(u, v){ var a = t+(v-0.5)*0.075, r = u ? 5.02 : 5.72; return [Math.sin(a)*r, (u ? 2.81 : 3.075)-0.012, Math.cos(a)*r]; }, i % 2 ? ROZ : CYA, sw(1.8)); }
+    S.obr(0, 0, [[6.32,3.44],[6.36,3.49],[6.32,3.54]], 64, ROZ, sw(2.4)); for(i=0;i<16;i++){ t = (i+0.5)/16*2*PI; if(Math.abs(Math.atan2(Math.sin(t), Math.cos(t))) < 0.35) continue; var c = Math.cos(t), s = Math.sin(t); S.w(function(x, y, z){ return [z*s+x*c, y, z*c-x*s]; }, function(){ S.plat(3, 20, function(u, v, a){ var q = v*2*PI, r = [0.0,0.24,0.30,0.32][a], e = [0.02,0.03,0.05,0][a], cy = 4.33, cz = 4.28; return [Math.sin(q)*r, cy+Math.cos(q)*r*0.93, cz+e+0.02-Math.cos(q)*r*0.36*0.93]; }, function(u){ return u < 0.5 ? CIW : STA; }, sw(0.9)); }); }
+    // kopula z rozowa poswiata, w srodku bar, kula i parkiet
+    S.obr(0, 0, [[2.7,4.92],[0,4.94]], 40, [0.03,0.02,0.05], [0.15,0.3,0]); S.obr(0, 0, [[0.75,4.94],[0.75,5.75],[0.95,5.80],[0.95,5.86],[0,5.86]], 28, [0.16,0.02,0.12], [0.25,0.3,0.3], 1); S.kula(0, 6.75, 0, 0.24, 18, [0.9,0.9,0.95], [0.08,1,0.1]); S.rura([0,6.95,0],[0,7.35,0],0.012,6,STA,mM); for(i=0;i<10;i++){ t = i/10*2*PI; S.rura([Math.sin(t)*1.45,4.94,Math.cos(t)*1.45], [Math.sin(t)*1.45,5.5,Math.cos(t)*1.45], 0.03, 6, STA, mM); S.obr(Math.sin(t)*1.45, Math.cos(t)*1.45, [[0.2,5.5],[0.2,5.57],[0,5.58]], 12, ROZ, sw(0.5)); }
+    for(i=0;i<3;i++){ t = i/3*2*PI+PI; var X = Math.sin(t), Z = Math.cos(t), y0 = gr(X*5.6, Z*5.6); S.rura([X*3.9,2.55,Z*3.9], [X*5.6,y0+0.22,Z*5.6], 0.16, 12, STA, mM, 0.11); S.rura([X*2.6,2.15,Z*2.6], [X*5.0,y0+0.95,Z*5.0], 0.06, 8, STA, mM); S.obr(X*5.6, Z*5.6, [[0.75,y0],[0.75,y0+0.10],[0.45,y0+0.24],[0,y0+0.28]], 20, SZA, mM); kol(g, X*5.4, Z*5.4, 0.8); }
+    // trap z poreczami i dywanem, wlaz ze swiatlem
+    S.plat(8, 1, function(u, v){ var z = 2.6+u*4.6; return [(v-0.5)*1.7, 2.12+(gr(0,7.2)+0.05-2.12)*u, z]; }, [0.30,0.02,0.05], mG); S.plat(1, 1, function(u, v){ var z = 2.6+u*4.6; return [(v-0.5)*1.9, 2.04+(gr(0,7.2)-2.06)*u, z]; }, STA, mM); [-0.92,0.92].forEach(function(x){ S.rura([x,3.05,2.7],[x,1.0,7.2],0.03,8,STA,mM); for(i=0;i<6;i++){ var z = 2.7+i*0.9, y = 2.1-2.05*(z-2.6)/4.6; S.rura([x,y,z],[x,y+0.96,z],0.022,6,STA,mM); } S.rura([x,2.10,2.7],[x,0.07,7.2],0.025,6,ROZ,sw(2.2)); });
+    S.box(0, 2.10, 2.45, 1.7, 2.0, 0.06, CIW, sw(1.1), 0); [-3.2,-2.2,2.2,3.2].forEach(function(x, j){ var z = 8.2; S.obr(x, z, [[0.2,gr(x,z)],[0.2,gr(x,z)+0.05],[0.035,gr(x,z)+0.08],[0.035,gr(x,z)+0.95],[0.07,gr(x,z)+1.0],[0,gr(x,z)+1.06]], 12, ZLO, mZ); if(j % 2) S.plat(8, 5, function(u, v){ var a = v*2*PI, X = x-1+u, Y = gr(x,z)+0.9-0.28*Math.sin(u*PI); return [X, Y+Math.cos(a)*0.025, z+Math.sin(a)*0.025]; }, CZE, mG); });
+    g.add(siatka(S, "kb-klub")); var ko = ozn(new THREE.Mesh(new THREE.SphereGeometry(2.78, 40, 16, 0, 2*PI, 0, PI/2), new THREE.MeshStandardMaterial({ color: 0xff9ad6, transparent: true, opacity: 0.20, roughness: 0.03, metalness: 0.4, emissive: 0xff2e88, emissiveIntensity: 0.10, depthWrite: false, side: THREE.DoubleSide }))); ko.position.y = 5.0; g.add(ko);
+    var n = napis(5.6, 1.3, "DOM PUBLICZNY", "klienci: WYŁĄCZNIE UFO", "#1a0614", "#ff62c8", { sw: 1.0 }); S = new K(); S.box(0, 0, 0, 5.8, 1.5, 0.16, CIE, mF, 0.04); [-2.3,2.3].forEach(function(x){ S.rura([x,-2.2,0],[x,0,0],0.07,10,STA,mM); }); S.rura([-2.9,1.5,0],[2.9,1.5,0],0.04,8,ROZ,sw(2.4)); S.rura([-2.9,0,0],[2.9,0,0],0.04,8,ROZ,sw(2.4)); var sz = ozn(new THREE.Group()); sz.add(siatka(S)); n.position.set(0, 0.75, 0.09); sz.add(n); var n2 = n.clone(); n2.rotation.y = PI; n2.position.z = -0.09; ozn(n2); sz.add(n2); sz.position.set(-6.0, gr(-6,8.4)+2.1, 8.4); sz.rotation.y = 0.35; g.add(sz); kol(g, 0, 0, 2.6); kol(g, -6, 8.4, 0.5); kol(g, 0, 4.6, 1.0);
+    [[-2.6,6.6],[1.9,6.4],[3.6,7.0],[-1.7,9.6]].forEach(function(p, j){ var a = kosmita(j); a.position.set(p[0], gr(p[0], p[1])+0.02, p[1]); a.rotation.y = [2.6,-2.2,-2.0,PI][j]; g.add(a); }); return g; };
+
+  // ---- KOSMITA: gladkie cialo, dluga szyja, wielkie oczy; glowa rozglada sie sama ----
+  var KG = null; function kosmita(j){ if(!KG){ var S = new K(), T = new K(), sk = [0.16,0.42,0.20], sk2 = [0.10,0.28,0.14], ms = [0.38,0,0.05]; function czl(X, pts, k){ X.plat(pts.length-1, 12, function(u, v, i){ var p = pts[i], q = pts[Math.max(0, i-1)], r = pts[Math.min(pts.length-1, i+1)], t = v*2*PI, dx = r[0]-q[0], dy = r[1]-q[1], l = Math.hypot(dx, dy) || 1; return [p[0]-dy/l*Math.sin(t)*p[3], p[1]+dx/l*Math.sin(t)*p[3], p[2]+Math.cos(t)*p[3]]; }, k, ms); }
+      S.obr(0, 0, [[0.02,0.58],[0.13,0.60],[0.155,0.68],[0.13,0.80],[0.12,0.92],[0.165,1.06],[0.175,1.14],[0.12,1.21],[0.055,1.25],[0.045,1.34],[0.05,1.42]], 20, function(u, v){ return Math.abs(v-0.5) > 0.36 ? sk : sk2; }, ms);
+      [-1,1].forEach(function(s){ czl(S, [[s*0.15,1.12,0,0.05],[s*0.23,1.02,0.01,0.045],[s*0.27,0.86,0.02,0.032],[s*0.28,0.80,0.03,0.036],[s*0.27,0.62,0.09,0.026],[s*0.26,0.54,0.12,0.030],[s*0.26,0.47,0.13,0.012]], sk); [-1,0,1].forEach(function(f){ czl(S, [[s*0.26+f*0.018,0.50,0.12,0.012],[s*0.26+f*0.032,0.42,0.13,0.010],[s*0.26+f*0.034,0.35,0.135,0.013],[s*0.26+f*0.034,0.335,0.135,0.002]], sk); });
+        czl(S, [[s*0.075,0.66,0,0.075],[s*0.09,0.50,0.015,0.058],[s*0.095,0.36,0.03,0.042],[s*0.095,0.32,0.03,0.046],[s*0.10,0.12,-0.01,0.030],[s*0.10,0.05,-0.005,0.036]], sk); S.kula(s*0.105, 0.035, 0.05, 0.075, 12, sk2, ms, 0.45, 0.8, 1.6); });
+      T.plat(14, 24, function(u, v){ var t = u*PI, p = v*2*PI, y = -Math.cos(t), r = Math.sin(t)*(0.205+0.085*y), z = Math.cos(p); return [Math.sin(p)*r, 0.20+y*0.265, z*r*1.06+(1-u)*0.03]; }, sk, ms); [-1,1].forEach(function(s){ T.w(function(x, y, z){ var c = Math.cos(s*0.55), q = Math.sin(s*0.55), X = x*c-y*q, Y = x*q+y*c, a = s*0.42; return [X*Math.cos(a)+z*Math.sin(a)+s*0.092, Y+0.225, z*Math.cos(a)-X*Math.sin(a)+0.172]; }, function(){ T.kula(0, 0, 0, 0.082, 18, [0.004,0.004,0.006], [0.04,0.2,0], 0.62, 1, 0.45); }); T.rura([s*0.08,0.42,0],[s*0.15,0.60,-0.02],0.011,8,sk,ms,0.007); T.kula(s*0.15, 0.61, -0.02, 0.026, 12, [1.0,0.75,0.12], sw(1.6)); T.kula(s*0.018, 0.12, 0.185, 0.006, 6, CIE, mG); }); T.plat(1, 8, function(u, v){ var x = (v-0.5)*0.07; return [x, 0.055+u*0.008-x*x*3, 0.170-x*x*4]; }, CIE, mG); KG = [S.geo(), T.geo()]; }
+    var g = ozn(new THREE.Group()), b = new THREE.Mesh(KG[0], material()), h = new THREE.Mesh(KG[1], material()); b.castShadow = h.castShadow = true; ozn(b); ozn(h); h.position.y = 1.36; g.add(b, h); g.scale.setScalar(0.92+(j%3)*0.09); h.onBeforeRender = function(){ var t = performance.now()/1000+j*7; h.rotation.y = Math.sin(t*0.5)*0.55+Math.sin(t*1.37)*0.15; h.rotation.x = Math.sin(t*0.83)*0.10; h.updateMatrix(); }; return g; }
+
+  // ---- GARAZ: hangar lukowy z podnosnikiem, warsztatem i autem DJ-a ----
+  L.garaz = function(api, parent, gx, gz){ A = api; var g = osadz(parent, gx, gz, 8, 0), S = new K(), gr = g.userData.gr, i, k; plyta(S, gr, -12, 12, -9, 16, 0.02, 2, SPI, 1.4); luk(S, 18.4, 7.2, -7.5, 6.5, [0.20,0.215,0.25]);
+    [-9.35,9.35].forEach(function(x){ S.plat(1, 14, function(u, v){ var z = -8+15*v, X = x+(x > 0 ? 1 : -1)*u*2.0; return [X, u ? gr(X, z)-0.1 : 2.6+0.25*Math.sin(v*23), z]; }, REG, mG); });                              // obsypka regolitem: oslona przed promieniowaniem
+    for(i=-1;i<=1;i++) for(k=0;k<3;k++){ S.box(i*4.4, 6.35-Math.abs(i)*1.05, -5+k*4.4, 0.34, 0.09, 2.6, STA, mM); S.box(i*4.4, 6.33-Math.abs(i)*1.05, -5+k*4.4, 0.24, 0.03, 2.5, ZIM, sw(2.4), 0); }
+    S.plat(1, 40, function(u, v){ var a = (v-0.5)*PI, s = Math.sin(a); return [Math.sign(s)*Math.pow(Math.abs(s), 0.86)*(9.2+0.33+u*0.08), Math.pow(Math.cos(a), 0.72)*(7.2+0.33+u*0.08)-0.1, 6.68]; }, ROZ, sw(2.6));
+    pasek(S, gr, -0.12, 0.12, -6, 15, 0.045, ZOL); [[-7.4,-1.0],[1.0,7.4]].forEach(function(q){ [q[0],q[1]].forEach(function(x){ pasek(S, gr, x-0.06, x+0.06, -5.5, 6, 0.045, ZOL); }); pasek(S, gr, q[0], q[1], -5.56, -5.44, 0.045, ZOL); }); for(i=0;i<17;i++){ var hx0 = -8.5+i; S.q([hx0,gr(hx0,6.9)+0.05,7.2], [hx0+0.5,gr(hx0,6.9)+0.05,7.2], [hx0+0.9,gr(hx0,6.9)+0.05,6.7], [hx0+0.4,gr(hx0,6.9)+0.05,6.7], ZOL, mG); }
+    // tylna sciana: stol, tablica z kluczami, szafki, ekran, butle, opony
+    S.box(-3.6, 0.85, -6.7, 5.2, 0.07, 0.85, [0.20,0.12,0.06], mF); [-6.0,-3.6,-1.2].forEach(function(x){ S.box(x, 0, -6.7, 0.5, 0.85, 0.75, CZE, mF); for(k=0;k<4;k++) S.box(x, 0.10+k*0.19, -6.31, 0.36, 0.03, 0.03, STA, mM); }); S.box(-3.6, 1.35, -7.25, 5.0, 1.5, 0.05, SZA, mF); for(i=0;i<14;i++){ var x = -5.8+i*0.34; S.box(x, 1.75+(i%3)*0.06, -7.20, 0.05, 0.55-(i%4)*0.08, 0.02, STA, mM); S.kula(x, 2.33-(i%4)*0.02, -7.20, 0.05, 8, STA, mM); } S.box(-4.6, 0.92, -6.8, 0.5, 0.32, 0.34, ZOL, mF); S.box(-2.2, 0.92, -6.7, 0.30, 0.22, 0.30, CZE, mF);
+    S.box(3.2, 1.3, -7.2, 2.6, 1.5, 0.08, CIE, mF); S.box(3.2, 1.38, -7.15, 2.44, 1.34, 0.01, [0.03,0.35,0.42], sw(0.9), 0); for(i=0;i<6;i++) S.box(2.4+i*0.3, 1.5, -7.14, 0.16, 0.25+((i*7)%5)*0.16, 0.012, i % 2 ? CYA : ROZ, sw(1.4), 0); for(i=0;i<3;i++){ S.rura([6.0+i*0.42,0,-6.9],[6.0+i*0.42,1.45,-6.9],0.17,14,[CZE,[0.05,0.16,0.42],BIA][i],mF); S.kula(6.0+i*0.42, 1.45, -6.9, 0.17, 12, [CZE,[0.05,0.16,0.42],BIA][i], mF); }
+    for(i=0;i<4;i++) S.w(function(X, Y, Z){ return [X+7.9, Y+0.14+i*0.24, Z-3.6]; }, function(){ S.obr(0, 0, [[0.19,-0.1],[0.31,-0.11],[0.36,-0.06],[0.36,0.06],[0.31,0.11],[0.19,0.1],[0.17,0]], 24, CIE, mG); });
+    [-7.0,-1.4].forEach(function(x){ S.box(x, 0, -1.2, 0.34, 2.6, 0.42, [0.05,0.16,0.42], mF); S.box(x, 0, -1.2, 0.7, 0.06, 0.9, SZA, mM); S.box(x+(x < -4 ? 0.8 : -0.8), 0.16, -1.2, 1.4, 0.09, 0.12, ZOL, mF); }); S.box(6.6, 0, 1.6, 0.9, 1.05, 0.55, POM, mF); S.box(6.6, 1.05, 1.6, 0.94, 0.05, 0.6, STA, mM);
+    g.add(siatka(S, "kb-garaz")); var au = A.auto && A.auto(); if(au){ au.visible = true; au.userData = {}; au.traverse(function(o){ o.userData._geoBaked = 1; o._wydRuch = 1; }); au.position.set(-4.2, gr(-4.2,-1)+0.06, -1.0); au.rotation.set(0, 0.0, 0); g.add(au); }
+    var n = napis(8.4, 1.5, "GARAŻ DJ WODA", "F · taxi ↔ lunar 2000 km/h", "#14081f", "#ff4fa0", { sw: 0.9 }); n.position.set(0, 8.35, 6.62); g.add(n); S = new K(); S.box(0, 7.5, 6.5, 8.7, 1.72, 0.2, CIE, mF); [-3.4,3.4].forEach(function(x){ S.rura([x,6.4,5.2],[x,8.6,6.4],0.06,8,STA,mM); }); S.rura([-4.3,7.48,6.62],[4.3,7.48,6.62],0.04,8,CYA,sw(2.2)); S.rura([-4.3,9.22,6.62],[4.3,9.22,6.62],0.04,8,CYA,sw(2.2)); g.add(siatka(S)); [-9.3,9.3].forEach(function(x){ mur(g, x, -7.5, x, 6.3, 0.8); }); mur(g, -9, -8, 9, -8, 0.9); kol(g, -4.2, -1, 2.0); return g; };
+
+  // ---- LOTNISKO: plyta, pas, wieza, terminal z modulow, hangar, antena, panele, wahadlowiec ----
+  L.lotnisko = function(api, parent, ax, az, hx0, hz0){ A = api; var g = osadz(parent, ax, az, 24, 0), S = new K(), gr = g.userData.gr, i, k, t; plyta(S, gr, -48, 48, -24, 32, 0.04, 4, SPI, 2.4);
+    pasek(S, gr, -hx0-6, hx0+6, -hz0+1, hz0-1, 0.075, PAS, [0.9,0.02,0]); for(i=0;i<Math.round(hx0*2/6);i++) pasek(S, gr, -hx0+1.5+i*6, -hx0+4.5+i*6, -0.18, 0.18, 0.105, BIA); [-1,1].forEach(function(s){ pasek(S, gr, -hx0-6, hx0+6, s*(hz0-1.3)-0.12, s*(hz0-1.3)+0.12, 0.105, BIA); for(k=0;k<8;k++){ var z = (k < 4 ? -1 : 1)*(0.9+(k%4)*1.4); pasek(S, gr, s*(hx0+2)-1.8, s*(hx0+2)+1.8, z-0.42, z+0.42, 0.105, BIA); } });
+    for(i=-9;i<=9;i++) [-1,1].forEach(function(s){ var x = i*(hx0+6)/9, z = s*(hz0-0.5), y = gr(x, z); S.obr(x, z, [[0.16,y+0.05],[0.14,y+0.18],[0.08,y+0.22]], 10, SZA, mM); S.obr(x, z, [[0.08,y+0.22],[0.08,y+0.30],[0,y+0.34]], 10, Math.abs(i) === 9 ? [1,0.12,0.06] : ZIM, sw(2.6)); });
+    pasek(S, gr, -30, -26, hz0-1, 14, 0.07, PAS, [0.9,0.02,0]); pasek(S, gr, 24, 28, hz0-1, 18, 0.07, PAS, [0.9,0.02,0]); pasek(S, gr, -28.1, -27.9, hz0-1, 13, 0.10, ZOL); pasek(S, gr, 25.9, 26.1, hz0-1, 19, 0.10, ZOL);
+    // ladowisko pionowe
+    (function(){ var X = 0, Z = 20, R = 8.4; S.plat(2, 48, function(u, v){ var a = v*2*PI, x = X+Math.sin(a)*R*u, z = Z+Math.cos(a)*R*u; return [x, gr(x, z)+0.075, z]; }, PAS, [0.9,0.02,0]); S.plat(1, 48, function(u, v){ var a = v*2*PI, r = 7.0+u*0.35, x = X+Math.sin(a)*r, z = Z+Math.cos(a)*r; return [x, gr(x, z)+0.105, z]; }, ZOL, [0.7,0,0.15]); [[-1.6,0,0.5,5],[1.6,0,0.5,5],[0,0,3.2,0.5]].forEach(function(q){ pasek(S, gr, X+q[0]-q[2]/2, X+q[0]+q[2]/2, Z+q[1]-q[3]/2, Z+q[1]+q[3]/2, 0.11, BIA); }); for(i=0;i<16;i++){ t = i/16*2*PI; var x = X+Math.sin(t)*R, z = Z+Math.cos(t)*R, y = gr(x, z); S.obr(x, z, [[0.12,y+0.05],[0.1,y+0.2],[0,y+0.24]], 8, [0.15,1,0.3], sw(2.2)); } })();
+    // WIEZA
+    (function(){ var X = -hx0+3, Z = -14, y = gr(X, Z), W = [[2.3,y-0.3],[2.2,y+0.5],[1.25,y+0.9],[1.10,y+5],[1.05,y+10.2],[1.5,y+10.9],[2.5,y+11.4]]; S.obr(X, Z, W, 32, BIA, mF); for(i=0;i<5;i++) S.obr(X, Z, [[1.24-i*0.03,y+1.9+i*1.7],[1.30-i*0.03,y+1.95+i*1.7],[1.30-i*0.03,y+2.1+i*1.7],[1.24-i*0.03,y+2.15+i*1.7]], 32, i === 4 ? CZE : STA, mF, 1); for(i=0;i<5;i++){ t = i*1.1; S.w(function(a, b, c){ var s = Math.sin(t), q = Math.cos(t); return [X+c*s+a*q, b, Z+c*q-a*s]; }, function(){ S.box(0, y+2.6+i*1.7, 1.17-i*0.02, 0.36, 0.62, 0.08, CIW, sw(0.9)); }); }
+      S.obr(X, Z, [[2.5,y+11.4],[3.0,y+11.45],[3.0,y+11.62],[2.4,y+11.64]], 32, SZA, mM, 1); for(i=0;i<24;i++){ t = i/24*2*PI; S.rura([X+Math.sin(t)*2.93,y+11.6,Z+Math.cos(t)*2.93],[X+Math.sin(t)*2.93,y+12.6,Z+Math.cos(t)*2.93],0.022,5,STA,mM); } [12.1,12.6].forEach(function(h){ S.obr(X, Z, [[2.92,y+h-0.02],[2.95,y+h],[2.92,y+h+0.02]], 32, STA, mM); });
+      S.obr(X, Z, [[2.05,y+11.64],[2.05,y+12.5]], 8, BIA, mF, 1); S.obr(X, Z, [[2.05,y+12.5],[2.45,y+14.2]], 8, FOL, [0.04,0.6,0.35], 1); S.obr(X, Z, [[2.0,y+12.45],[0,y+12.45]], 8, CIW, sw(0.7)); for(i=0;i<8;i++){ t = i/8*2*PI; S.rura([X+Math.sin(t)*2.06,y+12.5,Z+Math.cos(t)*2.06],[X+Math.sin(t)*2.46,y+14.2,Z+Math.cos(t)*2.46],0.05,6,BIA2,mF); } S.obr(X, Z, [[2.45,y+14.15],[2.75,y+14.2],[2.75,y+14.38],[1.6,y+14.7],[0,y+14.8]], 32, BIA, mF); S.rura([X,y+14.7,Z],[X,y+18.2,Z],0.06,8,STA,mM,0.03); S.kula(X, y+18.25, Z, 0.12, 10, [1,0.08,0.04], sw(3)); S.box(X+1.2, y+14.5, Z, 0.5, 0.5, 0.5, SZA, mM); S.plat(4, 14, function(u, v){ var a = (v-0.5)*1.9, b = (u-0.5)*0.9; return [X+1.2+Math.sin(a)*0.9, y+15.5+b, Z+0.7-Math.cos(a)*0.75+b*b*0.3]; }, BIA2, mF); S.box(X, y, Z+2.15, 1.1, 2.1, 0.5, SZA, mF); S.box(X, y+0.1, Z+2.42, 0.8, 1.85, 0.04, CIW, sw(0.5), 0); kol(g, X, Z, 2.4); })();
+    // TERMINAL: trzy moduly cisnieniowe na podporach, przeszklony lacznik, sluza
+    (function(){ var X = -hx0+3, Z = 18; [0,1,2].forEach(function(j){ var z = Z+j*4.6-2.0, y = gr(X, z); S.walx(X-8, X+8, y+2.35, z, 1.95, 30, BIA, mF); for(i=0;i<7;i++){ var x = X-7.2+i*2.4; S.plat(3, 30, function(u, v, a){ var q = v*2*PI, r = [1.94,2.04,2.04,1.94][a]; return [x+[-0.12,-0.10,0.10,0.12][a], y+2.35+Math.cos(q)*r, z+Math.sin(q)*r]; }, i === 3 ? CZE : BIA2, mF); }
+          for(i=0;i<6;i++) [-1,1].forEach(function(s){ var x = X-6+i*2.4; if(j === 0 && s < 0) { S.box(x, y+1.75, z+s*1.93, 1.5, 0.95, 0.14, CIW, sw(0.85), 0.03); } else if(j === 2 && s > 0) S.box(x, y+1.95, z+s*1.92, 0.7, 0.7, 0.12, CIW, sw(0.8), 0.03); }); for(i=0;i<4;i++){ var x2 = X-6.6+i*4.4; S.box(x2, y-0.2, z, 0.5, 0.75, 2.6, SZA, mM); } S.box(X-3+j*2, y+4.2, z, 5.5, 0.06, 1.7, FOL, mPan, 0.01); S.box(X-3+j*2, y+4.1, z, 0.2, 0.2, 1.2, STA, mM); });
+        var y = gr(X, Z-4.4); S.walx(X-1.4, X+1.4, y+1.5, Z-5.0, 1.35, 24, BIA2, mF, 0.1); S.box(X, y, Z-6.2, 2.4, 2.5, 0.5, SZA, mF); S.box(X, y+0.05, Z-6.47, 1.5, 2.2, 0.04, CYA, sw(0.45), 0); S.box(X, y+2.6, Z-6.4, 2.6, 0.12, 0.8, CZE, mF); mur(g, X-7.5, Z+2.6, X+7.5, Z+2.6, 5.4); kol(g, X, Z-5, 1.7); })();
+    // HANGAR ze statkiem w srodku; brama od strony pasa (-z)
+    (function(){ var X = hx0-6, Z = 19; S.w(function(x, y, z){ return [X-x, y+gr(X, Z), Z-z]; }, function(){ luk(S, 18, 8.4, -8, 6, [0.42,0.43,0.45], { rama: POM }); for(i=-1;i<=1;i++) for(k=0;k<3;k++) S.box(i*4.6, 7.2-Math.abs(i)*1.3, -5.6+k*4.4, 0.3, 0.05, 2.6, ZIM, sw(2.2), 0); wahad(S, 0, 0, -1.2); }); mur(g, X-9, Z-5, X-9, Z+8, 0.9); mur(g, X+9, Z-5, X+9, Z+8, 0.9); mur(g, X-8, Z+8.5, X+8, Z+8.5, 0.9); kol(g, X, Z+1, 2.6); })();
+    // ANTENA i pole paneli
+    (function(){ var X = 41, Z = -17, y = gr(X, Z); S.obr(X, Z, [[1.5,y-0.2],[1.3,y+0.4],[0.5,y+0.6],[0.42,y+3.4]], 20, BIA2, mF); S.w(function(x, Y, z){ var a = 0.75, c = Math.cos(a), s = Math.sin(a); return [X+x*0.8+(Y*s+z*c)*0.6, y+3.7+Y*c-z*s, Z-x*0.6+(Y*s+z*c)*0.8]; }, function(){ S.obr(0, 0, [[0.1,0.0],[1.2,0.16],[2.3,0.62],[3.2,1.28],[3.28,1.27],[2.3,0.52],[1.2,0.06],[0.1,-0.1]], 40, BIA, mF); for(i=0;i<3;i++){ t = i/3*2*PI; S.rura([Math.sin(t)*2.6,0.8,Math.cos(t)*2.6],[0,2.5,0],0.035,6,STA,mM); } S.obr(0, 0, [[0.05,2.25],[0.2,2.4],[0.16,2.7],[0,2.75]], 14, SZA, mM); }); kol(g, X, Z, 1.6);
+      for(i=0;i<5;i++) for(k=0;k<2;k++){ var px = 10+i*5.2, pz = -14.5-k*5, py = gr(px, pz); S.rura([px,py-0.2,pz],[px,py+1.3,pz],0.08,8,STA,mM); S.w(function(x, Y, z){ var c = Math.cos(0.5), s = Math.sin(0.5); return [px+x, py+1.4+Y*c+z*s, pz+z*c-Y*s]; }, function(){ S.box(0, 0, 0, 4.4, 0.07, 2.3, STA, mM, 0.02); for(var a=0;a<6;a++) for(var b=0;b<3;b++) S.box(-1.82+a*0.727, 0.071, -0.75+b*0.75, 0.70, 0.012, 0.71, FOL, mPan, 0.004); }); kol(g, px, pz, 0.6); } })();
+    g.add(siatka(S, "kb-lotnisko")); var n = napis(13, 2.0, "MIEDŹNO SPACEPORT", "MSN · lotnisko księżycowe", "#07142e", "#4fe3ff", { sw: 0.8 }), nx = -hx0+20, nz = 12.5, ny = gr(nx, nz); S = new K(); S.box(0, 0, 0, 13.3, 2.2, 0.2, CIE, mF); [-5,-1.7,1.7,5].forEach(function(x){ S.rura([x,-1.7,0],[x,0,0],0.08,8,STA,mM); }); S.rura([-6.65,2.2,0],[6.65,2.2,0],0.04,8,CYA,sw(2.2)); var sg = ozn(new THREE.Group()); sg.add(siatka(S)); n.position.set(0, 1.1, 0.11); sg.add(n); var n2 = ozn(n.clone()); n2.position.z = -0.11; n2.rotation.y = PI; sg.add(n2); sg.position.set(nx, ny+1.6, nz); g.add(sg); return g; };
+  // wahadlowiec miedzy orbita a baza: kadlub, dysze, nogi
+  function wahad(S, x, y, z){ S.prz(x, y, z, 0, function(){ S.obr(0, 0, [[0.4,1.3],[1.7,1.35],[2.0,1.7],[2.0,3.3],[1.75,4.2],[1.15,5.0],[0.45,5.45],[0,5.5]], 32, BIA, mF); S.obr(0, 0, [[2.02,2.2],[2.05,2.25],[2.05,2.55],[2.02,2.6]], 32, POM, mF, 1); for(var i=0;i<4;i++){ var t = i/4*2*PI+PI/4, s = Math.sin(t), c = Math.cos(t); S.rura([s*1.8,2.0,c*1.8],[s*3.0,0.15,c*3.0],0.09,8,STA,mM); S.rura([s*1.2,1.35,c*1.2],[s*2.6,0.7,c*2.6],0.05,6,STA,mM); S.obr(s*3, c*3, [[0.45,0.04],[0.42,0.14],[0,0.2]], 14, SZA, mM); S.obr(s*0.8, c*0.8, [[0.40,0.72],[0.28,1.05],[0.16,1.35]], 16, SZA, mM); S.w(function(X, Y, Z){ return [Z*s+X*c, Y, Z*c-X*s]; }, function(){ S.box(0, 3.55, 1.72, 0.62, 0.42, 0.14, FOL, mSz); }); } }); }
+
+  // ---- OSIEDLE: moduly mieszkalne obsypane regolitem, szklarnia, polaczone rekawami ----
+  L.osiedle = function(api, parent, wx, wz){ A = api; var g = osadz(parent, wx, wz, 14, 0), S = new K(), gr = g.userData.gr, i, t; [[-13,0,5.2],[0,-5,6.2],[13,0,5.2]].forEach(function(q, j){ var X = q[0], Z = q[1], R = q[2], y = gr(X, Z); S.obr(X, Z, [[R+1.8,y-0.35],[R+0.9,y+1.0],[R*0.93,y+2.2],[R*0.72,y+R*0.55],[R*0.42,y+R*0.70],[R*0.30,y+R*0.735]], 40, function(u, v){ var f = 0.85+0.25*Math.abs(Math.sin(v*47+u*9)); return [REG[0]*f,REG[1]*f,REG[2]*f]; }, mG); S.obr(X, Z, [[R*0.32,y+R*0.72],[R*0.32,y+R*0.86],[R*0.27,y+R*0.90],[0,y+R*0.94]], 28, FOL, [0.05,0.5,0.3]); for(i=0;i<8;i++){ t = i/8*2*PI; S.rura([X+Math.sin(t)*R*0.325,y+R*0.72,Z+Math.cos(t)*R*0.325],[X,y+R*0.945,Z],0.04,6,BIA2,mF); }
+        for(i=0;i<5;i++){ t = -1.1+i*0.55; if(i === 2) continue; S.w(function(a, b, c){ var s = Math.sin(t), e = Math.cos(t); return [X+c*s+a*e, y+b, Z+c*e-a*s]; }, function(){ S.box(0, 1.0, R*0.98, 1.5, 1.3, 1.2, BIA2, mF, 0.08); S.box(0, 1.2, R*0.98+0.62, 1.1, 0.8, 0.03, CIW, sw(0.95), 0); }); } S.box(X, y, Z+R+0.6, 2.4, 2.5, 2.6, BIA, mF, 0.12); S.box(X, y+0.08, Z+R+1.93, 1.3, 2.0, 0.05, STA, mM); S.box(X, y+1.35, Z+R+1.965, 0.45, 0.35, 0.02, CYA, sw(0.8), 0); S.box(X, y+2.2, Z+R+1.95, 0.9, 0.12, 0.08, ZIM, sw(2.2), 0); kol(g, X, Z, R+0.6); kol(g, X, Z+R+0.6, 1.5); });
+    [[-8.6,-1.6,-5.4,-3.2],[5.4,-3.2,8.6,-1.6]].forEach(function(q){ var a = [q[0],gr(q[0],q[1])+1.4,q[1]], b = [q[2],gr(q[2],q[3])+1.4,q[3]]; S.rura(a, b, 1.1, 20, BIA2, mF); mur(g, q[0], q[1], q[2], q[3], 1.0); });
+    // szklarnia: przeszklony luk z grzadkami i lampami
+    (function(){ var X = 0, Z = 9.5, y = gr(X, Z); S.box(X, y-0.2, Z, 11.4, 0.7, 4.8, BIA2, mF); for(i=0;i<4;i++){ S.box(X-4.05+i*2.7, y+0.5, Z-1.1, 2.3, 0.35, 1.3, [0.06,0.04,0.025], mG); S.box(X-4.05+i*2.7, y+0.5, Z+1.1, 2.3, 0.35, 1.3, [0.06,0.04,0.025], mG); for(var k=0;k<14;k++){ var px = X-5.05+i*2.7+(k%7)*0.33, pz = Z+(k < 7 ? -1.1 : 1.1)+((k*37)%5-2)*0.16, h = 0.35+((k*13+i*5)%7)*0.07; for(var l=0;l<4;l++){ var a = l*1.57+k; S.plat(2, 1, function(u, v){ return [px+Math.cos(a)*u*0.22-(v-0.5)*Math.sin(a)*0.13*(1-u*0.8), y+0.85+h*Math.sin(u*2.2), pz+Math.sin(a)*u*0.22+(v-0.5)*Math.cos(a)*0.13*(1-u*0.8)]; }, [0.05,0.30,0.05], [0.6,0,0.12]); } if(k % 3 === 0) S.kula(px, y+0.85+h*0.6, pz, 0.055, 8, CZE, [0.3,0,0.1]); } }
+      for(i=0;i<=6;i++){ var x = X-5.6+i*1.866; S.plat(14, 5, function(u, v){ var a = (u-0.5)*PI, b = v*2*PI; return [x+Math.sin(b)*0.05, y+0.45+Math.cos(a)*(2.5+Math.cos(b)*0.05), Z+Math.sin(a)*(2.3+Math.cos(b)*0.05)]; }, BIA, mF); } [-1.4,0,1.4].forEach(function(z){ S.box(X, y+2.55-Math.abs(z)*0.25, Z+z, 10.6, 0.06, 0.16, [1.0,0.35,0.9], sw(1.8), 0); }); var gl = ozn(new THREE.Mesh(new THREE.CylinderGeometry(2.36, 2.36, 11.2, 28, 1, true, 0, PI), new THREE.MeshStandardMaterial({ color: 0xd6f0ff, transparent: true, opacity: 0.16, roughness: 0.03, metalness: 0.3, side: THREE.DoubleSide, depthWrite: false }))); gl.rotation.z = PI/2; gl.position.set(X, y+0.45, Z); g.add(gl); mur(g, X-4.6, Z, X+4.6, Z, 2.4); })();
+    g.add(siatka(S, "kb-osiedle")); var n = napis(5, 1.2, "OSIEDLE MIEDŹNO", "24 °C w środku · −130 °C na dworze", "#10202c", "#9fe8ff", { sw: 0.7 }), y = gr(8, 9.5); S = new K(); S.box(0, 0, 0, 5.2, 1.4, 0.16, CIE, mF); [-2,2].forEach(function(x){ S.rura([x,-1.6,0],[x,0,0],0.06,8,STA,mM); }); var sg = ozn(new THREE.Group()); sg.add(siatka(S)); n.position.set(0, 0.7, 0.09); sg.add(n); sg.position.set(10.5, y+1.4, 10); g.add(sg); return g; };
+
+  // ---- MISJE: flaga z poprzeczka, dolny stopien LM, lazik LRV, Luna, Lunochod ----
+  function flaga(rodz){ var S = new K(); S.rura([0,-0.3,0],[0,2.62,0],0.02,8,STA,mZ); S.rura([0,2.56,0],[1.62,2.56,0],0.014,8,STA,mZ); S.kula(0, 2.64, 0, 0.035, 10, ZLO, mZ); S.obr(0, 0, [[0.30,-0.02],[0.14,0.07],[0.02,0.10]], 12, REG, mG); var g = ozn(new THREE.Group()); g.add(siatka(S)); var p = new THREE.PlaneGeometry(1.6, 0.98, 40, 16), v = p.attributes.position; for(var i=0;i<v.count;i++){ var x = v.getX(i)+0.8, y = v.getY(i); v.setXYZ(i, x+0.01, y+2.06, Math.sin(x*7.3+y*1.2)*0.035*(0.4+0.6*(0.49-y)) + Math.sin(x*15+y*5)*0.010 + Math.sin(y*9+x*2)*0.012); } p.computeVertexNormals(); var m = ozn(new THREE.Mesh(p, new THREE.MeshStandardMaterial({ map: A.flaga(rodz), side: THREE.DoubleSide, roughness: 0.75, emissive: 0xffffff, emissiveMap: A.flaga(rodz), emissiveIntensity: 0.12 }))); m.castShadow = true; g.add(m); return g; }
+  var GM = {}; function wzor(n, f){ if(!GM[n]){ var S = new K(); f(S); GM[n] = S.geo(); } var m = new THREE.Mesh(GM[n], material()); m.castShadow = m.receiveShadow = true; m.name = "kb-" + n; return ozn(m); }
+  function lm(S){ var i, zf = [0.60,0.34,0.07], mzf = [0.30,0.85,0]; function osm(r, y0, r2, y1, k, m){ S.obr(0, 0, [[r,y0],[r2,y1]], 8, k, m, 1, PI/8, 2*PI+PI/8); } osm(2.05, 1.35, 2.05, 2.95, zf, mzf); osm(0, 2.96, 2.05, 2.96, CIE, mF); osm(0, 1.34, 2.05, 1.34, CIE, mF);
+    for(i=0;i<420;i++){ var t = i*2.399, y = 1.42+((i*37)%420)/420*1.4, ka = ((t%(PI/4))+PI/4)%(PI/4)-0, r = 2.05*Math.cos(PI/8)/Math.cos(((t+PI/8)%(PI/4))-PI/8)-0.01; S.w(function(a, b, c){ var s = Math.sin(t), q = Math.cos(t); return [c*s+a*q, b, c*q-a*s]; }, function(){ var w = 0.13+((i*13)%7)*0.03, p1 = ((i*31)%17/17-0.5)*0.10, p2 = ((i*53)%19/19-0.5)*0.12; S.plat(1, 1, function(u, v){ return [(u-0.5)*w, y+(v-0.5)*w*1.1, r+0.02+(u-0.5)*p1+(v-0.5)*p2]; }, i % 5 ? zf : [0.75,0.50,0.16], mzf); }); }   // pognieciona folia
+    S.obr(0, 0, [[0.75,0.45],[0.62,0.75],[0.42,1.10],[0.26,1.35]], 28, SZA, mM); for(i=0;i<4;i++){ var t2 = i*PI/2, s = Math.sin(t2), c = Math.cos(t2); S.w(function(a, b, d){ return [d*s+a*c, b, d*c-a*s]; }, function(){ S.rura([0,2.75,2.05],[0,0.35,4.05],0.10,12,zf,mzf,0.08); S.rura([-0.85,1.45,2.0],[0,1.15,3.4],0.05,8,CIE,mF); S.rura([0.85,1.45,2.0],[0,1.15,3.4],0.05,8,CIE,mF); S.obr(0, 4.12, [[0.0,0.03],[0.46,0.05],[0.48,0.12],[0.12,0.24],[0.0,0.26]], 18, zf, mzf); S.rura([0,0.24,4.1],[0,0.6,3.85],0.06,8,STA,mM); if(i === 0){ [-0.22,0.22].forEach(function(x){ S.rura([x,2.9,2.35],[x,0.75,4.05],0.022,6,STA,mM); }); for(var k=0;k<9;k++){ var u = k/8; S.rura([-0.22,2.85-2.05*u,2.39+1.62*u],[0.22,2.85-2.05*u,2.39+1.62*u],0.016,6,STA,mM); } S.box(0, 2.92, 2.1, 0.9, 0.06, 0.9, STA, mM); S.box(0, 1.85, 3.32, 0.24, 0.20, 0.02, [0.7,0.7,0.72], mZ, 0); } }); } }
+  function kolo(S, x, y, z, r, w, k){ S.w(function(a, b, c){ return [x+b, y+a, z+c]; }, function(){ S.obr(0, 0, [[r*0.55,-w/2],[r*0.93,-w/2],[r,-w/4],[r,w/4],[r*0.93,w/2],[r*0.55,w/2]], 24, k, [0.5,0.7,0]); S.obr(0, 0, [[0,-w*0.3],[r*0.5,-w*0.2],[r*0.5,w*0.2],[0,w*0.3]], 16, STA, mM); for(var i=0;i<12;i++){ var t = i/12*2*PI; S.rura([Math.sin(t)*r*0.99,-w*0.42,Math.cos(t)*r*0.99],[Math.sin(t+0.22)*r*0.99,w*0.42,Math.cos(t+0.22)*r*0.99],0.014,5,BIA2,mM); } }); }
+  function lrv(S){ [[-0.92,1.15],[0.92,1.15],[-0.92,-1.15],[0.92,-1.15]].forEach(function(q){ kolo(S, q[0], 0.41, q[1], 0.41, 0.23, SZA); S.plat(6, 1, function(u, v){ var a = -1.0+u*2.0; return [q[0]+(v-0.5)*0.32, 0.41+Math.cos(a)*0.52, q[1]+Math.sin(a)*0.52]; }, POM, mF); S.rura([q[0]*0.85,0.41,q[1]],[q[0]*0.45,0.52,q[1]],0.03,6,STA,mM); }); S.box(0, 0.48, 0, 1.0, 0.07, 3.0, STA, mM); S.box(0, 0.55, 1.15, 0.9, 0.26, 0.6, ZLO, [0.3,0.85,0]); S.box(0, 0.55, -1.15, 1.0, 0.12, 0.7, BIA2, mF); [-0.36,0.36].forEach(function(x){ S.box(x, 0.72, -0.15, 0.52, 0.05, 0.5, BIA, mF); S.w(function(a, b, c){ return [a, b, c-(b-0.75)*0.25]; }, function(){ S.box(x, 0.75, -0.42, 0.52, 0.55, 0.05, BIA, mF); }); [-0.22,0.22].forEach(function(d){ S.rura([x+d,0.5,-0.35],[x+d,0.75,0.05],0.018,6,STA,mM); }); }); S.box(0, 0.6, 0.45, 0.30, 0.55, 0.25, SZA, mF); S.box(0, 0.95, 0.33, 0.28, 0.18, 0.02, BIA, mF); S.rura([0,0.65,1.35],[0,1.95,1.35],0.022,6,STA,mM); S.w(function(a, b, c){ return [a, 1.95+b*0.75-c*0.55, 1.35+c*0.75+b*0.55]; }, function(){ S.obr(0, 0, [[0.03,0],[0.28,0.05],[0.48,0.16]], 20, ZLO, [0.35,0.8,0]); S.rura([0,0,0],[0,0.4,0],0.012,5,STA,mM); }); S.box(-0.35, 0.85, 1.25, 0.16, 0.16, 0.28, BIA, mF); S.rura([0.5,0.6,-1.2],[0.5,1.5,-1.2],0.02,6,STA,mM); }
+  function lunochod(S){ for(var i=0;i<4;i++) [-1,1].forEach(function(s){ kolo(S, s*0.80, 0.255, -0.83+i*0.553, 0.255, 0.2, STA); S.rura([s*0.72,0.255,-0.83+i*0.553],[s*0.45,0.50,-0.83+i*0.553],0.03,6,SZA,mM); }); S.obr(0, 0, [[0.55,0.45],[0.78,0.62],[1.02,1.05],[1.05,1.15],[0.98,1.20]], 36, [0.40,0.41,0.40], [0.4,0.6,0]); S.obr(0, 0, [[0.98,1.2],[0,1.2]], 36, BIA2, mF); S.w(function(x, y, z){ var a = 1.15, c = Math.cos(a), s = Math.sin(a), Z = z+1.05; return [x, 1.2+Z*s+y*c, -1.05+Z*c-y*s]; }, function(){ S.obr(0, 0, [[1.05,0],[1.05,0.09],[0,0.10]], 36, SZA, mM, 1); S.obr(0, 0, [[0.98,-0.01],[0,-0.01]], 36, FOL, mPan); }); [-0.28,0.28].forEach(function(x){ S.w(function(a, b, c){ return [a+x, c*0.2+b*0.0+0.86, b+0.95]; }, function(){ S.obr(0, 0, [[0.11,-0.1],[0.11,0.14],[0.07,0.14],[0.06,0.05],[0,0.05]], 16, CIE, mF); }); }); S.rura([0,1.2,0.55],[0,1.95,0.65],0.02,6,STA,mM); S.obr(0, 0.65, [[0.02,1.9],[0.14,2.05],[0.02,2.2]], 14, BIA, mF); S.rura([0.5,1.2,0.4],[0.7,2.0,0.5],0.015,6,STA,mM); S.box(0, 0.72, -1.05, 0.45, 0.3, 0.35, SZA, mF); }
+  function luna9(S){ S.kula(0, 0.42, 0, 0.29, 24, BIA2, mM); for(var i=0;i<4;i++){ var t = i*PI/2+0.4; S.w(function(x, y, z){ return [x*Math.cos(t)+z*Math.sin(t), y, z*Math.cos(t)-x*Math.sin(t)]; }, function(){ S.plat(8, 8, function(u, v){ var a = (v-0.5)*1.45*(1-u*u*0.6), r = 0.22+u*0.55; return [Math.sin(a)*r, 0.30-0.26*Math.sin(u*2.4), Math.cos(a)*r]; }, STA, mM); S.rura([0.1,0.5,0.15],[0.34,1.25,0.45],0.007,5,STA,mM); }); } S.rura([0,0.7,0],[0,0.92,0],0.045,12,SZA,mM); }
+  function luna2(S){ S.w(function(x, y, z){ return [x, y*0.96+z*0.28, z*0.96-y*0.28]; }, function(){ S.kula(0, 0.15, 0, 0.45, 26, [0.5,0.5,0.52], mZ); S.obr(0, 0, [[0.455,0.12],[0.475,0.15],[0.455,0.18]], 26, SZA, mM); [[0.3,0.2],[-0.3,0.2],[0.2,-0.3],[-0.2,-0.3]].forEach(function(q){ S.rura([q[0]*0.8,0.45,q[1]*0.8],[q[0]*2.4,1.3,q[1]*2.4],0.01,5,STA,mM); }); }); for(var i=0;i<22;i++){ var a = i*2.4, r = 0.9+((i*7)%11)*0.17; S.plat(1, 1, function(u, v){ return [Math.sin(a)*r+(u-0.5)*0.22, 0.03+((i+u*3)%2)*0.05, Math.cos(a)*r+(v-0.5)*0.18]; }, STA, mM); } S.obr(0, 0, [[1.1,0.02],[1.7,0.22],[2.2,0.16],[3.0,-0.06]], 30, REG, mG); }
+  // zamiast samego masztu: flaga i sprzet danej misji; zwraca grupe
+  L.misja = function(api, parent, rodz, x, z, tyt, pod, ry){ A = api; var g = osadz(parent, x, z, 4, ry||0), gr = g.userData.gr, t = String(tyt), o; function st(m, X, Z, r){ m.position.set(X, gr(X, Z), Z); m.rotation.y = r||0; g.add(m); return m; } st(flaga(rodz), 0, 0);
+    if(/APOLLO/.test(t)){ st(wzor("lm", lm), -6.5, -3.2, 0.7); kol(g, -6.5, -3.2, 3.6); if(/1[567]/.test(t)){ st(wzor("lrv", lrv), 3.6, -3.4, -0.6); kol(g, 3.6, -3.4, 1.7); } } else if(/2 \/ LUNA/.test(t)) st(wzor("luna2", luna2), 3.4, -1.6); else if(/9 \/ LUNA/.test(t)) st(wzor("luna9", luna9), 2.6, -1.4); else if(/ЛУНОХОД/.test(t)){ st(wzor("lunochod", lunochod), 2.8, -1.8, 0.7); kol(g, 2.8, -1.8, 1.4); }
+    if(tyt){ var p = g.userData.sw(1.4, 3.4); L.tablica(api, parent, tyt, rodz === "ussr" ? 0x4a0606 : 0x14204a, rodz === "ussr" ? 0xffd34a : 0xffffff, pod||"", p[0], p[1]); } return g; };
+
+  // ---- bramka skokowa: obrecz kratownicowa na nogach ----
+  L.bramka = function(api, parent, mx, mz, j){ A = api; var g = osadz(parent, A.ox+mx, A.oz+mz, 8, 0), S = new K(), gr = g.userData.gr, i, H = 7.5, ko = j % 2 ? POM : CYA; function kr(R, y, r, k, m){ S.plat(64, 8, function(u, v){ var a = u*2*PI, b = v*2*PI, q = R+Math.cos(b)*r; return [Math.sin(a)*q, y+Math.sin(b)*r, Math.cos(a)*q]; }, k, m); } kr(8.6, H+0.45, 0.09, STA, mM); kr(8.6, H-0.45, 0.09, STA, mM); kr(8.15, H, 0.10, ko, sw(2.6)); for(i=0;i<32;i++){ var a = i/32*2*PI, b = (i+1)/32*2*PI; S.rura([Math.sin(a)*8.6,H-0.45,Math.cos(a)*8.6],[Math.sin(b)*8.6,H+0.45,Math.cos(b)*8.6],0.045,6,STA,mM); }
+    for(i=0;i<4;i++){ var t = i*PI/2+PI/4, X = Math.sin(t), Z = Math.cos(t), y = gr(X*11, Z*11); S.rura([X*8.6,H-0.4,Z*8.6],[X*11,y,Z*11],0.14,10,STA,mM); S.rura([X*8.6,H+0.4,Z*8.6],[X*11,y+0.6,Z*11],0.07,8,STA,mM); S.obr(X*11, Z*11, [[0.8,y-0.1],[0.7,y+0.15],[0.2,y+0.25]], 14, BIA2, mF); } g.add(siatka(S, "kb-bramka")); return g; };
+
+  // ---- SKALY: trzy ksztalty z polem szumu, gladkie z ostrymi krawedziami spekan; czesciowo zakopane, ominiete budynki ----
+  L.skaly = function(api, parent, N, omin){ A = api; function h3(x, y, z){ var s = Math.sin(x*127.1+y*311.7+z*74.7)*43758.5453; return s-Math.floor(s); } function sz(x, y, z){ var X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z), a = x-X, b = y-Y, c = z-Z; a = a*a*(3-2*a); b = b*b*(3-2*b); c = c*c*(3-2*c); function l(p, q, t){ return p+(q-p)*t; } return l(l(l(h3(X,Y,Z),h3(X+1,Y,Z),a),l(h3(X,Y+1,Z),h3(X+1,Y+1,Z),a),b),l(l(h3(X,Y,Z+1),h3(X+1,Y,Z+1),a),l(h3(X,Y+1,Z+1),h3(X+1,Y+1,Z+1),a),b),c); }
+    function ksz(s, det){ var g = new THREE.IcosahedronGeometry(1, det), p = g.attributes.position, pl = [], i, k; for(k=0;k<9;k++){ var a = h3(s,k,1)*6.28, b = h3(s,k,2)*2-1, r = Math.sqrt(1-b*b); pl.push([Math.cos(a)*r, b, Math.sin(a)*r, 0.66+h3(s,k,3)*0.26]); }
+      for(i=0;i<p.count;i++){ var x = p.getX(i), y = p.getY(i), z = p.getZ(i), R = 1; pl.forEach(function(q){ var d = x*q[0]+y*q[1]+z*q[2]; if(d > 0.01) R = Math.min(R, q[3]/d); }); R = R*0.86+0.14*0.85; R *= 1+(sz(x*2.1+s*9,y*2.1,z*2.1)-0.5)*0.24+(sz(x*5.3,y*5.3+s*5,z*5.3)-0.5)*0.10; p.setXYZ(i, x*R, y*R*0.86, z*R); }
+      // wspolne normalne mimo nieindeksowanej siatki
+      g.computeVertexNormals(); var n = g.attributes.normal, M = {}, key; for(i=0;i<p.count;i++){ key = Math.round(p.getX(i)*2000)+","+Math.round(p.getY(i)*2000)+","+Math.round(p.getZ(i)*2000); (M[key] = M[key] || []).push(i); } for(key in M){ var v = [0,0,0]; M[key].forEach(function(q){ v[0] += n.getX(q); v[1] += n.getY(q); v[2] += n.getZ(q); }); var l = Math.hypot(v[0],v[1],v[2])||1; M[key].forEach(function(q){ n.setXYZ(q, v[0]/l, v[1]/l, v[2]/l); }); } g.deleteAttribute("uv"); return g; }
+    var m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0 }); m.onBeforeCompile = function(sh){ sh.vertexShader = "varying vec3 vKp; varying vec3 vKn; varying float vKs;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vKp = position*3.0; vKn = position; vKs = 1.0;\n#ifdef USE_INSTANCING\n vKs = length(instanceMatrix[0].xyz); vKp = position*vKs + instanceMatrix[3].xyz*0.37; vKn = normalize(mat3(instanceMatrix)*normal);\n#endif");
+      sh.fragmentShader = "varying vec3 vKp; varying vec3 vKn; varying float vKs;\n" + SZUM + "float kbF(vec3 p){ return kbN(p*3.0)*0.5+kbN(p*8.0)*0.3+kbN(p*21.0)*0.2; }\n" + sh.fragmentShader.replace("#include <color_fragment>", "#include <color_fragment>\n float kbq = kbF(vKp); diffuseColor.rgb *= 0.70+0.62*kbq; float kbk = smoothstep(0.34,0.28,kbN(vKp*13.0)); diffuseColor.rgb *= 1.0-0.35*kbk; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.150,0.142,0.132), smoothstep(0.55,0.95,vKn.y+0.25*(kbq-0.5))*0.55);")
+        .replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n { float e = 0.02, h0 = kbF(vKp); vec3 gd = vec3(kbF(vKp+vec3(e,0,0))-h0, kbF(vKp+vec3(0,e,0))-h0, kbF(vKp+vec3(0,0,e))-h0)/e; float bl = 1.0-smoothstep(25.0,90.0,length(vViewPosition)); normal = normalize(normal - mat3(viewMatrix)*gd*0.16*bl); }"); }; m.customProgramCacheKey = function(){ return "kbskala1"; };
+    var o0 = grunt(70, 50), T = [[ksz(1,7),[]],[ksz(2,7),[]],[ksz(3,7),[]],[ksz(4,2),[]],[ksz(5,2),[]]], dm = new THREE.Object3D(), up = new THREE.Vector3(0,1,0), nv = new THREE.Vector3(), qy = new THREE.Quaternion(), col = new THREE.Color(), s0 = 4711, k = 0, pr = 0; function r(){ s0 = (s0*16807) % 2147483647; return s0/2147483647; }
+    while(k < N && pr++ < N*3){ var a = r()*2*PI, R = 10+Math.pow(r(), 1.7)*900, mx = Math.sin(a)*R, mz = Math.cos(a)*R, s = 0.07+Math.pow(r(), 5.5)*2.3; if(omin.some(function(q){ return Math.hypot(mx-q[0], mz-q[1]) < q[2]+s; })) continue; var w = A.lw(mx, mz), g = grunt(mx, mz); nv.set(w.nx, w.ny, w.nz); dm.quaternion.setFromUnitVectors(up, nv).multiply(qy.setFromAxisAngle(up, r()*2*PI)); var zak = s*(0.10+r()*0.25); dm.position.set(g[0]-o0[0]-w.nx*zak, g[1]-o0[1]-w.ny*zak, g[2]-o0[2]-w.nz*zak); dm.scale.set(s*(0.8+r()*0.5), s*(0.55+r()*0.5), s*(0.8+r()*0.5)); dm.updateMatrix(); var f = 0.115+r()*0.10; T[s > 0.42 ? k % 3 : 3+k % 2][1].push([dm.matrix.clone(), f*1.04, f, f*0.94]); if(s > 0.55) L.kola.push({ x: g[0], z: g[2], r: s*0.85, h: s }); k++; }
+    T.forEach(function(t){ if(!t[1].length) return; var im = new THREE.InstancedMesh(t[0], m, t[1].length); t[1].forEach(function(q, i){ im.setMatrixAt(i, q[0]); im.setColorAt(i, col.setRGB(q[1], q[2], q[3])); }); im.position.set(o0[0], o0[1], o0[2]); im.frustumCulled = false; im.castShadow = im.receiveShadow = true; im.name = "kb-skaly"; parent.add(ozn(im)); }); return k; };
+  // ---- PYL spod kol: w prozni kazde ziarno leci osobna parabola, chmura nie wisi ----
+  var PY = null; L.pyl = function(dt, S, na, O, q, U){ var N = 900, i, a; if(!PY){ var g = new THREE.BufferGeometry(); PY = { p: new Float32Array(N*3), v: new Float32Array(N*3), t: new Float32Array(N), o: new THREE.Vector3(1e9,0,0), k: 0, r: 0, g: g }; g.setAttribute("position", new THREE.BufferAttribute(PY.p, 3)); g.setAttribute("aT", new THREE.BufferAttribute(PY.t, 1)); PY.m = ozn(new THREE.Points(g, new THREE.PointsMaterial({ color: 0x5f5a52, size: 0.10, sizeAttenuation: true, transparent: true, opacity: 0.85, depthWrite: false }))); PY.m.material.onBeforeCompile = function(sh){ sh.vertexShader = "attribute float aT;\n" + sh.vertexShader.replace("#include <logdepthbuf_vertex>", "gl_PointSize *= aT > 0.0 ? 0.5+min(aT, 1.0) : 0.0;\n#include <logdepthbuf_vertex>"); }; PY.m.frustumCulled = false; __ev("scene").add(PY.m); }
+    PY.m.visible = true; if(PY.o.distanceTo(O) > 60){ var d = PY.o.clone().sub(O); for(i=0;i<N;i++){ PY.p[i*3] += d.x; PY.p[i*3+1] += d.y; PY.p[i*3+2] += d.z; } PY.o.copy(O); PY.m.position.copy(O); }
+    var vv = Math.hypot(S.v.x, S.v.z); if(na && vv > 3){ PY.r += dt*Math.min(420, vv*11); var F = new THREE.Vector3(0,0,1).applyQuaternion(q), X = new THREE.Vector3(1,0,0).applyQuaternion(q), w = new THREE.Vector3(); while(PY.r > 1){ PY.r--; i = PY.k = (PY.k+1) % N; a = PY.k & 1 ? 0.76 : -0.76; w.copy(O).sub(PY.o).addScaledVector(X, a+(Math.random()-0.5)*0.2).addScaledVector(F, (PY.k & 2 ? 1.3 : -1.4)-0.3).addScaledVector(U, 0.06); PY.p[i*3] = w.x; PY.p[i*3+1] = w.y; PY.p[i*3+2] = w.z; var s = Math.min(26, vv)*(0.05+Math.random()*0.30), up = Math.min(20, vv)*(0.03+Math.random()*0.13); w.copy(F).multiplyScalar(vv*0.35-s).addScaledVector(U, up).addScaledVector(X, (a > 0 ? 1 : -1)*Math.random()*s*0.35); PY.v[i*3] = w.x; PY.v[i*3+1] = w.y; PY.v[i*3+2] = w.z; PY.t[i] = 2*up/1.62+0.05; } }
+    for(i=0;i<N;i++) if(PY.t[i] > 0){ PY.t[i] -= dt; for(a=0;a<3;a++) PY.v[i*3+a] -= [U.x,U.y,U.z][a]*1.62*dt, PY.p[i*3+a] += PY.v[i*3+a]*dt; } PY.g.attributes.position.needsUpdate = true; PY.g.attributes.aT.needsUpdate = true; PY.ost = performance.now(); if(!PY.zeg) PY.zeg = setInterval(function(){ if(performance.now()-PY.ost > 1500) PY.m.visible = false; }, 1000); };
+  L.wys = function(api, x, z){ A = api; var l = A.lok(x, z), g = grunt(l.mx, l.mz); return g[1]; };
+})();
+// ==== KONIEC KSIEZYC_BAZA ====
 </script>
 <script>
 // ==== MODUL STACJA START ====
