@@ -47089,24 +47089,11 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
   var KR_CEL = { x:3960, z:900 };             // dokad ucieka tlum: na poludnie, ku DMZ i Korei Pld.
   var KR_KOL = [0xff2e63, 0xffd23f, 0x21e6c1, 0x4da3ff, 0xff8a1f, 0xb06bff, 0xffffff, 0x7dff4d];
   function krldPoz(){ return (typeof missionPos === "function") ? missionPos() : { x:carHead.pos.x, z:carHead.pos.z }; }
-  function krldCzlowiek(){
-    var g = new THREE.Group();
-    var kol = [0xc62828, 0x1565c0, 0xf9a825, 0x2e7d32, 0x6a1b9a, 0xeeeeee, 0xd84315, 0x00838f][(Math.random()*8)|0];
-    var skora = [0xf2cfa6, 0xe8b88c, 0xf5d7b6][(Math.random()*3)|0];
-    var ciuch = new THREE.MeshStandardMaterial({ color:kol, roughness:0.8 });
-    var body = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.34, 1.0, 8), ciuch); body.position.y = 1.05; g.add(body);
-    var nogi = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.62, 0.26), new THREE.MeshStandardMaterial({ color:0x24262e, roughness:0.9 })); nogi.position.y = 0.34; g.add(nogi);
-    var glowa = makeHead(0, 1.82, 0, [0x151515, 0x2a1d12, 0x1a1a1a][(Math.random()*3)|0], skora, "none"); g.add(glowa);
-    var rece = [];
-    [-1, 1].forEach(function(s){
-      var piv = new THREE.Group(); piv.position.set(s*0.38, 1.5, 0);
-      var r = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.62, 0.14), ciuch); r.position.y = -0.3; piv.add(r);
-      var d = new THREE.Mesh(new THREE.SphereGeometry(0.09, 6, 5), new THREE.MeshStandardMaterial({ color:skora })); d.position.y = -0.64; piv.add(d);
-      g.add(piv); rece.push(piv);
-    });
-    // maly czerwono-niebieski chorazek w jednej rece co kilkunastego (flaga wolnosci)
-    g.userData.rece = rece; g.userData.nogi = nogi; g.userData.ciuch = ciuch;
-    addShadow(g, 1.4);
+  var KR_GORA = [0x3a4634, 0x2b3a52, 0x5a2a2c, 0x6b6a62, 0x24262c, 0x7a5a3a, 0xa8332e, 0x3f5f7a, 0x8d8a7e, 0xc9c2b0], KR_DOL = [0x1f232b, 0x2a2f3a, 0x3b3a34, 0x17181c], KR_WLOS = [0x100d0c, 0x15110f, 0x1c1613, 0x2b2623], KR_SKORA = [0xe2b088, 0xd9a47c, 0xe9bd98, 0xcf9a72];
+  function krldCzlowiek(){                    // rzezbiony przechodzien z modulu LUDZIE
+    var g = new THREE.Group(), C = window.__ludzieCz, los = function(t){ return t[(Math.random()*t.length)|0]; };
+    var op = los(Math.random() < 0.5 ? C.T.zwykly : C.T.dziewo).replace(/ (sloneczne|broda)/g, "");
+    g.userData.os = window.__osoba(op, [los(KR_GORA), los(KR_DOL), los(KR_WLOS), los(KR_SKORA)], 0.01 + Math.random()*0.42, 0.97 + Math.random()*0.08, g);
     return g;
   }
   function krldKonfetti(){
@@ -47168,28 +47155,26 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
     var wiwatDzwiek = false;
     for(var i=KR.tlum.length-1;i>=0;i--){
       var c = KR.tlum[i]; c.t += dt; if(c.t < 0) continue;
-      var o = c.obj, U = o.userData, rece = U.rece;
+      var o = c.obj, os = o.userData.os, d = 0;
       if(c.faza === "wiwat"){
         wiwatDzwiek = true;
-        var dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz) || 1;
+        var dx = p.x - c.x, dz = p.z - c.z; d = Math.hypot(dx, dz) || 1;
         if(d > 15){ c.x += dx/d*c.v*dt; c.z += dz/d*c.v*dt; }                 // tlum idzie za graczem
         else if(d < 3.2){ c.x -= dx/d*2*dt; c.z -= dz/d*2*dt; }
         c.ph += dt*9;
-        c.skok = Math.max(0, Math.sin(c.ph))*0.55;                            // podskoki z radosci
-        rece[0].rotation.z = -(2.6 + Math.sin(c.ph*1.3)*0.35); rece[1].rotation.z = 2.6 + Math.sin(c.ph*1.3 + 1)*0.35;   // rece w gorze
+        c.skok = d > 15 ? 0 : Math.max(0, Math.sin(c.ph))*0.16;               // podskoki z radosci
         o.rotation.y = Math.atan2(dx, dz);
         if(c.t > c.tWiwat){ c.faza = "ucieczka"; c.t = 0; }
       } else {
         var ex = KR_CEL.x - c.x, ez = KR_CEL.z - c.z, ed = Math.hypot(ex, ez) || 1;
         c.x += ex/ed*c.v*dt; c.z += ez/ed*c.v*dt;
-        c.ph += dt*14; c.skok = Math.abs(Math.sin(c.ph))*0.12;
-        rece[0].rotation.z = -0.3 + Math.sin(c.ph)*0.9; rece[1].rotation.z = 0.3 - Math.sin(c.ph)*0.9;   // bieg
+        c.skok = 0;
         o.rotation.y = Math.atan2(ex, ez);
         var poza = !insideNorthKorea(c.x, c.z);
         if(poza || c.t > 70){ scene.remove(o); KR.tlum.splice(i, 1); continue; }
       }
       o.position.set(c.x, groundY(c.x, c.z) + c.skok, c.z);
-      if(U.nogi) U.nogi.scale.y = 1 - 0.1*Math.sin(c.ph*2);
+      os.krok(dt, c.x, c.z, c.faza === "wiwat" && d <= 15 ? "wiwat" : false, false);
     }
     if(wiwatDzwiek){
       KR._dz = (KR._dz || 0) - dt;
@@ -63048,16 +63033,18 @@ var MARS_DATA = {
   var DAL = { zwykly: [0, 1, 0, 3, 0, 0, 0, 0, 3], dziewo: [0, 1, 1, 0, 1, 1], bobrzki: [0, 0], pato: [0, 0, 0], policjant: [0, 0, 0], plaza: [0, 1, 1, 0, 1] };
   // Lukaszenka i Kim: jedna postac z trzema poziomami szczegolu, chod z faktycznej predkosci, zamach reka, upadek po smierci
   var DYK = { lukaszenka: [[0x23262e, 0x1d2027, 0x6d6a66, 0xe0ab90], 1.06], kim: [[0x121316, 0x121316, 0x0c0b0b, 0xe6b492], 1.04] };
-  window.__dyktator = function(typ, gr){
-    var q = DYK[typ], M = materialy(), R = new THREE.InstancedBufferAttribute(new Float32Array([0, 0, 7.11652, 0]), 4), im = [], S = { f: 0, v: 0, t: 0, pad: -1, x: 0, z: 0 }, wp = new THREE.Vector3(); R.setUsage(THREE.DynamicDrawUsage);
+  window.__dyktator = function(typ, gr){ return window.__osoba(T[typ][0], DYK[typ][0], 7.11652, DYK[typ][1], gr); };
+  window.__osoba = function(op, kol, los, skala, gr){
+    var q = [kol, skala], M = materialy(), R = new THREE.InstancedBufferAttribute(new Float32Array([0, 0, los, 0]), 4), im = [], S = { f: 0, v: 0, t: 0, pad: -1, x: 0, z: 0 }, wp = new THREE.Vector3(); R.setUsage(THREE.DynamicDrawUsage);
     function wek(h){ var c = new THREE.Color(h).convertSRGBToLinear(); return new THREE.InstancedBufferAttribute(new Float32Array([c.r, c.g, c.b]), 3); }
-    for(var l=0;l<3;l++){ var g0 = geo(T[typ][0], l), g = new THREE.BufferGeometry(); g.setIndex(g0.index); ["position", "normal", "aI"].forEach(function(n){ g.setAttribute(n, g0.attributes[n]); }); g.setAttribute("iRuch", R); ["iG", "iD", "iW", "iS"].forEach(function(n, k){ g.setAttribute(n, wek(q[0][k])); });
+    for(var l=0;l<3;l++){ var g0 = geo(op, l), g = new THREE.BufferGeometry(); g.setIndex(g0.index); ["position", "normal", "aI"].forEach(function(n){ g.setAttribute(n, g0.attributes[n]); }); g.setAttribute("iRuch", R); ["iG", "iD", "iW", "iS"].forEach(function(n, k){ g.setAttribute(n, wek(q[0][k])); });
       var m = new THREE.InstancedMesh(g, M[0], 1); m.setMatrixAt(0, new THREE.Matrix4()); m.customDepthMaterial = M[1]; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.visible = false; m.userData._znPomin = 1; gr.add(m); im.push(m); }
     gr.scale.setScalar(q[1]); gr.userData.dyk = S;
     S.krok = function(dt, x, z, rzut, martwy){                       // zwraca false, gdy cialo juz zniklo
       if(!(dt > 0)) return true; S.t += dt; var d = Math.hypot(x - S.x, z - S.z), v = d > 8 ? 0 : Math.min(9, d/dt); S.x = x; S.z = z; S.v += (v - S.v)*Math.min(1, dt*8);
       wp.setFromMatrixPosition(gr.matrixWorld); var c = window.__ev ? window.__ev("camera") : null, D = c ? wp.distanceTo(c.position) : 0, lv = D < 16 ? 0 : D < 60 ? 1 : 2; for(var i=0;i<3;i++) im[i].visible = i === lv && D < 420;
       if(martwy){ if(S.pad < 0) S.pad = 0; S.pad += dt; var k = Math.min(1, S.pad/0.75); R.array[0] = k*k*(3 - 2*k); R.array[1] = -1.8; R.array[3] = S.t; R.needsUpdate = true; return S.pad < 14; }
+      if(rzut === "wiwat"){ S.f += dt*(5.2 + (los*7.3)%1.6); R.array[0] = S.f; R.array[1] = -1; R.array[3] = S.t; R.needsUpdate = true; return true; }      // taniec z rekami w gorze (los < 0.45)
       S.pad = -1; var A = S.v < 0.15 ? 0 : Math.min(0.78, 0.16 + 0.115*S.v); if(A > 0) S.f = (S.f + dt*Math.min(17, 6.283*S.v/(3.6*Math.sin(A))))%6.28319;
       R.array[0] = S.f; R.array[1] = rzut ? -3 - A : A; R.array[3] = S.t; R.needsUpdate = true; return true; };
     return S; };
