@@ -17348,6 +17348,16 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
       g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(vol, t0 + (atak || 0.001)); g.gain.setTargetAtTime(0, t0 + (atak || 0.001), zan); s.connect(fl); fl.connect(g); g.connect(cel); s.start(t0, Math.random()*1.4); s.stop(t0 + dl + zan*6); return g; }
     function spad(t0, f1, f2, dl, vol, cel, typ){ var o = ctx.createOscillator(), g = ctx.createGain(); o.type = typ || "sine"; o.frequency.setValueAtTime(f1, t0); o.frequency.exponentialRampToValueAtTime(Math.max(18, f2), t0 + dl); g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(vol, t0 + 0.0015); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dl); o.connect(g); g.connect(cel); o.start(t0); o.stop(t0 + dl + 0.03); }
     function szyna(pan, pog, vol){ var g = ctx.createGain(); g.gain.value = vol == null ? 1 : vol; var k = g; if(pan && ctx.createStereoPanner){ var p = ctx.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); g.connect(p); k = p; } k.connect(wyj); if(pog){ var s = ctx.createGain(); s.gain.value = pog; k.connect(s); s.connect(poglosWej); } return g; }
+    // ---- szklo, lampy, blacha, opona (fizyka/zniszczenia.js): g = glosnosc 0..1
+    var szT = 0, szN = 0;
+    function szklo(typ, g){
+      if(!gotowy() || !(g > 0.02)) return; var t = ctx.currentTime, i; if(t - szT > 0.12){ szT = t; szN = 0; } if(++szN > 4) return; var b = szyna(Math.random()*0.5 - 0.25, 0.10, Math.min(1.1, g));
+      if(typ === "peka"){ for(i=0;i<5;i++){ var o = t + i*0.011*(1 + Math.random()); szumW(o, 0.012, "highpass", 3800 + 2600*Math.random(), 0.8, 0.95/(1 + i*0.5), 0.0035, b); spad(o, 3400 + 1800*Math.random(), 1900, 0.020, 0.16/(1 + i), b, "triangle"); } szumW(t, 0.07, "bandpass", 850, 1.2, 0.75, 0.020, b, 320); }
+      else if(typ === "sypie"){ szumW(t, 0.05, "bandpass", 1500, 0.7, 1.4, 0.014, b); szumW(t, 0.40, "highpass", 4200, 0.6, 1.05, 0.085, b, 6500); szumW(t + 0.02, 0.5, "bandpass", 7600, 1.4, 0.60, 0.13, b, 5200, 0.01); for(i=0;i<26;i++){ var u = t + 0.03 + Math.pow(Math.random(), 1.4)*0.95, f = 2600 + 5200*Math.random(); spad(u, f, f*0.93, 0.03 + 0.05*Math.random(), 0.075*Math.random() + 0.015, b, "sine"); if(i % 2) szumW(u, 0.02, "bandpass", f*1.2, 7, 0.30*Math.random(), 0.007, b); } }
+      else if(typ === "lampa"){ szumW(t, 0.03, "bandpass", 2300, 1.2, 1.1, 0.010, b); szumW(t, 0.18, "highpass", 5200, 0.7, 0.55, 0.045, b); for(i=0;i<9;i++){ var w = t + 0.02 + Math.random()*0.45, q = 3300 + 3600*Math.random(); spad(w, q, q*0.95, 0.03, 0.05*Math.random() + 0.01, b, "sine"); } }
+      else if(typ === "guma"){ szumW(t, 0.05, "lowpass", 1500, 0.7, 1.7, 0.020, b, 300); spad(t, 150, 48, 0.12, 0.8, b); szumW(t + 0.03, 0.9, "bandpass", 2900, 0.8, 0.40, 0.28, b, 900, 0.02); }
+      else { spad(t, 128 + 40*Math.random(), 46, 0.16, 0.85, b); szumW(t, 0.10, "lowpass", 1100, 0.7, 1.4, 0.034, b, 260); szumW(t + 0.004, 0.14, "bandpass", 2100 + 700*Math.random(), 2.2, 0.65, 0.040, b, 1300); [412, 667, 983, 1490].forEach(function(f, k){ spad(t + k*0.006, f*(0.94 + 0.12*Math.random()), f*0.9, 0.16 - k*0.025, 0.10/(1 + k*0.4), b, "triangle"); }); for(i=0;i<5;i++) szumW(t + 0.06 + 0.4*Math.random(), 0.03, "bandpass", 2400 + 2200*Math.random(), 4, 0.35*Math.random(), 0.010, b); }
+    }
     // ---- drzwi: klamka, zamek, uszczelka i pudlo nadwozia; po wejsciu gong gotowosci hybrydy
     function drzwi(wejscie){
       if(!gotowy()) return false; var t = ctx.currentTime + 0.01, b = szyna(-0.15, 0.18);
@@ -17432,7 +17442,7 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
         L.sort(function(a, b){ return a.d - b.d; }); if(L.length || obcyBylo){ obcyBylo = L.length; obce.port.postMessage(L.slice(0, 3).map(function(q){ return q.m; })); } }
     }
     setInterval(function(){ try{ tyk(); }catch(e){ if(!tyk.b){ tyk.b = 1; console.warn("dzwiek: otoczenie", e); } } }, 120);
-    return { init:init, gotowy:gotowy, drzwi:drzwi, krok:krok, strzal:strzal, otoczenie:function(){ return OT; }, ton:ton, moneta:moneta, klakson:klakson, syrena:syrena, deszcz:deszcz, cisza:cisza,
+    return { init:init, gotowy:gotowy, szklo:szklo, drzwi:drzwi, krok:krok, strzal:strzal, otoczenie:function(){ return OT; }, ton:ton, moneta:moneta, klakson:klakson, syrena:syrena, deszcz:deszcz, cisza:cisza,
              pojazdUstaw:pojazdUstaw, pojazdStuk:pojazdStuk, pojazdZderzenie:pojazdZderzenie,
              pojazdGotowy:function(){ return pojazdGotowy; },
              samolotUstaw:samolotUstaw, samolotGotowy:function(){ return samolotGotowy; },
@@ -22302,7 +22312,7 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
     function gruntN(g){ return vnorm(V(-g.gx, 1, -g.gz)); }
 
     function klatka(S, dt, wej, sr){
-      var D = S.D;
+      var D = S.D; OSTATNI.S = S; OSTATNI.g = S.grawitacja || 9.81; OSTATNI.n++;
       // ---- teren: plaszczyzna pod kazdym kolem i pod srodkiem (raz na klatke)
       var gS = probkujGrunt(sr, S.p.x, S.p.z, S.p.y);
       S.gruntSrodek = gS;
@@ -22361,7 +22371,7 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
       var n = Math.max(1, Math.ceil(dt/H_KROK)), h = dt/n;
       S.uderzenie = 0;
       S.uszkPrzyrost = 0;
-      for(var k=0;k<n;k++){ podkrok(S, h, wej, blisko, rho, lam, auta, bryly); if(auta.length) krokAut(auta, h, S.grawitacja); if(bryly.length) krokBryl(bryly, h, S.grawitacja); }
+      for(var k=0;k<n;k++){ CZAS += h; podkrok(S, h, wej, blisko, rho, lam, auta, bryly); if(auta.length) krokAut(auta, h, S.grawitacja); if(bryly.length) krokBryl(bryly, h, S.grawitacja); }
       // przyssawki zassaly sie pierwszy raz na tym ciele: powiadom gre (komunikat)
       if(!S._przysInfo && (S.kola[0].przys || S.kola[1].przys || S.kola[2].przys || S.kola[3].przys)){ S._przysInfo = 1;
         if(typeof FizAuto_naPrzyssawki === "function") try{ FizAuto_naPrzyssawki(S); }catch(ePz){} }
@@ -22793,7 +22803,7 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
         if(pen > 0){
           var vn = vdot(Vp, n);
           var Fn = Math.max(0, kT*pen - cT*vn);
-          if(Fn > 9.0e4) uszkodz(S, i, pen - 9.0e4/kT);                   // dach / blotnik o ziemie przy dachowaniu
+          if(Fn > 4.5e4){ var dT = 1.4*(pen - 4.5e4/kT); uszkodz(S, i, dT); wgniot(S, "t" + i, D.punkty[i].x, D.punkty[i].y, D.punkty[i].z, qrotInv(S.q, n), dT, 0.80); }   // dach / blotnik o ziemie przy dachowaniu
           var Vt = vsub(Vp, vmul(n, vn)), vt = vlen(Vt);
           var Ff = vt > 1e-4 ? vmul(Vt, -muT*Fn*Math.tanh(vt/0.2)/vt) : V(0,0,0);
           var Fc = vadd(vmul(n, Fn), Ff);
@@ -22811,7 +22821,7 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
             var vnb = vdot(Vp, nb);
             var Fel = kB*(penB - zg);
             if(Fel > FyB){ zg = penB - FyB/kB; Fel = FyB; }      // uplastycznienie: zgniot rosnie
-            S.zgniot[i] = zg; S._zgKontakt[i] = 1; uszkodz(S, i, zg);
+            S.zgniot[i] = zg; S._zgKontakt[i] = 1; uszkodz(S, i, zg); if(zg > 0 || vnb < -2.5) wgniot(S, "p" + i, D.punkty[i].x, D.punkty[i].y, D.punkty[i].z, qrotInv(S.q, nb), zg, 0.95, -vnb, 0.030);
             var Fnb = Math.max(0, Fel + (vnb < 0 ? -cB*vnb : 0));
             var Vtb = vsub(Vp, vmul(nb, vnb)), vtb = vlen(Vtb);
             var Ffb = vtb > 1e-4 ? vmul(Vtb, -muB*Fnb*Math.tanh(vtb/0.2)/vtb) : V(0,0,0);
@@ -22856,7 +22866,7 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
         var vnc = vdot(vc, nc), zc = S.zgniot[ip] || 0, Fe = kB*(penC - zc), Fyc = FyB*2*(1 + 4*penC*penC);
         if(Fe > Fyc){ zc = penC - Fyc/kB; Fe = Fyc; }
         if(vnc > 0) Fe = Math.min(Fe, FyB);
-        S.zgniot[ip] = zc; S._zgKontakt[ip] = 1; uszkodz(S, ip, zc);
+        S.zgniot[ip] = zc; S._zgKontakt[ip] = 1; uszkodz(S, ip, zc); if(zc > 0 || vnc < -2.5) wgniot(S, "c" + Math.round(qx*3) + "," + Math.round(qz*3), qx, 0.60, qz, nl, zc, 0.42 + C.r*0.5, -vnc, 0.034);
         var Fnc = Math.max(0, Fe + (vnc < 0 ? -cB*vnc : 0)), Vc = vsub(vc, vmul(nc, vnc)), vtc = vlen(Vc);
         var Fk = vadd(vmul(nc, Fnc), vtc > 1e-4 ? vmul(Vc, -muB*Fnc*Math.tanh(vtc/0.2)/vtc) : V(0,0,0));
         vaddTo(F, Fk); vaddTo(Tq, vcross(vsub(Pc, S.p), Fk));
@@ -22910,7 +22920,10 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
           var Vb = V(B.vx + B.w*dz, 0, B.vz - B.w*dx);
           var Vr = vsub(predkoscPunktu(S, P), Vb), vn = vdot(Vr, n);
           var Fc = silaKontaktu(pen, B.zgP, i, vn, Vr, n);
-          if(vn < 0 && pen > FYV/KV) uszkodz(S, i, pen - FYV/KV);
+          if(vn < 0 && (pen > FYV/KV || vn < -2.5)){               // obie strefy zgniotu dziela sie glebokoscia, lzejsze auto dostaje wiecej
+            var dz1 = Math.max(0, pen - FYV/KV), uS = Math.max(0.35, Math.min(1.45, 2*B.m/(B.m + D.masa))), uB = Math.max(0.35, 2 - uS); uszkodz(S, i, dz1*0.65); wgniot(S, "p" + i, D.punkty[i].x, D.punkty[i].y, D.punkty[i].z, qrotInv(S.q, n), dz1*0.65, 0.80, -vn, 0.019*uS);
+            wgniot(B, "q" + Math.round(lx*2.5) + "," + Math.round(lz*2.5), lx + nx*pen, ly, lz + nz*pen, V(-nx, 0, -nz), dz1*0.75, 0.75, -vn, 0.021*uB);
+          }
           vaddTo(F, Fc); vaddTo(Tq, vcross(vsub(P, S.p), Fc));
           B.Fx -= Fc.x; B.Fz -= Fc.z; B.T += -dz*Fc.x + dx*Fc.z;
           if(-vn > S.uderzenie) S.uderzenie = -vn;
@@ -22935,6 +22948,11 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
           var Fc2 = silaKontaktu(pe, B.zgN, kk, vn2, Vr2, nW);       // sila na auto B
           B.Fx += Fc2.x; B.Fz += Fc2.z; B.T += rzb*Fc2.x - rxb*Fc2.z;
           var Fm = vmul(Fc2, -1);
+          if(vn2 < 0 && (pe > FYV/KV || vn2 < -2.5)){
+            var dz2 = Math.max(0, pe - FYV/KV), vS = Math.max(0.35, Math.min(1.45, 2*B.m/(B.m + D.masa))), vB = Math.max(0.35, 2 - vS); uszkodz(S, najblizszyPunkt(D, pm), dz2*0.65);
+            wgniot(S, "n" + Math.round(pm.x*2.5) + "," + Math.round(pm.z*2.5), pm.x + mx*pe, pm.y, pm.z + mz*pe, V(-mx, 0, -mz), dz2*0.65, 0.62, -vn2, 0.019*vS);
+            wgniot(B, "n" + kk, lxb, ys[iy], lzb, V(nW.x*ca - nW.z*sa, 0, nW.x*sa + nW.z*ca), dz2*0.75, 0.70, -vn2, 0.021*vB);
+          }
           vaddTo(F, Fm); vaddTo(Tq, vcross(vsub(Pw, S.p), Fm));
           if(-vn2 > S.uderzenie) S.uderzenie = -vn2;
           dotk = true;
@@ -22950,6 +22968,21 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
     // wgniecenia karoserii, odpryski i slabszy naped (fizyka/gra_auto.js).
     // ------------------------------------------------------------------
     var UMAX = 0.55;
+    // dokladne miejsca wgniecen dla obrazu (fizyka/zniszczenia.js): O.wgn[klucz] = { punkt i kierunek w ukladzie auta, d }.
+    // Jedno zderzenie poglebia to samo miejsce; po 0,5 s bez kontaktu nastepne uderzenie dodaje sie do starego wgniecenia.
+    var CZAS = 0, OSTATNI = { S:null, g:9.81, n:0 };       // ostatnio liczone auto gracza (Ziemia albo planeta): zniszczenia dzialaja wszedzie
+    // vz = predkosc zblizania (m/s), k = metrow zgniotu na 1 m/s: energia zderzenia widac od pierwszej chwili, nawet gdy
+    // drugie auto odskoczy, zanim sila zdazy zgniesc blache; ponizej 2,5 m/s (20 km/h na liczniku) zostaje sama fizyka
+    function wgniot(O, kl, x, y, z, n, d, R, vz, k){
+      if(vz > 2.5) d = Math.max(d, Math.min(0.52, k*(vz - 2.5)));
+      if(!(d > 0.004)) return 0;
+      var W = O.wgn || (O.wgn = {}), u = W[kl];
+      if(!u) u = W[kl] = { x:x, y:y, z:z, nx:n.x, ny:n.y, nz:n.z, d:0, b:0, c:0, R:R, t:CZAS, zm:0 };
+      if(CZAS - u.t > 0.5){ u.b = u.d*0.55; u.c = 0; }
+      u.t = CZAS;
+      if(d > u.c){ u.c = d; var nd = Math.min(UMAX, Math.max(u.d, u.b + d)); if(nd > u.d + 0.003){ u.d = nd; u.zm = 1; } }
+      return u.d;
+    }
     // zgniot z pracy rozproszonej w kontakcie (energia zderzenia, ktora nie wrocila sprezyscie, idzie w blache):
     // glebokosc = praca / sila zgniatania konstrukcji przy tym punkcie (FYV ~ 100 kN)
     function uszkodzPraca(S, i, W){
@@ -22999,6 +23032,8 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
         }
         Ix = m*(hy*hy + hz*hz)/3; Iy = m*(hx*hx + hz*hz)/3; Iz = m*(hx*hx + hy*hy)/3;
         B.hx = hx; B.hz = hz; B.y0 = -hy; B.y1 = hy; B.r = 0;
+        // auto: srodek masy nisko (o.dol = wysokosc nad spodem), dlatego po koziolkowaniu chetniej staje na kolach
+        if(o.dol != null){ for(var pd=0;pd<pk.length;pd++) pk[pd].y += hy - o.dol; B.y0 = -o.dol; B.y1 = 2*hy - o.dol; }
       } else {
         // walec: r, hy (polowa wysokosci); stozek (pacholek): srodek masy na 1/4 wysokosci nad podstawa
         var r = o.r, H = 2*o.hy, st = (o.ksztalt === "stozek");
@@ -23045,7 +23080,10 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
     function silaNaBryle(B, P, Fc){ vaddTo(B.F, Fc); vaddTo(B.T, vcross(vsub(P, B.p), Fc)); }
     function obudz(B){ if(B.spi){ B.spi = false; B.spiT = 0; } }
     // grunt pod bryla (raz na klatke)
-    function bryleGrunt(sr, B){ B.gB = probkujGrunt(sr, B.p.x, B.p.z, B.p.y); B.gN = gruntN(B.gB); }
+    function bryleGrunt(sr, B){
+      B.gB = probkujGrunt(sr, B.p.x, B.p.z, B.p.y); B.gN = gruntN(B.gB);
+      if(B.auto){ B._bud = null; if(sr.budynki) for(var i=0;i<sr.budynki.length;i++){ var W = sr.budynki[i], x = B.p.x - W.x, z = B.p.z - W.z, r = W.r + B.R + 1.5; if(x*x + z*z < r*r) (B._bud || (B._bud = [])).push(W); } }
+    }
 
     // kontakt Prius <-> bryly (w podkroku auta)
     function kontaktBryl(S, F, Tq, bryly, h){
@@ -23073,7 +23111,12 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
           if(kotw){ if(Fn > B.kotwica.Fmax) B.kotwica.Fmax = Fn; }
           else silaNaBryle(B, P, vmul(Fc, -1));
           if(gniecie && vn < 0 && Fn > Fel) uszkodzPraca(S, i, (Fn - Fel)*(-vn)*h);
-          if(gniecie && vn < 0) uszkodz(S, i, Fel >= Fy ? c.pen - pl + (BR_ZD - BR_ZD_PL) : c.pen - BR_ZD_PL);
+          if(gniecie && vn < 0){
+            // auto w aucie wchodzi gleboko (sily ograniczone granica plastycznosci), wiec zgniot liczy sie z predkosci, nie z zaglebienia
+            uszkodz(S, i, B.auto ? Math.max(0, 0.003*(-vn - 2.5)) : Fel >= Fy ? c.pen - pl + (BR_ZD - BR_ZD_PL) : c.pen - BR_ZD_PL);
+            var dB1 = B.auto ? 0 : c.pen - BR_ZD_PL; wgniot(S, "p" + i, D.punkty[i].x, D.punkty[i].y, D.punkty[i].z, qrotInv(S.q, c.n), dB1, 0.75, B.auto ? -vn : 0, 0.019);
+            if(B.auto){ var lB = qrotInv(B.q, vsub(P, B.p)), nB = qrotInv(B.q, vmul(c.n, -1)); wgniot(B, "q" + Math.round(lB.x*2.5) + "," + Math.round(lB.y*2) + "," + Math.round(lB.z*2.5), lB.x - nB.x*c.pen + B.cx, lB.y - nB.y*c.pen + B.cy, lB.z - nB.z*c.pen + B.cz, nB, 0, 0.75, -vn, 0.021); }
+          }
           if(-vn > S.uderzenie && B.m > 30) S.uderzenie = -vn;
           if(-vn > B.uderzenie) B.uderzenie = -vn;
           dotk = true;
@@ -23097,7 +23140,11 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
           else silaNaBryle(B, Pw, Fc2);
           var Fm = vmul(Fc2, -1); vaddTo(F, Fm); vaddTo(Tq, vcross(vsub(Pw, S.p), Fm));
           if(gniecie && vn2 < 0 && Fn2 > Fel2) uszkodzPraca(S, najblizszyPunkt(D, l), (Fn2 - Fel2)*(-vn2)*h);
-          if(gniecie && vn2 < 0) uszkodz(S, najblizszyPunkt(D, l), Fel2 >= Fy ? pe - pl + (BR_ZD - BR_ZD_PL) : pe - BR_ZD_PL);   // naroze przedmiotu wgniata najblizszy punkt nadwozia
+          if(gniecie && vn2 < 0){                                 // naroze przedmiotu wgniata nadwozie dokladnie tam, gdzie weszlo
+            uszkodz(S, najblizszyPunkt(D, l), B.auto ? Math.max(0, 0.003*(-vn2 - 2.5)) : Fel2 >= Fy ? pe - pl + (BR_ZD - BR_ZD_PL) : pe - BR_ZD_PL);
+            var dB2 = B.auto ? 0 : pe - BR_ZD_PL; wgniot(S, "b" + Math.round(l.x*3) + "," + Math.round(l.y*1.5) + "," + Math.round(l.z*3), l.x + nl.x*pe, l.y + nl.y*pe, l.z + nl.z*pe, vmul(nl, -1), dB2, B.r > 0 ? 0.40 : 0.62, B.auto ? -vn2 : 0, 0.019);
+            if(B.auto) wgniot(B, "k" + j, B.pk[j].x + B.cx, B.pk[j].y + B.cy, B.pk[j].z + B.cz, qrotInv(B.q, nW), 0, 0.70, -vn2, 0.021);
+          }
           if(-vn2 > B.uderzenie) B.uderzenie = -vn2;
           dotk = true;
         }
@@ -23122,6 +23169,10 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
           var Fn = Math.max(0, k*c.pen - (vn < 0 ? cc*vn : 0.2*cc*vn));
           var Vt = vsub(Vr, vmul(c.n, vn)), vt = vlen(Vt);
           var Fc = vadd(vmul(c.n, Fn), vt > 1e-4 ? vmul(Vt, -0.5*Fn*Math.tanh(vt/0.2)/vt) : V(0,0,0));
+          if(vn < -2.5){
+            if(X.auto) wgniot(X, "k" + j, X.pk[j].x + X.cx, X.pk[j].y + X.cy, X.pk[j].z + X.cz, qrotInv(X.q, c.n), 0, 0.75, -vn, Y.auto || Y.kotwica ? 0.021 : 0.004);
+            if(Y.auto && (X.auto || X.m > 200)){ var lY = qrotInv(Y.q, vsub(P, Y.p)), nY = qrotInv(Y.q, vmul(c.n, -1)); wgniot(Y, "q" + Math.round(lY.x*2.5) + "," + Math.round(lY.y*2) + "," + Math.round(lY.z*2.5), lY.x - nY.x*c.pen + Y.cx, lY.y - nY.y*c.pen + Y.cy, lY.z - nY.z*c.pen + Y.cz, nY, 0, 0.75, -vn, 0.021); }
+          }
           if(!X.kotwica) silaNaBryle(X, P, Fc);
           if(!Y.kotwica) silaNaBryle(Y, P, vmul(Fc, -1));
           if(X.kotwica && Fn > X.kotwica.F){ X.kotwica = null; X.zerwana = true; }
@@ -23151,6 +23202,20 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
           var Fc = vadd(vmul(n, Fn), vt > 1e-4 ? vmul(Vt, -B.mu*Fn*Math.tanh(vt/0.05)/vt) : V(0,0,0));
           silaNaBryle(B, P, Fc);
           if(B.r > 0) vaddTo(B.T, vmul(B.w, -0.02*Fn*B.r));     // opor toczenia walca / stozka
+          if(B.auto && vn < -2.2){                               // karoseria o ziemie: dach, slupki i blotniki gna sie od predkosci uderzenia
+            if(-vn > B.uderzenie) B.uderzenie = -vn;
+            if(B.pk[k].y > B.y0 + 0.25) wgniot(B, "z" + k, B.pk[k].x + B.cx, B.pk[k].y + B.cy, B.pk[k].z + B.cz, qrotInv(B.q, n), Math.min(0.42, 0.0075*vn*vn), 0.85);
+          }
+        }
+        // auto w ruchu nie przenika przez budynki (walce, jak dla Priusa)
+        if(B.auto && B._bud) for(var bd=0;bd<B._bud.length;bd++){
+          var W = B._bud[bd], ox = B.p.x - W.x, oz = B.p.z - W.z; if(ox*ox + oz*oz > (W.r + B.R)*(W.r + B.R)) continue;
+          for(var kb=0;kb<B.pk.length;kb++){
+            var Pb = vadd(B.p, qrot(B.q, B.pk[kb])), wx = Pb.x - W.x, wz = Pb.z - W.z, wd = Math.sqrt(wx*wx + wz*wz), pb = W.r - wd; if(pb <= 0 || wd < 1e-6) continue;
+            var nw = V(wx/wd, 0, wz/wd), Vb = predkoscBryly(B, Pb), vb = vdot(Vb, nw), Fb = Math.max(0, Math.min(1.5e6*pb, FYV) - (vb < 0 ? 2.0e4*vb : 0)), Vs = vsub(Vb, vmul(nw, vb)), vs = vlen(Vs);
+            silaNaBryle(B, Pb, vadd(vmul(nw, Fb), vs > 1e-4 ? vmul(Vs, -0.4*Fb*Math.tanh(vs/0.2)/vs) : V(0,0,0)));
+            if(vb < 0){ if(-vb > B.uderzenie) B.uderzenie = -vb; if(pb > 0.07) wgniot(B, "w" + kb, B.pk[kb].x + B.cx, B.pk[kb].y + B.cy, B.pk[kb].z + B.cz, qrotInv(B.q, nw), pb - 0.07, 0.80); }
+          }
         }
         B.nk = nk;
         // ruch postepowy i obrotowy (moment w ukladzie bryly: I dw/dt = T - w x (I w))
@@ -23180,7 +23245,7 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
       for(var i=0;i<bryly.length;i++){ var B = bryly[i]; if(B.spi || B.kotwica) continue; bryleGrunt(sr, B); akt.push(B); }
       if(!akt.length) return 0;
       var n = Math.max(1, Math.ceil(dt*600)), h = dt/n;
-      for(var k=0;k<n;k++) krokBryl(akt, h, g);
+      for(var k=0;k<n;k++){ CZAS += h*0.5; krokBryl(akt, h, g); }
       return akt.length;
     }
 
@@ -23223,7 +23288,7 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
       naZiemi: naZiemi, obrocWokolPionu: obrocWokolPionu, mfSily: mfSily,
       napedMoment: napedMoment, isaGestosc: isaGestosc, punktSwiat: punktSwiat,
       qrot: qrot, qrotInv: qrotInv, qmul: qmul, qnorm: qnorm, qYaw: qYaw, V: V, vlen: vlen, vdot: vdot,
-      stworzBryle: stworzBryle, krokBrylSwiat: krokBrylSwiat, UMAX: UMAX
+      stworzBryle: stworzBryle, ostatni:OSTATNI, krokBrylSwiat: krokBrylSwiat, UMAX: UMAX
     };
   })();
 
@@ -23299,7 +23364,9 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
   function faStworz(){
     var x = carHead.pos.x, z = carHead.pos.z;
     // auto stawiane rownolegle do gruntu fizycznego (prawdziwe nachylenie)
+    var St = FAUTO;
     FAUTO = FizAuto.stworz(FizAuto.PRIUS_XW20, x, faWysFiz(x, z), z, carHead.heading||0, faNormalna(faWysFiz, x, z));
+    if(St){ FAUTO.uszk = St.uszk || []; FAUTO.wgn = St.wgn || {}; FAUTO.uszkWersja = St.uszkWersja || 0; for(var kk=0;kk<4;kk++){ FAUTO.kola[kk].zg = St.kola[kk].zg || 0; FAUTO.kola[kk].kapec = St.kola[kk].kapec || 0; } }   // przestawienie auta nie naprawia go po cichu
     FAUTO.v.x = carHead.vel.x; FAUTO.v.z = carHead.vel.z;
     faDopasujKola();
     FAUTO_powietrze = 0;
@@ -23982,7 +24049,8 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
       for(var i=0;i<4;i++){
         var K = FAUTO.kola[km[i].kolo], o = km[i].obj;
         o.position.y = K.hp.y - K.s;                  // ugiecie zawieszenia
-        o.rotation.y = K.d || 0;                      // skret (Ackermann)
+        if(K.kapec) o.position.y -= 0.040 + 0.012*Math.sin(K.obrot*2);   // kapec: kolo siada na feldze
+        o.rotation.y = (K.d || 0) + (K.zg || 0)*0.45*K.bok;              // skret (Ackermann) + skrzywiona zwrotnica
         o.rotation.x = K.obrot;                       // obrot kola
       }
     } else {
@@ -24198,6 +24266,7 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
     var zost = [];
     for(var i=0;i<RQ.bryly.length;i++){
       var B = RQ.bryly[i], d = Math.hypot(B.p.x - px, B.p.z - pz);
+      if(B.auto){ zost.push(B); continue; }                      // koziolkujace auto: zarzadza nim pojazdy/pojazdy.js
       var daleko = (B.kotwica || (B.spi && !B.zerwana && !B._ruszona)) ? d > RQ_R*1.5 : d > 400;
       if(daleko){ if(B.mesh) scene.remove(B.mesh); if(B.kom && !B._ruszona) delete RQ.komorki[B.kom]; continue; }
       zost.push(B);
@@ -24223,7 +24292,7 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
     var D = S.D, P = FizAuto.punktSwiat(S, D.punkty[i]);
     for(var k=0;k<ile;k++){
       if(RQ.gruz.length >= RQ_GRUZ_MAX){ var st = RQ.gruz.shift(); if(st.mesh) scene.remove(st.mesh); var ix = RQ.bryly.indexOf(st); if(ix >= 0) RQ.bryly.splice(ix, 1); }
-      var r1 = Math.random(), typ = r1 < 0.35 ? "szklo" : (r1 < 0.5 ? "lampa" : "plastik");
+      var r1 = Math.random(), typ = r1 < 0.15 ? "lampa" : "plastik";
       var hx = 0.04 + Math.random()*(typ === "plastik" ? 0.22 : 0.08), hz = 0.04 + Math.random()*0.12, hy = 0.008 + Math.random()*0.02;
       var B = FizAuto.stworzBryle({ ksztalt:"box", hx:hx, hy:hy, hz:hz, m:Math.max(0.15, hx*hz*hy*8*(typ === "szklo" ? 2500 : 1200)*4), x:P.x + (Math.random() - 0.5)*0.6, y:P.y + 0.1, z:P.z + (Math.random() - 0.5)*0.6, psi:Math.random()*6.28, spi:false, mu:0.45 });
       B.typ = typ; B._ruszona = true; B.y0 = -hy; B.y1 = hy;
@@ -24253,65 +24322,21 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
       var sc = d.ogien ? 0.7*(1 - k) + 0.2 : 0.6 + 2.6*k; d.s.scale.set(sc, sc, sc); d.s.material.opacity = (d.ogien ? 0.9 : 0.55)*(1 - k); zost.push(d); }
     RQ.dym = zost;
   }
-  // ---- karoseria: trwale wgniecenia z FAUTO.uszk na siatkach modelu ----
-  // Wierzcholek modelu (uklad modelu = uklad fizyki, metry) przesuwa sie do srodka auta
-  // od kazdego zgniecionego punktu nadwozia: waga (1 - d/0,95 m)^2, kierunek = do wnetrza
-  // od sciany obrysu, na ktorej lezy punkt, plus pognieceniowe falowanie blachy (hash).
-  function rqKierunek(P){
-    var x = Math.abs(P.x) > 0.7 ? -Math.sign(P.x) : 0, y = P.y > 1.35 ? -1 : 0, z = P.z > 1.8 ? -1 : (P.z < -1.8 ? 1 : 0);
-    if(z) x *= 0.35;
-    var l = Math.hypot(x, y, z) || 1; return { x: x/l, y: y/l, z: z/l };
-  }
-  function rqKaroseriaPrzygotuj(obj){
-    if(obj.userData._karoseria) return obj.userData._karoseria;
-    var D = FizAuto.PRIUS_XW20, wyklucz = [], K = { siatki: [] };
-    (obj.userData.wheels || []).forEach(function(w){ w.traverse(function(o){ wyklucz.push(o); }); });
-    if(obj.userData.taxiSign) obj.userData.taxiSign.traverse(function(o){ wyklucz.push(o); });
-    obj.updateMatrixWorld(true);
-    var inv = new THREE.Matrix4().copy(obj.matrixWorld).invert();
-    obj.traverse(function(o){
-      if(!o.isMesh || wyklucz.indexOf(o) >= 0 || !o.geometry || !o.geometry.attributes || !o.geometry.attributes.position) return;
-      if(!o.userData._geoWlasna){ o.geometry = o.geometry.clone(); o.userData._geoWlasna = 1; }
-      var pos = o.geometry.attributes.position, n = pos.count, M = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld), Mi = new THREE.Matrix3().setFromMatrix4(M).invert();
-      var baza = new Float32Array(pos.array.length); baza.set(pos.array);
-      var lok = new Float32Array(n*3), v = new THREE.Vector3(), sas = [], wag = [], start = new Int32Array(n + 1);
-      for(var i=0;i<n;i++){
-        v.fromBufferAttribute(pos, i).applyMatrix4(M); lok[i*3] = v.x; lok[i*3+1] = v.y; lok[i*3+2] = v.z;
-        start[i] = sas.length;
-        for(var j=0;j<D.punkty.length;j++){ var P = D.punkty[j], d = Math.hypot(v.x - P.x, v.y - P.y, v.z - P.z); if(d < 0.95){ sas.push(j); var w = 1 - d/0.95; wag.push(w*w); } }
-      }
-      start[n] = sas.length;
-      var nr = o.geometry.attributes.normal, nB = nr ? new Float32Array(nr.array) : null, nL = null; if(nB){ o.geometry.computeVertexNormals(); nL = new Float32Array(o.geometry.attributes.normal.array); nr.array.set(nB); nr.needsUpdate = true; }
-      K.siatki.push({ o: o, pos: pos, baza: baza, lok: lok, Mi: Mi, sas: new Int16Array(sas), wag: new Float32Array(wag), start: start, n: n, nB: nB, nL: nL });
-    });
-    K.kier = D.punkty.map(rqKierunek);
-    obj.userData._karoseria = K;
-    return K;
-  }
-  function rqKaroseriaUstaw(obj, uszk){
-    var K = rqKaroseriaPrzygotuj(obj), kier = K.kier, d = new THREE.Vector3();
-    for(var s=0;s<K.siatki.length;s++){
-      var G = K.siatki[s], a = G.pos.array, ruszona = false;
-      for(var i=0;i<G.n;i++){
-        var dx = 0, dy = 0, dz = 0, umax = 0;
-        for(var q=G.start[i]; q<G.start[i+1]; q++){ var j = G.sas[q], u = uszk[j] || 0; if(u <= 0) continue; var w = G.wag[q]*u; dx += kier[j].x*w; dy += kier[j].y*w; dz += kier[j].z*w; if(u > umax) umax = u; }
-        var i3 = i*3;
-        if(umax <= 0){ a[i3] = G.baza[i3]; a[i3+1] = G.baza[i3+1]; a[i3+2] = G.baza[i3+2]; continue; }
-        var l = Math.hypot(dx, dy, dz); if(l > umax){ dx *= umax/l; dy *= umax/l; dz *= umax/l; }
-        var q1 = Math.abs(G.lok[i3])*6.5 + (G.lok[i3] < 0 ? 40 : 0), fal = 0.45 + 0.8*rqFala(q1, G.lok[i3+1]*6.5, G.lok[i3+2]*6.5) + 0.5*Math.abs(rqFala(q1*2.1 + 9, G.lok[i3+1]*13.6, G.lok[i3+2]*13.6) - 0.5);          // pogniecenie blachy
-        d.set(dx*fal, dy*fal, dz*fal).applyMatrix3(G.Mi);
-        a[i3] = G.baza[i3] + d.x; a[i3+1] = G.baza[i3+1] + d.y; a[i3+2] = G.baza[i3+2] + d.z; ruszona = true;
-      }
-      G.pos.needsUpdate = true; var NR = G.o.geometry.attributes.normal;
-      if(!G.nB) G.o.geometry.computeVertexNormals(); else if(!ruszona){ NR.array.set(G.nB); NR.needsUpdate = true; }
-      else { G.o.geometry.computeVertexNormals(); var na = NR.array; for(var m=0;m<na.length;m+=3){ var X = G.nB[m]+na[m]-G.nL[m], Y = G.nB[m+1]+na[m+1]-G.nL[m+1], Z = G.nB[m+2]+na[m+2]-G.nL[m+2], L = Math.hypot(X, Y, Z) || 1; na[m] = X/L; na[m+1] = Y/L; na[m+2] = Z/L; } NR.needsUpdate = true; }
-      if(ruszona) G.o.geometry.computeBoundingSphere();
-    }
-  }
+  // ---- karoseria, szyby, lampy, odpadajace czesci: fizyka/zniszczenia.js (ZN), wspolne dla wszystkich aut ----
   function rqNaprawa(){
     if(!FAUTO) return;
-    FAUTO.uszk = []; FAUTO.uszkWersja = (FAUTO.uszkWersja || 0) + 1; RQ.zdrowie = 1; RQ.komunikat = 0;
-    [typeof taxiCarObj !== "undefined" ? taxiCarObj : null, typeof coachCarObj !== "undefined" ? coachCarObj : null, carObj].forEach(function(o){ if(o && o.userData._karoseria) rqKaroseriaUstaw(o, []); });
+    FAUTO.uszk = []; FAUTO.wgn = {}; if(FizAuto.ostatni.S) FizAuto.ostatni.S.wgn = {}; FAUTO.uszkWersja = (FAUTO.uszkWersja || 0) + 1; RQ.zdrowie = 1; RQ.komunikat = 0; RQ.dv = 0;
+    for(var i=0;i<4;i++){ FAUTO.kola[i].zg = 0; FAUTO.kola[i].kapec = 0; }
+    [typeof taxiCarObj !== "undefined" ? taxiCarObj : null, typeof coachCarObj !== "undefined" ? coachCarObj : null, carObj].forEach(function(o){ if(o) ZN.napraw(o); });
+  }
+  // kola: uderzenie blisko kola krzywi zwrotnice (auto sciaga), mocniejsze rozrywa opone
+  function rqKola(S){
+    var W = S.wgn; if(!W) return;
+    for(var k in W){ var u = W[k], d = u.d - (u.kol || 0); if(!(d > 0.004)) continue; u.kol = u.d;
+      if(u.y > 0.85) continue;
+      for(var i=0;i<4;i++){ var K = S.kola[i], z = K.A.z, bok = K.bok; if(Math.abs(u.z - z) > 0.95 || (Math.abs(u.x) > 0.35 && u.x*bok < 0)) continue;
+        var f = Math.max(0, 1 - Math.abs(u.z - z)/0.95)*(Math.abs(u.nx) > 0.5 ? 1 : 0.8)*(Math.abs(u.x) > 0.35 ? 1 : 0.45), p0 = K.zg || 0; K.zg = Math.min(0.5, p0 + d*f);
+        if(K.zg > 0.21 && !K.kapec){ K.kapec = 1; try{ Dzwiek.szklo("guma", 1); }catch(e){} if(typeof toast === "function") toast("KAPEĆ: " + ["lewe przednie", "prawe przednie", "lewe tylne", "prawe tylne"][i] + " koło 🛞 — auto ściąga i wolniej jedzie", "bad"); } } }
   }
   // zdrowie silnika i zawieszenia z zgniotu przodu (punkty 0,1,4,5,8,9,18)
   var RQ_PRZOD = [0, 1, 4, 5, 8, 9, 18];
@@ -24321,17 +24346,26 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
   }
   // wejscie kierowcy po uszkodzeniach: slabszy naped, nizsza predkosc maks., znoszenie przy krzywym przednim zawieszeniu
   function rqWejscie(wej){
-    if(!FAUTO || !FAUTO.uszk) return;
-    var z = RQ.zdrowie, u = FAUTO.uszk;
+    if(!FAUTO) return;
+    var z = RQ.zdrowie, u = FAUTO.uszk || [];
     if(wej.arkada){ wej.arkada.silnik *= 0.35 + 0.65*z; wej.arkada.nitro = 1 + (wej.arkada.nitro - 1)*z; }
     wej.vMax *= 0.55 + 0.45*z;
     var lewy = (u[0] || 0) + (u[4] || 0) + (u[8] || 0), prawy = (u[1] || 0) + (u[5] || 0) + (u[9] || 0);   // x > 0 = lewa strona auta
-    wej.skret = Math.max(-1, Math.min(1, wej.skret + Math.max(-0.15, Math.min(0.15, (lewy - prawy)*0.3))));
+    // skrzywione zwrotnice i kapcie: auto ciagnie w strone uszkodzonego kola, traci przyczepnosc i pred
+    var sc = (lewy - prawy)*0.3, kap = 0; for(var i=0;i<4;i++){ var K = FAUTO.kola[i], s = K.bok*(i < 2 ? 1 : 0.35); sc += s*(K.zg || 0)*0.30 + (K.kapec ? s*0.09 : 0); kap += K.kapec || 0; }
+    if(kap && wej.arkada){ wej.arkada.tlum += 0.16*kap; wej.arkada.chwyt *= 1 - 0.13*kap; wej.arkada.chwytRecz *= 1 - 0.08*kap; wej.vMax *= 1 - 0.11*kap; }
+    if(Math.hypot(FAUTO.v.x, FAUTO.v.z) > 1) wej.skret = Math.max(-1, Math.min(1, wej.skret + Math.max(-0.28, Math.min(0.28, sc))));
+  }
+  // Seba pieszo albo w samolocie: przedmioty i koziolkujace auta dalej podlegaja fizyce
+  function rqBezAuta(dt){
+    if(performance.now() - (RQ.tk || 0) < 120) return; var akt = false; for(var i=0;i<RQ.bryly.length;i++) if(!RQ.bryly[i].spi && !RQ.bryly[i].kotwica){ akt = true; break; }
+    rqDymKrok(dt); if(!akt) return; FizAuto.krokBrylSwiat(RQ.bryly, Math.min(dt, 0.05), 9.81, faSrodowisko());
+    for(i=0;i<RQ.bryly.length;i++){ var B = RQ.bryly[i]; if(!B.spi || B._rys){ if(!B.auto) rqRysuj(B); B._rys = B.spi ? 0 : 1; } if(!B.spi && !B.kotwica) B._ruszona = true; }
   }
   // ---- co klatke jazdy (po FizAuto.klatka) ----
   function rqPoKlatce(dt, srA){
     if(!FAUTO) return;
-    var S = FAUTO;
+    var S = FAUTO; RQ.tk = performance.now();
     // rozstawianie przy drogach (co 0,5 s)
     RQ.cd -= dt;
     if(RQ.cd <= 0){ RQ.cd = 0.5; if(rqIndeks()) try{ rqZbierz(S.p.x, S.p.z); }catch(eZ){ console.warn("bryly świata", eZ); } }
@@ -24342,9 +24376,9 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
     var trafione = 0;
     for(var j=0;j<RQ.bryly.length;j++){
       var Bj = RQ.bryly[j];
-      if(!Bj.spi || Bj._rys){ rqRysuj(Bj); Bj._rys = Bj.spi ? 0 : 1; }
+      if(!Bj.spi || Bj._rys){ if(!Bj.auto) rqRysuj(Bj); Bj._rys = Bj.spi ? 0 : 1; }
       if(!Bj.spi && !Bj.kotwica) Bj._ruszona = true;
-      if(Bj.uderzenie > 3 && !Bj._dzwiek){ Bj._dzwiek = 0.3; trafione = Math.max(trafione, Bj.uderzenie);
+      if(Bj.uderzenie > 3 && !Bj._dzwiek && !Bj.auto){ Bj._dzwiek = 0.3; trafione = Math.max(trafione, Bj.uderzenie);
         if(Bj.zerwana && !Bj._zerwInfo){ Bj._zerwInfo = 1; if(typeof toast === "function") toast(Bj.typ === "latarnia" ? "Latarnia złamana 💡 — podstawa łamliwa puściła" : "Ścięty " + Bj.typ, "hajs"); if(typeof hajs === "number") hajs = Math.max(0, hajs - (Bj.typ === "latarnia" ? 150 : 20)); } }
       if(Bj._dzwiek){ Bj._dzwiek -= dt; if(Bj._dzwiek <= 0) Bj._dzwiek = 0; }
     }
@@ -24352,9 +24386,11 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
     // uszkodzenia: odpryski, karoseria, zdrowie silnika, dym
     if(S.uszkPrzyrost > 0.02 && S.uszkOst != null) rqGruz(S, S.uszkOst, Math.min(8, Math.ceil(S.uszkPrzyrost*25)));
     RQ.uszkCd -= dt;
+    RQ.dv = Math.max(RQ.dv || 0, S.uderzenie || 0);
     if(S.uszkWersja !== RQ.uszkWer && RQ.uszkCd <= 0 && typeof carObj !== "undefined" && carObj){
-      RQ.uszkWer = S.uszkWersja; RQ.uszkCd = 0.15;
-      try{ rqKaroseriaUstaw(carObj, S.uszk || []); }catch(eK){ console.warn("karoseria", eK); }
+      RQ.uszkWer = S.uszkWersja; RQ.uszkCd = 0.07;
+      try{ rqKola(S); ZN.zFizyki(carObj, S.wgn, RQ.dv, S.v); }catch(eK){ ZN.bledy++; console.warn("karoseria", eK); }
+      if(!(S.uderzenie > 1)) RQ.dv = 0;
       var z0 = RQ.zdrowie; RQ.zdrowie = rqZdrowie(S);
       if(RQ.zdrowie < 0.75 && z0 >= 0.75 && typeof toast === "function") toast("Przód zgnieciony 🔧 — silnik słabnie, auto ściąga. Blacharz na stacji (stań na CPN)", "bad");
       if(RQ.zdrowie < 0.4 && z0 >= 0.4 && typeof say === "function") say("radek", "Seba, z maski dymi. Jeszcze jeden taki dzwon i wracamy do Krakowa na lawecie.", true);
@@ -26021,7 +26057,7 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
     if(renderer && renderer.toneMappingExposure!==undefined){
       renderer.toneMappingExposure = isNight ? 0.95 : 1.12;
     }
-    headlight.intensity = /*LOT: moc*/(window.__lotEf ? window.__lotEf.reflMoc : 1)*260*((window.__grafika&&!window.__grafika.planeta)?window.__grafika.noc:(isNight?1:0)) + rain*0.8;   // reflektory: moc wg pory dnia
+    headlight.intensity = /*LOT: moc*//*ZN: refl*/ZN.refl*(window.__lotEf ? window.__lotEf.reflMoc : 1)*260*((window.__grafika&&!window.__grafika.planeta)?window.__grafika.noc:(isNight?1:0)) + rain*0.8;   // reflektory: moc wg pory dnia
     // okna świecą nocą
     var winE = isNight? 0.9 : 0.0;
     // pogoda zmiana
@@ -26064,6 +26100,7 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
 
   // ============================================================= STANY GRY
   function resetGame(){
+    /*ZN: nowa gra*/ try{ rqNaprawa(); }catch(eN){}
     hajs=0; nervy=START_NERVY; fajki=30; distance=0; kebabsEaten=0; mandaty=0; drabHits=0; timePlayed=0;
     runOver=0; flying = false;
     fingersLeft=10;
@@ -44483,7 +44520,7 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
       // najwieksza kostka (w jednostkach swiata), ktora z tej odleglosci ma mniej niz LOD_PX piksela
       var kMax = d > 0 ? LOD_PX*d/k : 0;
       for(var b=0;b<X.e.length;b++){
-        var W = X.e[b], ok = true;
+        var W = X.e[b], ok = true; if(W.o._znUkryj) continue; /*ZN: pula*/
         for(var q=0;q<W.sc.length;q++){ if(!W.sc[q].visible){ ok = false; break; } }
         if(!ok) continue;
         var P = W.P, me = W.o.matrixWorld.elements, pz = 0;
@@ -46397,7 +46434,7 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
     g.userData.koguty = { a:k1, b:k2, faza:Math.random()*0.75 };
     // policjanci w czapkach (kierowca z lewej: +x)
     [[0.36, 0x14213d], [-0.36, 0x14213d]].forEach(function(p){
-      var gl = makeHead(p[0], 1.10, 0.02, 0x2a2018, 0xe0b090); gl.scale.setScalar(0.40); g.add(gl);
+      var gl = makeHead(p[0], 1.10, 0.02, 0x2a2018, 0xe0b090); gl.scale.setScalar(0.40); gl.userData._znPomin = 1; g.add(gl);
       var cz = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.108, 0.065, 14), new THREE.MeshStandardMaterial({ color:p[1], roughness:0.7 }));
       cz.position.set(p[0], 1.10 + 0.105, 0.02); g.add(cz);
       var dz = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.012, 0.07), new THREE.MeshStandardMaterial({ color:0x080808, roughness:0.3 }));
@@ -46451,19 +46488,21 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
   }
   function pjTink(){ try{ if(typeof beep === "function") beep(1400 + Math.random()*900, 0.025, "square", 0.035); }catch(e){} }
 
-  // ---------- cel do strzelania: prostopadloscian auta ----------
+  // ---------- cel do strzelania: prostopadloscian auta, a w nim prawdziwa siatka (ZN.kula) ----------
+  var _pjV = new THREE.Vector3(), _pjQ = new THREE.Quaternion();
   function pjCelAuta(o, s){
     if(typeof PZ_CELE === "undefined") return;
     var C = { on:false, pos:new THREE.Vector3(), r:s.R, zasieg:260, bezPylu:true };
     C.test = function(x, y, z){
-      var dx = x - o.x, dz = z - o.z; if(dx*dx + dz*dz > s.R*s.R) return false;
-      var h = o.heading || 0, ca = Math.cos(h), sa = Math.sin(h), b = s.box;
-      var lx = dx*ca - dz*sa, lz = dx*sa + dz*ca, ly = y - o.obj.position.y;
+      var dx = x - o.obj.position.x, dz = z - o.obj.position.z; if(dx*dx + dz*dz > (s.R + 0.8)*(s.R + 0.8)) return false;
+      var b = s.box, l = _pjV.set(dx, y - o.obj.position.y, dz).applyQuaternion(_pjQ.copy(o.obj.quaternion).invert()), lx = l.x, ly = l.y, lz = l.z;      // takze auto przechylone albo na dachu
       return lx > b.min.x && lx < b.max.x && lz > b.min.z && lz < b.max.z && ly > b.min.y && ly < b.max.y;
     };
     C.hit = function(bp){
       if(s.wrak) return false;
-      pjIskry(bp.p.x, bp.p.y, bp.p.z, 3); pjTink();
+      var T = null, q = bp.p; if(bp.v && bp.v.lengthSq() > 1 && typeof ZN !== "undefined"){ try{ T = ZN.kula(o.obj, bp.p, bp.v, { x:o.vel.x, y:0, z:o.vel.z }); if(!T) return false; q = T.p; }catch(eZ){ ZN.bledy++; console.warn("kula", eZ); } }
+      if(!T || T.co === "blacha"){ pjIskry(q.x, q.y, q.z, 3); pjTink(); }
+      if(T && T.co === "opona"){ if(!s.opony) s.opony = []; if(!s.opony[T.nr]){ s.opony[T.nr] = 1; try{ Dzwiek.szklo("guma", 0.8); }catch(e){} var vO = Math.hypot(o.vel.x, o.vel.z), kO = o.obj.userData.wheels[T.nr]; if(kO) kO.position.y -= 0.045; if(vO > 6 && !s.B){ s.uderzT = Math.max(s.uderzT, 1.3); s.w += (kO && kO.position.x > 0 ? 1 : -1)*pjRnd(1.2, 2.4); } } }
       pjObrazenia(o, s, bp.dmg || 24, "kula"); if(s.typ === "policja" && typeof vcPrzest === "function") vcPrzest(0.05, 1);
       return true;
     };
@@ -46497,7 +46536,8 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
           PJ.wrakMat.set(o, d);
         }
         m.userData._pjOrig = o; m.material = d;
-      } else if(m.userData._pjOrig){ m.material = m.userData._pjOrig; m.userData._pjOrig = null; }
+        if(m._wydInst && !m._znUkryj){ m._znUkryj = 1; m._zwInst = 1; m.visible = true; }      // czesc rysowana hurtem (kola radiowozu): wrak rysuje ja sam, osmalona
+      } else if(m.userData._pjOrig){ m.material = m.userData._pjOrig; m.userData._pjOrig = null; if(m._zwInst){ m._zwInst = 0; m._znUkryj = 0; m.visible = false; } }
     });
   }
   function pjWybuchAuta(o, s){
@@ -46509,7 +46549,11 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
                rx:0, rz:0, wx:pjRnd(-2.2, 2.2), wz:pjRnd(-3.2, 3.2), lezy:false, cRx:0, cRz:0 };
     try{ if(typeof DRONY !== "undefined") DRONY.wybuch(o.x, y, o.z, 0.75, false, { bezObrazen:true, bezKratera:true }); }catch(e){}
     pjFala(o.x, y, o.z, 9, o);
+    var rW = pjRef(), blW = Math.hypot(rW.x - o.x, rW.z - o.z) < 330, vW = { x:o.vel ? o.vel.x : 0, y:0, z:o.vel ? o.vel.z : 0 };
+    if(blW) try{ ZN.model(o.obj); }catch(eZ){ ZN.bledy++; console.warn("wrak", eZ); }
     pjZweglij(o.obj, true);
+    if(blW) try{ ZN.wybuch(o.obj, null, 1, vW); pjZweglij(o.obj, true); }catch(eZ){ ZN.bledy++; console.warn("wrak", eZ); }
+    if(blW && pjBryla(o, s, null)){ s.B.spi = false; s.B.spiT = 0; s.B.v.y += pjRnd(5.0, 7.5); s.B.v.x = s.B.v.x*0.6 + Math.cos(ang)*1.5; s.B.v.z = s.B.v.z*0.6 + Math.sin(ang)*1.5; s.B.w.x += pjRnd(-2.4, 2.4); s.B.w.z += pjRnd(-2.4, 2.4); s.B.w.y += pjRnd(-1, 1); }
     if(o.vel) o.vel.set(0, 0, 0);
     s.uderzT = 0; s.palT = -1; s.w = 0;
     var cfg = PJ_TYP[s.typ];
@@ -46529,7 +46573,10 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
       var o = L[i]; if(o === zrodlo) continue;
       var s = o._pj, d = Math.hypot(o.x - x, o.z - z); if(d > R || !s) continue;
       var f = 1 - d/R, nx = (o.x - x)/(d + 0.1), nz = (o.z - z)/(d + 0.1);
-      if(!s.wrak){ o.vel.x += nx*9*f; o.vel.z += nz*9*f; s.w += pjRnd(-2, 2)*f; s.uderzT = Math.max(s.uderzT, 1.5); pjObrazenia(o, s, 700*f, "wybuch"); }
+      if(!s.wrak){ o.vel.x += nx*9*f; o.vel.z += nz*9*f; s.w += pjRnd(-2, 2)*f; s.uderzT = Math.max(s.uderzT, 1.5);
+        if(f > 0.12) try{ var qf = _pjQ.copy(o.obj.quaternion).invert(), kf = new THREE.Vector3(nx, 0, nz).applyQuaternion(qf); ZN.wybuch(o.obj, kf, f, { x:o.vel.x, y:0, z:o.vel.z }); }catch(eZ){ ZN.bledy++; console.warn("fala", eZ); }
+        if(f > 0.45) pjBryla(o, s, { x:nx*9*f, z:nz*9*f });
+        pjObrazenia(o, s, 700*f, "wybuch"); }
     }
     try{
       var r = pjRef(), dS = Math.hypot(r.x - x, r.z - z);
@@ -46539,6 +46586,7 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
         toast("💥 WYBUCH! -" + ile + " nerwów", "bad");
         if(!(typeof onFoot !== "undefined" && onFoot) && !(typeof plane !== "undefined" && plane && plane.active)){
           var kx = (carHead.pos.x - x)/(dS + 0.1), kz = (carHead.pos.z - z)/(dS + 0.1);
+          if(ff > 0.12 && carObj) try{ ZN.wybuch(carObj, new THREE.Vector3(kx, 0, kz).applyQuaternion(_pjQ.copy(carObj.quaternion).invert()), ff*0.9, { x:carHead.vel.x, y:0, z:carHead.vel.z }); if(typeof FAUTO !== "undefined" && FAUTO){ if(!FAUTO.uszk) FAUTO.uszk = []; FAUTO.uszk[12] = Math.max(FAUTO.uszk[12] || 0, 0.15*ff); } }catch(eZ){ ZN.bledy++; console.warn("fala", eZ); }
           carHead.vel.x += kx*14*ff; carHead.vel.z += kz*14*ff; carHead.verticalVel = Math.max(carHead.verticalVel || 0, 5*ff);
         }
         if(nervy <= 0 && typeof loseGame === "function") loseGame("Wybuch był za blisko.");
@@ -46554,7 +46602,8 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
   function pjNajblizszy(a){ var p = Math.round(a/Math.PI)*Math.PI; return p; }
   function pjWrakKrok(o, s, dt){
     var W = s.wrak, b = s.box; W.t += dt;
-    if(!W.lezy){
+    if(s.B) pjBrylaKrok(o, s, dt);
+    else if(!W.lezy){
       W.vy -= PJ_G*dt; W.y += W.vy*dt; o.x += W.vx*dt; o.z += W.vz*dt; W.rx += W.wx*dt; W.rz += W.wz*dt;
       var mn = pjMinY(b, W.rx, W.rz);
       if(W.y + mn <= 0 && W.vy < 0){
@@ -46568,8 +46617,8 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
       W.y = -pjMinY(b, W.rx, W.rz);
     }
     var gy = (typeof nawierzchniaY === "function") ? nawierzchniaY(o.x, o.z) : groundY(o.x, o.z);
-    o.obj.position.set(o.x, gy + W.y, o.z);
-    o.obj.rotation.order = "YXZ"; o.obj.rotation.set(W.rx, o.heading || 0, W.rz);
+    if(s.B) W.y = o.obj.position.y - gy;
+    else { o.obj.position.set(o.x, gy + W.y, o.z); o.obj.rotation.order = "YXZ"; o.obj.rotation.set(W.rx, o.heading || 0, W.rz); }
     // wrak plonie (pierwsze 14 s), potem tli sie i dymi
     var r = pjRef();
     if(Math.abs(r.x - o.x) < 400 && Math.abs(r.z - o.z) < 400){
@@ -46591,7 +46640,7 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
       kol:[c, c*0.97, c*0.94, 0.75], kol1:[c*1.6 + 0.2, c*1.6 + 0.2, c*1.6 + 0.2, 0.0] });
   }
   function pjOdrodz(o, s){
-    pjZweglij(o.obj, false);
+    pjBezBryly(o, s); pjZweglij(o.obj, false); ZN.napraw(o.obj); s.wgn = {}; s.dvA = 0; pjOpony(o, s);
     s.wrak = null; s.hp = s.hpMax; s.palT = -1; s.uderzT = 0; s.w = 0; s._ostrz = 0;
     o.obj.rotation.set(0, o.heading || 0, 0);
     var r = pjRef(), x = o.x, z = o.z;
@@ -46607,6 +46656,45 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
     else { try{ var p = freePos(3); for(var k=0;k<20 && Math.hypot(p.x - r.x, p.z - r.z) < 150;k++) p = freePos(3); x = p.x; z = p.z; }catch(e){} }
     o.x = x; o.z = z; if(o.vel) o.vel.set(0, 0, 0);
     var gy = groundY(x, z); o.obj.position.set(x, gy, z);
+  }
+
+  // ---------- auto NPC jako pelna bryla (6 stopni swobody): po mocnym uderzeniu unosi sie, przewraca i koziolkuje ----------
+  // J = zmiana predkosci od uderzenia (m/s, swiat; juz w o.vel). Sila wchodzi na wysokosci zderzaka, a wbijajace sie pod
+  // spod auto podnosi uderzona strone — stad obrot wokol osi poziomej.
+  function pjOpony(o, s){ if(s.opony){ var w = o.obj.userData.wheels || []; s.opony.forEach(function(x, i){ if(x && w[i]) w[i].position.y += 0.045; }); s.opony = null; } }
+  function pjBryla(o, s, J){
+    if(s.B) return s.B; if(typeof RQ === "undefined" || typeof FizAuto === "undefined") return null;
+    var b = s.box, H = b.max.y - b.min.y, L = b.max.z - b.min.z, W = b.max.x - b.min.x, hc = H*0.36, cx = (b.max.x + b.min.x)/2, cz = (b.max.z + b.min.z)/2, h = o.heading || 0, ca = Math.cos(h), sa = Math.sin(h);
+    var gx = o.x + cx*ca + cz*sa, gz = o.z - cx*sa + cz*ca, hF = faWysFiz(gx, gz); if(!isFinite(hF)) return null;
+    var B = FizAuto.stworzBryle({ ksztalt:"box", hx:W/2*0.96, hy:H/2, hz:L/2*0.98, m:s.m, x:gx, y:hF + b.min.y + hc + 0.02, z:gz, psi:h, spi:false, mu:0.62, dol:hc });
+    B.typ = "auto"; B.auto = 1; B.ref = o; B.cx = cx; B.cy = b.min.y + hc; B.cz = cz; B.wgn = s.wgn || (s.wgn = {}); B._ruszona = true;
+    B.v = FizAuto.V(o.vel.x, 0, o.vel.z); B.w = FizAuto.V(0, s.w || 0, 0);
+    if(J){
+      var j = Math.hypot(J.x, J.z) || 1, dx = J.x/j, dz = J.z/j, bok = Math.abs(dx*ca - dz*sa), up = Math.min(4.2, j*pjRnd(0.19, 0.28))*(0.45 + 0.55*bok), r = bok*W/2 + (1 - bok)*L/2, ry = 0.48 - (b.min.y + hc);
+      // moment = r x F (r od srodka masy do miejsca uderzenia: przeciwnie do kierunku ruchu)
+      var Fx = J.x*s.m, Fz = J.z*s.m, Fy = up*s.m, rx = -dx*r, rz = -dz*r, Tx = ry*Fz - rz*Fy, Tz = rx*Fy - ry*Fx, lx = Tx*ca - Tz*sa, lz = Tx*sa + Tz*ca, wx = lx/B.I.x, wz = lz/B.I.z;
+      wx = Math.max(-3.2, Math.min(3.2, wx)); wz = Math.max(-5.5, Math.min(5.5, wz)); B.w.x += wx*ca + wz*sa; B.w.z += -wx*sa + wz*ca; B.v.y += up;
+    }
+    B.mesh = { position:new THREE.Vector3(), quaternion:new THREE.Quaternion() }; RQ.bryly.push(B); s.B = B; s.Bt = 0; s.Bl = 0; s.uderzT = 0; return B;
+  }
+  function pjBezBryly(o, s){ if(!s.B) return; var i = RQ.bryly.indexOf(s.B); if(i >= 0) RQ.bryly.splice(i, 1); s.B = null; s.Bt = 0; s.Bl = 0; }
+  function pjBrylaKrok(o, s, dt){
+    var B = s.B, M = B.mesh; rqRysuj(B); var q = M.quaternion, c = _pjV.set(B.cx, B.cy, B.cz).applyQuaternion(q); o.obj.position.set(M.position.x - c.x, M.position.y - c.y, M.position.z - c.z); o.obj.quaternion.copy(q);
+    o.x = o.obj.position.x; o.z = o.obj.position.z; var f = _pjV.set(0, 0, 1).applyQuaternion(q), fx = f.x, fz = f.z; if(Math.hypot(fx, fz) > 0.2) o.heading = Math.atan2(fx, fz); var up = _pjV.set(0, 1, 0).applyQuaternion(q).y;
+    if(o.vel) o.vel.set(B.v.x, 0, B.v.z); s.w = B.w.y; s.hPrev = o.heading || 0; s.Bt += dt; s.dvU = Math.max(s.dvU || 0, B.uderzenie || 0); s.znCd = (s.znCd || 0) - dt;
+    if(B.uderzenie > 3 && !(s.dzwCd > 0)){ s.dzwCd = 0.35; pjLomot(o, B.uderzenie); } if(s.dzwCd > 0) s.dzwCd -= dt;
+    if(s.znCd <= 0){ s.znCd = 0.08; try{ ZN.zFizyki(o.obj, s.wgn, s.dvU, B.v); }catch(eZ){ ZN.bledy++; console.warn("auto", eZ); } if(!s.wrak && s.dvU > 5) pjObrazenia(o, s, 3*Math.pow(Math.min(18, s.dvU) - 4, 2), "zderzenie"); s.dvU = 0; }
+    B.uderzenie = 0; if(s.wrak || s.B !== B) return;
+    var v = Math.hypot(B.v.x, B.v.y, B.v.z), w = Math.hypot(B.w.x, B.w.z);
+    if(up > 0.93 && s.Bt > 0.35 && w < 0.7 && Math.abs(B.v.y) < 0.8 && B.nk >= 3){ pjBezBryly(o, s); o.obj.rotation.order = "YXZ"; o.obj.rotation.set(0, o.heading || 0, 0); s.uderzT = 0.9 + Math.min(1.5, v*0.06); return; }      // stoi na kolach: dalej poslizg na oponach i jazda
+    if((B.spi || (v < 0.6 && w < 0.4)) && up <= 0.93){ s.Bl += dt; if(s.Bl > 2.2 && s.palT < 0){ if(up > 0.55){ B.spi = false; B.w.x *= 0.5; pjBezBryly(o, s); o.obj.rotation.order = "YXZ"; o.obj.rotation.set(0, o.heading || 0, 0); s.uderzT = 0.6; } else { s.palT = 0; s.hp = Math.min(s.hp, s.hpMax*0.24); } } } else s.Bl = 0;      // na dachu albo na boku: zapala sie jak w GTA
+  }
+  function pjLomot(o, sila){ try{ var r = pjRef(), d = Math.hypot(o.x - r.x, o.z - r.z); if(d < 110 && typeof Dzwiek !== "undefined" && Dzwiek.szklo) Dzwiek.szklo("blacha", Math.min(1, sila/12)/(1 + d*d/300)); }catch(e){} }
+  // uderzenie w punkcie swiata (NPC w NPC): wgniecenie w tym miejscu
+  function pjWgniec(o, px, pz, nx, nz, dv){
+    var r = pjRef(); if(Math.abs(o.x - r.x) > 250 || Math.abs(o.z - r.z) > 250) return;
+    try{ var h = o.heading || 0, ca = Math.cos(h), sa = Math.sin(h), dx = px - o.x, dz = pz - o.z, d = Math.min(0.46, 0.027*dv), zm = { x:dx*ca - dz*sa, y:0.55, z:dx*sa + dz*ca, nx:nx*ca - nz*sa, ny:0, nz:nx*sa + nz*ca, d:d, R:0.80 };
+      ZN.uderz(o.obj, zm, dv, { x:o.vel.x, y:0, z:o.vel.z }); if(o === PJ.park && typeof FAUTO !== "undefined" && FAUTO){ if(!FAUTO.uszk) FAUTO.uszk = []; var k = zm.z > 0 ? 18 : 19; FAUTO.uszk[k] = Math.max(FAUTO.uszk[k] || 0, d); } }catch(eZ){ ZN.bledy++; console.warn("wgniec", eZ); }
   }
 
   // ---------- jazda NPC: po zderzeniu poslizg na oponach, wrak ----------
@@ -46631,7 +46719,7 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
   }
   function npcAutoKrok(o, dt){
     var s = o._pj; if(!s || !(dt > 0)) return false;
-    if(s.wrak){ pjWrakKrok(o, s, dt); return true; }
+    if(s.wrak || s.B) return true;            // wrak i koziolkujace auto liczy pjKrok, niezaleznie od tego, czy AI tego auta akurat dziala
     if(s.uderzT > 0){
       s.uderzT -= dt;
       pjSlizg(o, s, dt, 0.8);
@@ -46677,12 +46765,12 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
     var L = pjLista(), out = [], r = carHead.pos;
     for(var i=0;i<L.length;i++){
       var o = L[i], s = o._pj;
-      if(!o.obj.visible && !s.wrak) continue;
+      if(s.B || (!o.obj.visible && !s.wrak)) continue;           // koziolkujace auto jest juz bryla w RQ.bryly
       if(Math.abs(o.x - r.x) > 40 || Math.abs(o.z - r.z) > 40) continue;
       var b = s.box, wr = !!s.wrak;
       var B = { ref:o, x:o.x, z:o.z, h:o.heading || 0, vx:wr ? 0 : o.vel.x, vz:wr ? 0 : o.vel.z, w:wr ? 0 : s.w, m:s.m, I:s.I, R:s.R,
                 x0:b.min.x, x1:b.max.x, y0:Math.max(0.12, b.min.y), y1:b.max.y, z0:b.min.z, z1:b.max.z, a:s.a, b:s.b, mu:wr ? 1.0 : 0.9,
-                zgP:s.zgP, zgN:s.zgN };
+                zgP:s.zgP, zgN:s.zgN, wgn:s.wgn || (s.wgn = {}) };
       B.vx0 = B.vx; B.vz0 = B.vz; B.w0 = B.w;
       out.push(B);
     }
@@ -46696,6 +46784,9 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
       o.x = B.x; o.z = B.z; o.heading = B.h;
       if(s.wrak){ continue; }
       o.vel.set(B.vx, 0, B.vz); s.w = B.w;
+      // zmiana predkosci zebrana z calego zderzenia (kilka klatek): od ~23 km/h (6,5 m/s) auto odrywa sie od ziemi
+      var tz = performance.now(); if(tz - (s.dvT || 0) > 260){ s.dvA = 0; s.dvX = 0; s.dvZ = 0; } s.dvT = tz; s.dvX += B.vx - B.vx0; s.dvZ += B.vz - B.vz0; s.dvA = Math.hypot(s.dvX, s.dvZ);
+      if(B.kontakt && tz - (s.znT || 0) > 70){ s.znT = tz; try{ ZN.zFizyki(o.obj, s.wgn, Math.max(s.dvA*1.6, FAUTO.uderzenie || 0), { x:B.vx, y:0, z:B.vz }); }catch(eZ){ ZN.bledy++; console.warn("auto", eZ); } }
       if(B.kontakt){ s.kontaktT = 0.4; pjSkutekKontaktu(o, s); }
       if(dv > 0.6){
         s.uderzT = Math.max(s.uderzT, 0.7 + 0.12*dv);
@@ -46703,6 +46794,7 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
         // po teleporcie rozsuwa sie bez wybuchu i bez darmowej nagrody
         var vPrzed = Math.max(PJ.vPrev || 0, Math.hypot(B.vx0, B.vz0));
         if(dv > 3.0 && vPrzed > 7) pjObrazenia(o, s, 4*(dv - 3)*(dv - 3), "zderzenie");   // stluczka ponizej ~11 km/h bez szkod
+        if(s.dvA > 6.5 && vPrzed > 7 && !s.wrak) pjBryla(o, s, { x:s.dvX, z:s.dvZ });
       }
     }
   }
@@ -46762,10 +46854,12 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
           if(!sB.wrak) sB.uderzT = Math.max(sB.uderzT, 0.7 + 0.12*dv*iB/(iA + iB)*2);
           var gy = groundY(c.px, c.pz) + 0.7;
           pjIskry(c.px, gy, c.pz, Math.min(14, 3 + (dv*2)|0));
-          if(dv > 2 && typeof beep === "function") beep(80 + Math.random()*50, Math.min(0.5, 0.1 + dv*0.03), "sawtooth", Math.min(0.3, 0.06 + dv*0.02));
+          if(dv > 2 && !(typeof Dzwiek !== "undefined" && Dzwiek.szklo) && typeof beep === "function") beep(80 + Math.random()*50, Math.min(0.5, 0.1 + dv*0.03), "sawtooth", Math.min(0.3, 0.06 + dv*0.02));
           var dA = dv*iA/(iA + iB)*2, dB = dv*iB/(iA + iB)*2;
           if(A !== PJ.park && dA > 3) pjObrazenia(A, sA, 4*(dA - 3)*(dA - 3), "zderzenie");
           if(B !== PJ.park && dB > 3) pjObrazenia(B, sB, 4*(dB - 3)*(dB - 3), "zderzenie");
+          if(dA > 2 && !sA.wrak) pjWgniec(A, c.px, c.pz, -nx, -nz, dA); if(dB > 2 && !sB.wrak) pjWgniec(B, c.px, c.pz, nx, nz, dB);
+          if(dv > 2) pjLomot(A, dv); if(A !== PJ.park && !sA.wrak && !sA.B && dA > 8) pjBryla(A, sA, { x:-Jx*iA, z:-Jz*iA }); if(B !== PJ.park && !sB.wrak && !sB.B && dB > 8) pjBryla(B, sB, { x:Jx*iB, z:Jz*iB });
         }
       }
     }
@@ -46953,10 +47047,11 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
     for(var i=0;i<L.length;i++){
       var o = L[i], s = o._pj;
       var dx = o.x - r.x, dz = o.z - r.z, d2 = dx*dx + dz*dz;
+      if(s.wrak){ if(d2 < 420*420) pjWrakKrok(o, s, dt); } else if(s.B) pjBrylaKrok(o, s, dt);
       if(s.kontaktT > 0) s.kontaktT -= dt;
       if(s.skutekCd > 0) s.skutekCd -= dt;
       // odchylanie z ruchu AI (do zderzen)
-      if(!s.wrak && s.uderzT <= 0){ var dh = (o.heading || 0) - s.hPrev; while(dh > Math.PI) dh -= 6.2832; while(dh < -Math.PI) dh += 6.2832; s.w = dh/dt; s.hPrev = o.heading || 0; }
+      if(!s.wrak && !s.B && s.uderzT <= 0){ var dh = (o.heading || 0) - s.hPrev; while(dh > Math.PI) dh -= 6.2832; while(dh < -Math.PI) dh += 6.2832; s.w = dh/dt; s.hPrev = o.heading || 0; }
       // cel dla Uzi
       if(s.cel){
         s.cel.on = pieszoZiemia && !s.wrak && o.obj.visible && d2 < 300*300;
@@ -46980,11 +47075,16 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
           if(s.palT >= 0){ s.palT += dt; if(s.palT > 5.0) pjWybuchAuta(o, s); }
         }
       } else if(s.palT >= 0){ s.palT += dt; if(s.palT > 5.0) pjWybuchAuta(o, s); }
-      if(s.wrak && d2 >= 320*320){ s.wrak.t += dt; if(s.wrak.t > 45) pjOdrodz(o, s); }
+      if(!s.wrak && d2 >= 420*420 && o.obj.userData._zn){ pjBezBryly(o, s); ZN.napraw(o.obj); s.wgn = {}; pjOpony(o, s); if(s.hp > 0) s.hp = s.hpMax; }      // daleko: auto wraca do stanu fabrycznego, pamiec zwolniona
+      if(s.wrak && d2 >= 420*420){ s.wrak.t += dt; if(s.wrak.t > 45) pjOdrodz(o, s); }
     }
     // zderzenia NPC-NPC i z zaparkowanym Priusem
     var P = pjParking(); if(P) blisko.push(P);
+    // koziolkujace auta w zderzeniach z innymi: pozycja i ped wracaja do bryly
+    for(var kb=0;kb<blisko.length;kb++){ var ob = blisko[kb], sb = ob._pj; if(sb.B) sb.Bp = [ob.x, ob.z, ob.vel.x, ob.vel.z, sb.w]; }
     if(blisko.length > 1) pjZderzenia(blisko);
+    for(kb=0;kb<blisko.length;kb++){ ob = blisko[kb]; sb = ob._pj; if(!sb.B || !sb.Bp) continue; var bp = sb.Bp, zm = Math.abs(ob.x - bp[0]) + Math.abs(ob.z - bp[1]) + Math.abs(ob.vel.x - bp[2]) + Math.abs(ob.vel.z - bp[3]); if(zm > 1e-6){ sb.B.p.x += ob.x - bp[0]; sb.B.p.z += ob.z - bp[1]; sb.B.v.x += ob.vel.x - bp[2]; sb.B.v.z += ob.vel.z - bp[3]; sb.B.w.y += sb.w - bp[4]; sb.B.spi = false; sb.uderzT = 0; } sb.Bp = null; }
+    rqBezAuta(dt);
     if(P) pjParkingZapisz(dt);
     // cele powietrzne
     if(pieszoZiemia) pjCeleSamolotow(r);
@@ -46995,6 +47095,437 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
     gra:function(){ return { plane:plane, startPlane:startPlane, ksiezyc:function(){ return moonSceneOn; }, sun:(typeof sun!=="undefined"?sun:null), hemi:(typeof hemi!=="undefined"?hemi:null), scena:scene, kamera:camera, NK:(typeof NK_REGIME !== "undefined" ? NK_REGIME : null), KR:(typeof KR !== "undefined" ? KR : null), carHead:carHead, seba:seba, onFoot:onFoot, PZ:(typeof PZ !== "undefined" ? PZ : null), FAUTO:(typeof FAUTO !== "undefined" ? FAUTO : null), drony:(typeof DRONY !== "undefined" ? DRONY : null), bombers:bombers, RAID:RAID, hajs:hajs }; } }; }catch(e){}
   try{ window.__ev = function(s){ return eval(s); }; }catch(eEv){}   // podglad stanu gry w testach
   // ==== KONIEC POJAZDY-NPC ====
+  // ==== ZNISZCZENIA AUT (2026-12-23) ====
+  // Jeden model zniszczen dla wszystkich samochodow (Prius Seby, radiowozy, Fiaty 125p, Juke Draba, OLObus, auta mafii).
+  // SZKLO nie jest blacha: nigdy sie nie wgniata. Szyba przednia (klejona) peka w pajeczyne od miejsca uderzenia,
+  // potem cala bieleje, a przy mocnym zgniocie wypada. Szyby boczne i tylna (hartowane) rozsypuja sie w kostke, w ramie
+  // zostaja ostre resztki. Klosze lamp tluka sie i gasna. BLACHA gnie sie w miejscu i w kierunku uderzenia, faldy ida
+  // prostopadle do nacisku, lakier zdziera sie do podkladu. Zderzaki, maska i lusterka odpadaja jako bryly sztywne.
+  // Auto uszkodzone dostaje wlasna kopie siatek w ukladzie auta (metry), oryginaly sa ukryte — naprawa = powrot oryginalow.
+  var ZN = (function(){
+    var V3 = THREE.Vector3, UMAX = 0.62, API = { refl:1, bledy:0 };
+    function rnd(a, b){ return a + Math.random()*(b - a); }
+    function gl(a, b, x){ x = Math.max(0, Math.min(1, (x - a)/(b - a))); return x*x*(3 - 2*x); }
+    function naZiemi(){
+      try{ if(moonSceneOn) return false; }catch(e){} try{ if(MARS.on) return false; }catch(e){} try{ if(JOW.on) return false; }catch(e){} try{ if(WEN.on) return false; }catch(e){} try{ if(STN.on) return false; }catch(e){}
+      try{ if(PLU.on) return false; }catch(e){} try{ if(URN.on) return false; }catch(e){} try{ if(MRK.on) return false; }catch(e){} try{ if(HEL.on) return false; }catch(e){} return true; }
+
+    // ---------- rodzaj materialu ----------
+    function rodzaj(m){
+      if(!m || Array.isArray(m)) return "inne"; if(m._zn) return m._zn;
+      var r = "inne";
+      if(m.transparent && !m.map && !m.emissiveMap && m.color && m.opacity < 0.97) r = (m.opacity > 0.3 && m.opacity < 0.7 && m.color.r + m.color.g + m.color.b < 0.6) ? "szyba" : "lampa";
+      else if(m.isMeshPhysicalMaterial && !m.transparent) r = "lakier";
+      m._zn = r; return r;
+    }
+    // lakier: tam, gdzie blacha jest zgnieciona (atrybut aZn), schodzi do podkladu i golej stali
+    function lakierSh(mat){
+      if(!mat || mat._znSh || rodzaj(mat) !== "lakier") return; mat._znSh = 1;
+      var st = mat.onBeforeCompile, baz = THREE.Material.prototype, kk = mat.customProgramCacheKey, kl = "zn|" + (st && st !== baz.onBeforeCompile ? st.toString() : "") + "|" + (kk && kk !== baz.customProgramCacheKey ? kk.call(mat) : "");
+      mat.onBeforeCompile = function(sh, r){ if(st) st.call(this, sh, r);
+        sh.vertexShader = "attribute float aZn; varying float vZn; varying vec3 vZp;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vZn = aZn; vZp = position;");
+        sh.fragmentShader = "varying float vZn; varying vec3 vZp; float znK = 0.0;\nfloat znH(vec3 p){ return fract(sin(dot(p, vec3(12.99, 78.23, 37.72)))*43758.55); }\nfloat znN(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(mix(znH(i), znH(i+vec3(1,0,0)), f.x), mix(znH(i+vec3(0,1,0)), znH(i+vec3(1,1,0)), f.x), f.y), mix(mix(znH(i+vec3(0,0,1)), znH(i+vec3(1,0,1)), f.x), mix(znH(i+vec3(0,1,1)), znH(i+vec3(1,1,1)), f.x), f.y), f.z); }\n" + sh.fragmentShader
+          .replace("#include <color_fragment>", "#include <color_fragment>\n if(vZn > 0.02){ float a = znN(vZp*vec3(7.0,26.0,7.0)), b = znN(vZp*vec3(34.0,150.0,34.0)), c = znN(vZp*3.5); znK = smoothstep(0.775, 0.835, vZn*0.40 + a*0.36 + b*0.29); float g = smoothstep(0.84, 0.92, vZn*0.40 + a*0.36 + b*0.29); vec3 zp = mix(vec3(0.20,0.205,0.21), vec3(0.34,0.35,0.36), b); zp = mix(zp, vec3(0.07,0.055,0.045), g*0.6); diffuseColor.rgb = mix(diffuseColor.rgb*(1.0 - 0.16*vZn*c), zp, znK); }")
+          .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, 0.62, max(znK, vZn*0.25));")
+          .replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\n #ifdef CLEARCOAT\n material.clearcoat *= 1.0 - znK;\n #endif\n"); };
+      mat.customProgramCacheKey = function(){ return kl; };
+      mat.needsUpdate = true;
+    }
+
+    // ---------- siatka w ukladzie auta (wspolna dla aut z jednego szablonu) ----------
+    var PIEC = new WeakMap();
+    function macierz(o, kont){ var M = new THREE.Matrix4(), q = o; while(q && q !== kont){ q.updateMatrix(); M.premultiply(q.matrix); q = q.parent; } return M; }
+    function upiecz(mesh, kont){
+      var g = mesh.geometry, M = macierz(mesh, kont), kl = Array.prototype.map.call(M.elements, function(x){ return x.toFixed(4); }).join(), W = PIEC.get(g);
+      if(!W){ W = {}; PIEC.set(g, W); } if(W[kl]) return W[kl];
+      var z = g; if(g.type === "PlaneGeometry" && g.attributes.position.count <= 4 && Math.max(g.parameters.width, g.parameters.height) > 0.12) z = new THREE.PlaneGeometry(g.parameters.width, g.parameters.height, Math.max(1, Math.ceil(g.parameters.width/0.07)), Math.max(1, Math.ceil(g.parameters.height/0.07)));   // naklejka idzie za blacha
+      var P = z.attributes.position, N = z.attributes.normal, n = P.count, p = new Float32Array(n*3), nn = new Float32Array(n*3), v = new V3(), nm = new THREE.Matrix3().getNormalMatrix(M), od = M.determinant() < 0;
+      for(var i=0;i<n;i++){ v.fromBufferAttribute(P, i).applyMatrix4(M); p[i*3] = v.x; p[i*3+1] = v.y; p[i*3+2] = v.z; if(N){ v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); nn[i*3] = v.x; nn[i*3+1] = v.y; nn[i*3+2] = v.z; } }
+      var I = z.index, il = I ? I.count : n, ind = new Uint32Array(il); for(i=0;i<il;i+=3){ ind[i] = I ? I.getX(i) : i; ind[i+1] = I ? I.getX(i + (od ? 2 : 1)) : i + (od ? 2 : 1); ind[i+2] = I ? I.getX(i + (od ? 1 : 2)) : i + (od ? 1 : 2); }
+      var B = { n:n, P:p, N:nn, I:ind, at:{} }; ["uv", "color", "aM"].forEach(function(k){ var a = z.attributes[k]; if(a) B.at[k] = { a:a.array instanceof Float32Array && !a.isInterleavedBufferAttribute ? a.array : Float32Array.from(a.array), s:a.itemSize, nz:a.normalized }; });
+      W[kl] = B; return B;
+    }
+    // sklejenie wierzcholkow o tym samym polozeniu (0,3 mm): do gladkich normalnych i do podzialu na szyby
+    function zespol(B){
+      if(B.w) return B.w; var n = B.n, P = B.P, r = 1; while(r < n*2) r <<= 1; var T = new Int32Array(r).fill(-1), w = new Int32Array(n), kx = new Int32Array(n), ky = new Int32Array(n), kz = new Int32Array(n), ile = 0, rep = [];
+      for(var i=0;i<n;i++){ kx[i] = Math.round(P[i*3]*3300); ky[i] = Math.round(P[i*3+1]*3300); kz[i] = Math.round(P[i*3+2]*3300); var h = (Math.imul(kx[i], 73856093) ^ Math.imul(ky[i], 19349663) ^ Math.imul(kz[i], 83492791)) & (r - 1);
+        for(;;){ var j = T[h]; if(j < 0){ T[h] = i; w[i] = ile++; rep.push(i); break; } if(kx[j] === kx[i] && ky[j] === ky[i] && kz[j] === kz[i]){ w[i] = w[j]; break; } h = (h + 1) & (r - 1); } }
+      B.w = w; B.wn = ile; return w;
+    }
+    function skladowe(B){                              // osobne kawalki siatki: [ [nr trojkata...], ... ]
+      if(B.sk) return B.sk; var w = zespol(B), par = new Int32Array(B.wn), i; for(i=0;i<B.wn;i++) par[i] = i;
+      function f(a){ while(par[a] !== a){ par[a] = par[par[a]]; a = par[a]; } return a; }
+      for(i=0;i<B.I.length;i+=3){ var a = f(w[B.I[i]]), b = f(w[B.I[i+1]]); if(a !== b) par[b] = a; b = f(w[B.I[i+2]]); a = f(a); if(a !== b) par[b] = a; }
+      var K = {}; for(i=0;i<B.I.length;i+=3){ var q = f(w[B.I[i]]); (K[q] || (K[q] = [])).push(i/3); }
+      return B.sk = Object.keys(K).map(function(k){ return K[k]; });
+    }
+
+    // ---------- przygotowanie auta ----------
+    function geoZ(B, P, N, I, zn){
+      var g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(P, 3)); g.setAttribute("normal", new THREE.BufferAttribute(N, 3));
+      for(var k in B.at) g.setAttribute(k, new THREE.BufferAttribute(B.at[k].a, B.at[k].s, B.at[k].nz)); if(zn) g.setAttribute("aZn", new THREE.BufferAttribute(zn, 1)); g.setIndex(new THREE.BufferAttribute(I, 1)); return g;
+    }
+    function siatka(Z, geo, mat, wz, ro){ var m = new THREE.Mesh(geo, mat); m.frustumCulled = false; if(wz){ m.castShadow = wz.castShadow; m.receiveShadow = wz.receiveShadow; m.renderOrder = wz.renderOrder; m.onBeforeRender = wz.onBeforeRender; if(wz.userData.isBody) m.userData.isBody = true; } if(ro != null) m.renderOrder = ro; m.userData._pjBezBryly = 1; m.userData._zn = 1; Z.grupa.add(m); return m; }
+    function model(obj){
+      var Z = obj.userData._zn; if(Z) return Z;
+      if(typeof pjBoxLok === "function") pjBoxLok(obj);                              // obrys liczony z calego auta, zanim cokolwiek zniknie
+      var kont = obj.userData.nadwozie || obj, box = obj.userData._pjBox || new THREE.Box3(new V3(-0.86, 0, -2.22), new V3(0.86, 1.5, 2.22));
+      Z = { obj:obj, kont:kont, box:box, R:[], szyby:[], lampy:[], dent:[], ukryte:[], sprajty:[], czesci:{}, grupa:new THREE.Group(), prius:!!obj.userData.isPrius || obj.name === "RADIOWOZ_PRIUS", dziury:null, t:0 };
+      var pom = new Set(), L = [], i; (obj.userData.wheels || []).forEach(function(w){ pom.add(w); }); if(obj.userData.taxiSign) pom.add(obj.userData.taxiSign);
+      (function idz(o){ if(pom.has(o) || o.userData._znPomin || (!o.visible && !o._wydInst && o !== obj)) return; if(o.isSprite) Z.sprajty.push(o); if(o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && !Array.isArray(o.material) && o.geometry && o.geometry.attributes.position && !(typeof shadowMat !== "undefined" && o.material === shadowMat)) L.push(o); for(var k=0;k<o.children.length;k++) idz(o.children[k]); })(obj);
+      L.forEach(function(o){
+        var mat = o.userData._pjOrig || o.material, r = rodzaj(mat), B = upiecz(o, kont); if(!B.I.length) return;
+        if(r === "szyba"){ skladowe(B).forEach(function(T){ szybaNowa(Z, B, T, o, mat); }); ukryj(Z, o); return; }
+        if(r === "lakier") lakierSh(mat);
+        var P = new Float32Array(B.P), N = new Float32Array(B.N), zn = r === "lakier" ? new Float32Array(B.n) : null, q = { B:B, P0:B.P, N0:B.N, I:new Uint32Array(B.I), n:B.n, P:P, N:N, zn:zn, rodz:r, mat:mat, l:[] };
+        q.m = siatka(Z, geoZ(B, P, N, q.I, zn), o.material, o); if(o.userData._pjOrig) q.m.userData._pjOrig = o.userData._pjOrig; Z.R.push(q); ukryj(Z, o);
+        if(r === "lampa") skladowe(B).forEach(function(T){ lampaNowa(Z, q, T); }); else if(B.at.aM) lampyAut(Z, q);
+      });
+      kont.add(Z.grupa); obj.userData._zn = Z; blisko(Z); return Z;
+    }
+    // radiowozy rysuje wspolna pula instancji (WYD.inst): uszkodzona sztuka wypada z niej przez _znUkryj
+    function ukryj(Z, o){ o._znUkryj = 1; if(!o._wydInst) o.visible = false; Z.ukryte.push(o); }
+    // szyba = osobna tafla
+    function szybaNowa(Z, B, T, o, mat){
+      var m = new Map(), P = [], N = [], I = [], i, c = new V3(), nn = new V3(), pole = 0, A = new V3(), Bb = new V3(), C = new V3(), Q = new V3(), bx = new THREE.Box3();
+      T.forEach(function(t){ for(var e=0;e<3;e++){ var j = B.I[t*3+e], k = m.get(j); if(k === undefined){ k = P.length/3; m.set(j, k); P.push(B.P[j*3], B.P[j*3+1], B.P[j*3+2]); N.push(B.N[j*3], B.N[j*3+1], B.N[j*3+2]); } I.push(k); }
+        i = I.length - 3; A.fromArray(P, I[i]*3); Bb.fromArray(P, I[i+1]*3); C.fromArray(P, I[i+2]*3); Q.copy(Bb).sub(A).cross(C.clone().sub(A)); var S = Q.length()/2; pole += S; nn.add(Q); c.addScaledVector(A, S/3).addScaledVector(Bb, S/3).addScaledVector(C, S/3); bx.expandByPoint(A).expandByPoint(Bb).expandByPoint(C); });
+      if(pole < 0.004) return; c.multiplyScalar(1/pole); nn.normalize(); var sr = new V3(0, (Z.box.min.y + Z.box.max.y)/2, 0); if(nn.dot(c.clone().sub(sr)) < 0) nn.negate();
+      var przod = nn.z > 0.3 && c.z > 0 && bx.max.x - bx.min.x > 0.8, S0 = { P:P, N:N, I:I, c:c, n:nn, pole:pole, bx:bx, klej:przod, stan:0, kule:0, napr:0, o:o, mat:mat, pek:[], zost:null };
+      // rama: krawedzie bez sasiada
+      var B2 = { n:P.length/3, P:P, I:I }, w = zespol(B2), E = new Map(); for(i=0;i<I.length;i++){ var a = I[i], b = I[i - i%3 + (i+1)%3], x = w[a], y = w[b], kl = x < y ? x*70000 + y : y*70000 + x; if(E.has(kl)) E.set(kl, null); else E.set(kl, [a, b]); }
+      S0.rama = []; E.forEach(function(e){ if(e) S0.rama.push(P[e[0]*3], P[e[0]*3+1], P[e[0]*3+2], P[e[1]*3], P[e[1]*3+1], P[e[1]*3+2]); });
+      S0.m = siatka(Z, taflaGeo(S0), mat, o); Z.szyby.push(S0);
+    }
+    function taflaGeo(S){ var g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(S.P, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(S.N, 3)); g.setIndex(S.I); return g; }
+    function lampaNowa(Z, q, T){
+      var c = new V3(), bx = new THREE.Box3(), v = new V3(), k = 0; T.forEach(function(t){ for(var e=0;e<3;e++){ v.fromArray(q.P0, q.I[t*3+e]*3); c.add(v); bx.expandByPoint(v); k++; } }); c.multiplyScalar(1/k);
+      Z.lampy.push({ q:q, T:T, c:c, bx:bx, r:Math.max(0.06, bx.getSize(v).length()/2), kol:q.mat.color, stan:0, przod:c.z > 0, lewa:c.x > 0, swiatlo:c.y < 1.0 && Math.abs(c.x) > 0.3 });
+    }
+    // auta NPC: lampy to swiecace wierzcholki wspolnej siatki (aM.z)
+    function lampyAut(Z, q){
+      var A = q.B.at.aM.a, G = {}, zg = Math.max(Z.box.max.z, -Z.box.min.z)*0.62; for(var i=0;i<q.n;i++){ if(A[i*3+2] < 0.35) continue; var x = q.P0[i*3], y = q.P0[i*3+1], z = q.P0[i*3+2]; if(Math.abs(z) < zg || Math.abs(x) < 0.2) continue; var k = (x > 0 ? 1 : 0) + (z > 0 ? 2 : 0), g = G[k] || (G[k] = { w:[], c:new V3(), bx:new THREE.Box3() }); g.w.push(i); g.c.x += x; g.c.y += y; g.c.z += z; g.bx.expandByPoint(new V3(x, y, z)); }
+      for(var k2 in G){ var L = G[k2]; L.c.multiplyScalar(1/L.w.length); Z.lampy.push({ q:q, wierz:L.w, c:L.c, bx:L.bx, r:Math.max(0.08, Math.min(0.35, L.bx.getSize(new V3()).length()/2)), kol:new THREE.Color(L.c.z > 0 ? 0xf4f8ff : 0xc01014), stan:0, przod:L.c.z > 0, lewa:L.c.x > 0, swiatlo:true }); }
+    }
+    // blacha tuz przy calej szybie trzyma rame: gnie sie dopiero, gdy szyba peknie
+    function blisko(Z){
+      if(Z.R.every(function(q){ return q.B._sf && q.B._ns === Z.szyby.length; })){ Z.R.forEach(function(q){ q.sf = q.B._sf; q.sn = q.B._sn; }); return; }      // drugi egzemplarz tego samego modelu
+      Z.R.forEach(function(q){ q.sf = new Float32Array(q.n).fill(1); q.sn = new Int8Array(q.n).fill(-1); });
+      Z.szyby.forEach(function(S, s){ var b = S.bx.clone().expandByScalar(0.22), pts = [], i, kr = Math.max(1, Math.floor(S.rama.length/6/70)); for(i=0;i<S.rama.length;i+=6*kr) pts.push(S.rama[i], S.rama[i+1], S.rama[i+2]); kr = Math.max(1, Math.floor(S.P.length/3/50)); for(i=0;i<S.P.length;i+=3*kr) pts.push(S.P[i], S.P[i+1], S.P[i+2]);
+        Z.R.forEach(function(q){ var P = q.P0; for(var i=0;i<q.n;i++){ var x = P[i*3], y = P[i*3+1], z = P[i*3+2]; if(x < b.min.x || x > b.max.x || y < b.min.y || y > b.max.y || z < b.min.z || z > b.max.z) continue; var m = 9; for(var k=0;k<pts.length;k+=3){ var dx = pts[k]-x, dy = pts[k+1]-y, dz = pts[k+2]-z, d = dx*dx + dy*dy + dz*dz; if(d < m) m = d; } var f = gl(0.03, 0.24, Math.sqrt(m)); if(f < q.sf[i]){ q.sf[i] = f; q.sn[i] = s; } } }); });
+      Z.R.forEach(function(q){ q.B._sf = q.sf; q.B._sn = q.sn; q.B._ns = Z.szyby.length; });
+    }
+
+    // ---------- wgniecenia ----------
+    // uderzenie: punkt p (na poszyciu), kierunek n (do srodka auta), glebokosc d, promien R; ten sam klucz = to samo wgniecenie, poglebiane
+    function waga(D, x, y, z){ var rx = x - D.x, ry = y - D.y, rz = z - D.z, s = rx*D.nx + ry*D.ny + rz*D.nz, l2 = rx*rx + ry*ry + rz*rz - s*s; if(l2 >= D.R*D.R || s >= D.L || s < -0.7) return 0; var q = 1 - l2/(D.R*D.R); return q*q*(3 - 2*q)*(s > 0 ? 1 - s/D.L : 1); }
+    function pole(Z, x, y, z, out){                         // przesuniecie blachy w dowolnym punkcie auta
+      var X = 0, Y = 0, W = 0, u = 0; for(var i=0;i<Z.dent.length;i++){ var D = Z.dent[i], w = waga(D, x, y, z); if(w <= 0) continue; var a = w*D.d; X += D.nx*a; Y += D.ny*a; W += D.nz*a; u = Math.max(u, D.d*Math.sqrt(w)); }
+      var l = Math.hypot(X, Y, W); if(l > u && l > 0){ X *= u/l; Y *= u/l; W *= u/l; l = u; } out.x = X; out.y = Y; out.z = W; return l;
+    }
+    // liczone na linii nacisku, zeby poszycie, tapicerka i wzmocnienia pod nim giely sie razem
+    function falda(x, y, z, a, b, c){ var l2 = a*a + b*b + c*c; if(l2 > 1e-9){ var s = (x*a + y*b + z*c)/l2; x -= s*a; y -= s*b; z -= s*c; } return 0.84 + 0.30*rqFala(x*3.6 + 40, y*3.6, z*3.6) + 0.10*(Math.abs(rqFala(x*8.5 + 93, y*8.5, z*8.5) - 0.5)*2 - 0.4); }
+    // faldy harmonijkowe: blacha sciskana wzdluz kierunku uderzenia (jednostkowy ux,uy,uz) zagina sie w ostre grzbiety w poprzek
+    function harm(x, y, z, ux, uy, uz){ var s = (x*ux + y*uy + z*uz)*5.2 + 2.2*rqFala(x*2.4 + 70, y*2.4 + 11, z*2.4 + 23), t = s - Math.floor(s); return (t < 0.5 ? t*2 : 2 - t*2) - 0.5; }
+    function dodaj(Z, u, kl){
+      var l = Math.hypot(u.nx, u.ny, u.nz) || 1, D = null, i; for(i=0;i<Z.dent.length;i++) if(kl != null && Z.dent[i].kl === kl){ D = Z.dent[i]; break; }
+      if(D){ if(u.d <= D.d + 0.004) return false; D.d = Math.min(UMAX, u.d); Z.stare = 1; return true; }
+      if(u.d < 0.006) return false;
+      if(Z.dent.length >= 44){ var m = 0; for(i=1;i<Z.dent.length;i++) if(Z.dent[i].d < Z.dent[m].d) m = i; if(Z.dent[m].d >= u.d) return false; Z.dent.splice(m, 1); }
+      D = { kl:kl == null ? "x" + (Z.nr = (Z.nr || 0) + 1) : kl, x:u.x, y:u.y, z:u.z, nx:u.nx/l, ny:u.ny/l, nz:u.nz/l, d:Math.min(UMAX, u.d), R:u.R || 0.8, l:null }; D.L = 0.55 + D.R*0.45; D.l = Z.R.map(function(q){ return lista(q, D); }); Z.dent.push(D); Z.stare = 1; return true;
+    }
+    function lista(q, D){ var I = [], W = [], P = q.P0; for(var i=0;i<q.n;i++){ var x = P[i*3] - D.x, y = P[i*3+1] - D.y, z = P[i*3+2] - D.z, s = x*D.nx + y*D.ny + z*D.nz; if(s >= D.L || s < -0.7) continue; var l2 = x*x + y*y + z*z - s*s; if(l2 >= D.R*D.R) continue; var k = 1 - l2/(D.R*D.R); I.push(i); W.push(k*k*(3 - 2*k)*(s > 0 ? 1 - s/D.L : 1)); } return { i:Uint32Array.from(I), w:Float32Array.from(W) }; }
+    var _n0 = new Float32Array(0), _n1 = _n0;
+    function swiezo(Z){ if(Z.stare){ Z.stare = 0; przelicz(Z); } }
+    function przelicz(Z){
+      Z.stare = 0;
+      for(var r=0;r<Z.R.length;r++){
+        var q = Z.R[r], n = q.n, k, i, j, jest = false; if(!q.D){ q.D = new Float32Array(n*3); q.U = new Float32Array(n); } q.D.fill(0); q.U.fill(0);
+        for(j=0;j<Z.dent.length;j++){ var D = Z.dent[j], L = D.l[r]; if(!L.i.length) continue; jest = true; for(k=0;k<L.i.length;k++){ i = L.i[k]; var a = L.w[k]*D.d, u = D.d*Math.sqrt(L.w[k]); q.D[i*3] += D.nx*a; q.D[i*3+1] += D.ny*a; q.D[i*3+2] += D.nz*a; if(u > q.U[i]) q.U[i] = u; } }
+        if(!jest && !q.ruszona) continue; q.ruszona = jest;
+        var P0 = q.P0, N0 = q.N0, P = q.P, N = q.N;
+        for(i=0;i<n;i++){ var i3 = i*3, um = q.U[i]; if(um <= 0){ if(q.zn) q.zn[i] = 0; P[i3] = P0[i3]; P[i3+1] = P0[i3+1]; P[i3+2] = P0[i3+2]; N[i3] = N0[i3]; N[i3+1] = N0[i3+1]; N[i3+2] = N0[i3+2]; continue; }
+          var dx = q.D[i3], dy = q.D[i3+1], dz = q.D[i3+2], l = Math.hypot(dx, dy, dz), sk = l > um ? um/l : 1; l *= sk;
+          if(q.sn[i] >= 0 && Z.szyby[q.sn[i]] && Z.szyby[q.sn[i]].stan < 2){ var gr = 0.010 + q.sf[i]*l; if(gr < l){ sk *= gr/l; l = gr; } }
+          var x = P0[i3], y = P0[i3+1], z = P0[i3+2], f = falda(x, y, z, dx, dy, dz)*sk, ll0 = Math.hypot(dx, dy, dz) || 1, w = q.rodz !== "lakier" ? 0 : Math.min(0.036, l*0.17)*harm(x, y, z, dx/ll0, dy/ll0, dz/ll0)*(1 - Math.abs((N0[i3]*dx + N0[i3+1]*dy + N0[i3+2]*dz)/ll0)*0.6);
+          P[i3] = x + dx*f + N0[i3]*w; P[i3+1] = Math.max(Math.min(y, 0.06), y + dy*f + N0[i3+1]*w); P[i3+2] = z + dz*f + N0[i3+2]*w; if(q.zn) q.zn[i] = Math.min(1, l/0.30); }
+        // normalne: rzezbione + zmiana kierunku zgniecionych trojkatow
+        var wz = zespol(q.B), nw = q.B.wn*3; if(_n0.length < nw){ _n0 = new Float32Array(nw); _n1 = new Float32Array(nw); } _n0.fill(0, 0, nw); _n1.fill(0, 0, nw); var I = q.I, U = q.U;
+        for(k=0;k<I.length;k+=3){ var A = I[k], B = I[k+1], C = I[k+2]; if(U[A] <= 0 && U[B] <= 0 && U[C] <= 0) continue; norma(P0, A, B, C, wz, _n0); norma(P, A, B, C, wz, _n1); }
+        for(i=0;i<n;i++){ if(U[i] <= 0) continue; var g3 = wz[i]*3, b3 = i*3, l0 = Math.hypot(_n0[g3], _n0[g3+1], _n0[g3+2]) || 1, l1 = Math.hypot(_n1[g3], _n1[g3+1], _n1[g3+2]) || 1, X = N0[b3] + _n1[g3]/l1 - _n0[g3]/l0, Y = N0[b3+1] + _n1[g3+1]/l1 - _n0[g3+1]/l0, W = N0[b3+2] + _n1[g3+2]/l1 - _n0[g3+2]/l0, ll = Math.hypot(X, Y, W) || 1; N[b3] = X/ll; N[b3+1] = Y/ll; N[b3+2] = W/ll; }
+        var ga = q.m.geometry.attributes; ga.position.needsUpdate = true; ga.normal.needsUpdate = true; if(ga.aZn) ga.aZn.needsUpdate = true;
+      }
+      Z.szyby.forEach(function(S){ if(S.zost) resztkiUloz(Z, S); else if(S.stan === 2) taflaUgnij(Z, S); });
+      for(var c in Z.czesci){ var cz = Z.czesci[c]; if(cz.uchyl) cz.uchyl(); }
+    }
+    function norma(P, a, b, c, w, o){ a *= 3; b *= 3; c *= 3; var ux = P[b]-P[a], uy = P[b+1]-P[a+1], uz = P[b+2]-P[a+2], vx = P[c]-P[a], vy = P[c+1]-P[a+1], vz = P[c+2]-P[a+2], x = uy*vz - uz*vy, y = uz*vx - ux*vz, z = ux*vy - uy*vx, i = w[a/3]*3; o[i] += x; o[i+1] += y; o[i+2] += z; i = w[b/3]*3; o[i] += x; o[i+1] += y; o[i+2] += z; i = w[c/3]*3; o[i] += x; o[i+1] += y; o[i+2] += z; }
+
+    // ---------- tekstury pekniec ----------
+    var TEX = {};
+    function linia(c, p, q, w, a){ c.lineWidth = w + 1.2; c.strokeStyle = "rgba(8,14,16," + (a*0.55).toFixed(3) + ")"; c.beginPath(); c.moveTo(p[0] + 1.6, p[1] + 1.6); c.lineTo(q[0] + 1.6, q[1] + 1.6); c.stroke(); c.lineWidth = w; c.strokeStyle = "rgba(232,244,244," + a.toFixed(3) + ")"; c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(q[0], q[1]); c.stroke(); }
+    function texPajak(k){
+      if(TEX["p" + k]) return TEX["p" + k]; var S = 1024, cv = document.createElement("canvas"); cv.width = cv.height = S; var c = cv.getContext("2d"), n = 19 + k*4, pr = [], i, j, H = S/2; c.lineCap = "round";
+      for(i=0;i<n;i++){ var a = (i + rnd(-0.32, 0.32))/n*Math.PI*2, L = (i % 3 === 0 ? rnd(0.75, 1) : rnd(0.28, 0.72))*H*0.97, pk = [], b = a; for(var r=0;r<=L;r+=rnd(14, 34)){ b += rnd(-0.045, 0.045)*(1 + 30/(r + 30)); pk.push([r, b]); } pr.push({ L:L, p:pk }); }
+      function pkt(R, r){ var p = R.p; for(var i=1;i<p.length;i++) if(p[i][0] >= r){ var f = (r - p[i-1][0])/(p[i][0] - p[i-1][0]), b = p[i-1][1] + (p[i][1] - p[i-1][1])*f; return [H + Math.cos(b)*r, H + Math.sin(b)*r]; } b = p[p.length-1][1]; return [H + Math.cos(b)*r, H + Math.sin(b)*r]; }
+      pr.forEach(function(R){ for(var i=1;i<R.p.length;i++){ var u = R.p[i][0]/R.L; linia(c, pkt(R, R.p[i-1][0]), pkt(R, R.p[i][0]), 2.6 - 1.5*u, 0.95 - 0.60*u); if(Math.random() < 0.10 && R.p[i][0] > 60){ var q = pkt(R, R.p[i][0]), al = R.p[i][1] + (Math.random() < 0.5 ? 1 : -1)*rnd(0.35, 0.8), d = rnd(30, 110), q2 = [q[0] + Math.cos(al)*d*0.5 + rnd(-6, 6), q[1] + Math.sin(al)*d*0.5 + rnd(-6, 6)]; linia(c, q, q2, 1.5, 0.6); linia(c, q2, [q[0] + Math.cos(al)*d, q[1] + Math.sin(al)*d], 1.0, 0.35); } } });
+      for(var ri=16;ri<H*0.9;ri*=1.30) for(i=0;i<n;i++){ var A = pr[i], B = pr[(i+1)%n]; if(ri*1.05 > Math.min(A.L, B.L) || Math.random() > 1.02 - ri/H*0.95) continue; var p1 = pkt(A, ri*rnd(0.93, 1.07)), p2 = pkt(B, ri*rnd(0.93, 1.07)), m = [(p1[0]+p2[0])/2 + rnd(-5, 5), (p1[1]+p2[1])/2 + rnd(-5, 5)]; linia(c, p1, m, 1.7, 0.85 - 0.5*ri/H); linia(c, m, p2, 1.7, 0.85 - 0.5*ri/H); if(Math.random() < 0.35){ var p3 = pkt(A, ri*1.26); c.fillStyle = "rgba(225,240,240," + rnd(0.06, 0.26)*(1 - ri/H) + ")"; c.beginPath(); c.moveTo(p1[0], p1[1]); c.lineTo(p2[0], p2[1]); c.lineTo(p3[0], p3[1]); c.fill(); } }
+      for(j=0;j<170;j++){ var t = Math.random()*6.28, q0 = Math.pow(Math.random(), 1.8)*62; c.fillStyle = "rgba(238,248,248," + rnd(0.2, 0.75) + ")"; c.beginPath(); for(i=0;i<3;i++) c.lineTo(H + Math.cos(t)*q0 + rnd(-8, 8), H + Math.sin(t)*q0 + rnd(-8, 8)); c.fill(); }
+      var tx = new THREE.CanvasTexture(cv); tx.anisotropy = 8; return TEX["p" + k] = tx;
+    }
+    function texSiec(){                                      // cala tafla popekana: komorki kilka cm, iskrzace scianki
+      if(TEX.s) return TEX.s; var S = 1024, G = 24, cv = document.createElement("canvas"); cv.width = cv.height = S; var c = cv.getContext("2d"), P = [], i, j; c.fillStyle = "rgba(205,222,224,0.20)"; c.fillRect(0, 0, S, S);
+      for(j=0;j<G;j++) for(i=0;i<G;i++) P.push([(i + rnd(0.12, 0.88))/G*S, (j + rnd(0.12, 0.88))/G*S]); function p(i, j){ var q = P[((j+G)%G)*G + (i+G)%G]; return [q[0] + (i >= G ? S : i < 0 ? -S : 0), q[1] + (j >= G ? S : j < 0 ? -S : 0)]; }
+      for(j=-1;j<G;j++) for(i=-1;i<G;i++){ var a = p(i, j), b = p(i+1, j), d = p(i, j+1), e = p(i+1, j+1); [[a, b, e], [a, e, d]].forEach(function(t){ c.fillStyle = Math.random() < 0.5 ? "rgba(240,250,250," + rnd(0, 0.34) + ")" : "rgba(20,30,32," + rnd(0, 0.18) + ")"; c.beginPath(); t.forEach(function(q){ c.lineTo(q[0], q[1]); }); c.fill(); }); linia(c, a, b, 1.2, 0.72); linia(c, a, d, 1.2, 0.72); if(Math.random() < 0.6) linia(c, a, e, 0.9, 0.5); }
+      var tx = new THREE.CanvasTexture(cv); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.anisotropy = 8; return TEX.s = tx;
+    }
+    var MAT = {};
+    function matPek(k){ if(MAT[k]) return MAT[k]; return MAT[k] = new THREE.MeshStandardMaterial({ map:k === "s" ? texSiec() : texPajak(k), transparent:true, depthWrite:false, side:THREE.DoubleSide, roughness:0.30, metalness:0, polygonOffset:true, polygonOffsetFactor:-2, polygonOffsetUnits:-2 }); }
+
+    // ---------- szyby ----------
+    function rzut(S, p){                                       // najblizszy punkt tafli (srodek trojkata lub wierzcholek)
+      var b = 1e9, r = new V3(), P = S.P; for(var i=0;i<P.length;i+=3){ var d = Math.pow(P[i]-p.x, 2) + Math.pow(P[i+1]-p.y, 2) + Math.pow(P[i+2]-p.z, 2); if(d < b){ b = d; r.set(P[i], P[i+1], P[i+2]); } } return r;
+    }
+    function osie(S){ if(S.u) return; var u = new V3(1, 0, 0); if(Math.abs(S.n.x) > 0.8) u.set(0, 0, 1); u.addScaledVector(S.n, -u.dot(S.n)).normalize(); S.u = u; S.w = new V3().crossVectors(S.n, u).normalize(); }
+    function nakladka(Z, S, c, sr, k, pow, kat){                   // popekanie: tafla z rzutowana tekstura, 3 mm nad szklem
+      osie(S); var g = S.m.geometry, P = g.attributes.position.array, N = g.attributes.normal.array, n = P.length/3, p = new Float32Array(n*3), uv = new Float32Array(n*2), ka = kat == null ? Math.random()*6.28 : kat, ca = Math.cos(ka), sa = Math.sin(ka);
+      for(var i=0;i<n;i++){ var zw = N[i*3]*S.n.x + N[i*3+1]*S.n.y + N[i*3+2]*S.n.z < 0 ? -1 : 1; for(var e=0;e<3;e++) p[i*3+e] = P[i*3+e] + N[i*3+e]*0.003*zw; var x = P[i*3]-c.x, y = P[i*3+1]-c.y, z = P[i*3+2]-c.z, a = (x*S.u.x + y*S.u.y + z*S.u.z)/sr, b = (x*S.w.x + y*S.w.y + z*S.w.z)/sr; uv[i*2] = a*ca - b*sa + (pow ? 0 : 0.5); uv[i*2+1] = a*sa + b*ca + (pow ? 0 : 0.5); }
+      var o = new THREE.BufferGeometry(); o.setAttribute("position", new THREE.BufferAttribute(p, 3)); o.setAttribute("normal", g.attributes.normal.clone()); o.setAttribute("uv", new THREE.BufferAttribute(uv, 2)); o.setIndex(g.index.clone()); var m = siatka(Z, o, matPek(k), null, 3); m.userData.c = c; m.userData.arg = [c, sr, k, pow, ka]; S.pek.push(m); return m;
+    }
+    function dziel(S, kr){                                     // drobniejsza tafla (krawedzie <= kr)
+      var P = [], N = [], I = [], A = S.P, B = S.N, T = S.I; for(var t=0;t<T.length;t+=3){ var a = T[t]*3, b = T[t+1]*3, c = T[t+2]*3, L = Math.max(Math.hypot(A[a]-A[b], A[a+1]-A[b+1], A[a+2]-A[b+2]), Math.hypot(A[c]-A[b], A[c+1]-A[b+1], A[c+2]-A[b+2]), Math.hypot(A[a]-A[c], A[a+1]-A[c+1], A[a+2]-A[c+2])), n = Math.min(24, Math.max(1, Math.ceil(L/kr))), bz = P.length/3, wi = [];
+        for(var i=0;i<=n;i++){ wi.push(P.length/3); for(var j=0;j<=n-i;j++){ var u = i/n, v = j/n, w = 1-u-v; for(var e=0;e<3;e++){ P.push(A[a+e]*w + A[b+e]*u + A[c+e]*v); N.push(B[a+e]*w + B[b+e]*u + B[c+e]*v); } } }
+        for(i=0;i<n;i++) for(j=0;j<n-i;j++){ I.push(wi[i]+j, wi[i+1]+j, wi[i]+j+1); if(j < n-i-1) I.push(wi[i+1]+j, wi[i+1]+j+1, wi[i]+j+1); } }
+      return { P:P, N:N, I:I };
+    }
+    function taflaUgnij(Z, S){                                 // szyba klejona po peknieciu: folia trzyma, tafla idzie za zgnieciona rama
+      var D = new V3(), P = S.m.geometry.attributes.position.array; for(var i=0;i<P.length;i+=3){ var l = pole(Z, S.P[i], S.P[i+1], S.P[i+2], D), f = l > 0 ? falda(S.P[i], S.P[i+1], S.P[i+2], D.x, D.y, D.z) : 0; P[i] = S.P[i] + D.x*f; P[i+1] = S.P[i+1] + D.y*f; P[i+2] = S.P[i+2] + D.z*f; }
+      S.m.geometry.attributes.position.needsUpdate = true; var st = S.pek; S.pek = []; st.forEach(function(m){ Z.grupa.remove(m); m.geometry.dispose(); var a = m.userData.arg; if(a) nakladka(Z, S, a[0], a[1], a[2], a[3], a[4]); });
+    }
+    function pekPrzod(Z, S, p, sr){                            // stan 1: kolejna gwiazda pekniec
+      if(S.stan >= 2) return; if(S.pek.length >= 6){ bialaSzyba(Z, S); return; } S.stan = 1; nakladka(Z, S, rzut(S, p), sr, (Math.random()*3)|0, false); dzwiek(Z, S.c, "peka", Math.min(1, sr));
+    }
+    function bialaSzyba(Z, S){                                  // stan 2: cala popekana i mleczna
+      if(S.stan >= 2) return; S.stan = 2; var d = dziel(S, 0.07); S.P = d.P; S.N = d.N; S.I = d.I; S.m.geometry.dispose(); S.m.geometry = taflaGeo(S); var m = S.mat.clone(); m.color.setHex(0x46565a); m.opacity = Math.min(0.72, S.mat.opacity + 0.16); m.roughness = 0.28; m._zn = "szyba"; S.m.material = m;
+      if(!S.pek.length) nakladka(Z, S, rzut(S, S.c.clone().addScaledVector(new V3(0, -1, 0), 0.15)), 1.2, 0, false); nakladka(Z, S, S.c, 0.85, "s", true); dzwiek(Z, S.c, "peka", 1); taflaUgnij(Z, S);
+    }
+    function rozbij(Z, S, v, sila){                             // szyba wypada: kostka szkla i ostre resztki w ramie
+      if(S.stan >= 9) return; S.stan = 9; Z.grupa.remove(S.m); S.pek.forEach(function(m){ Z.grupa.remove(m); m.geometry.dispose(); }); S.pek = [];
+      odlamki(Z, S, null, Math.min(170, Math.round(40 + S.pole*190)), v, S.klej ? 0.030 : 0.017, null, sila); resztki(Z, S); dzwiek(Z, S.c, "sypie", Math.min(1, 0.45 + S.pole*0.6));
+    }
+    function doRamy(R, x, y, z){ var b = 1e9, s = 0; for(var i=0;i<R.length;i+=6){ var ax = R[i], ay = R[i+1], az = R[i+2], bx = R[i+3]-ax, by = R[i+4]-ay, bz = R[i+5]-az, t = ((x-ax)*bx + (y-ay)*by + (z-az)*bz)/(bx*bx + by*by + bz*bz + 1e-12); t = t < 0 ? 0 : t > 1 ? 1 : t; var X = x-ax-bx*t, Y = y-ay-by*t, W = z-az-bz*t, d = X*X + Y*Y + W*W; if(d < b){ b = d; s = i; doRamy.x = ax+bx*t; doRamy.y = ay+by*t; doRamy.z = az+bz*t; } } return Math.sqrt(b); }
+    function resztki(Z, S){
+      var d = dziel(S, 0.032), F = [], P = d.P, i, o = { P:[], N:[], I:[] }; for(i=0;i<P.length;i+=3){ var r = doRamy(S.rama, P[i], P[i+1], P[i+2]), a = rqFala(doRamy.x*17 + 5, doRamy.y*17 + 50, doRamy.z*17 + 90), b = rqFala(doRamy.x*41 + 15, doRamy.y*41 + 5, doRamy.z*41 + 9); F.push(r - (0.006 + 0.13*Math.pow(Math.max(0, a - 0.42)/0.58, 1.6) + 0.022*b*b)); }
+      function w(i){ for(var e=0;e<3;e++){ o.P.push(P[i*3+e]); o.N.push(d.N[i*3+e]); } return o.P.length/3 - 1; } function m(i, j){ var f = F[i]/(F[i] - F[j]); for(var e=0;e<3;e++){ o.P.push(P[i*3+e] + (P[j*3+e] - P[i*3+e])*f); } for(e=0;e<3;e++) o.N.push(d.N[i*3+e]); return o.P.length/3 - 1; }
+      for(i=0;i<d.I.length;i+=3){ var T = [d.I[i], d.I[i+1], d.I[i+2]], wn = T.filter(function(k){ return F[k] < 0; }).length; if(!wn) continue; if(wn === 3){ o.I.push(w(T[0]), w(T[1]), w(T[2])); continue; } var k = wn === 1 ? T.findIndex(function(q){ return F[q] < 0; }) : T.findIndex(function(q){ return F[q] >= 0; }), A = T[k], B = T[(k+1)%3], C = T[(k+2)%3]; if(wn === 1) o.I.push(w(A), m(A, B), m(A, C)); else { var x = m(B, A), y = m(C, A), bb = w(B), cc = w(C); o.I.push(x, bb, cc, x, cc, y); } }
+      if(!o.I.length) return; S.zost = { P0:Float32Array.from(o.P) }; var g = taflaGeo(o); S.zost.m = siatka(Z, g, matResztki(S.mat), null, 2); resztkiUloz(Z, S);
+    }
+    function matResztki(m){ if(m._znR) return m._znR; var r = m.clone(); r.side = THREE.DoubleSide; r.color.setHex(0x2e4440); r.opacity = 0.60; r._zn = "szyba"; return m._znR = r; }
+    function resztkiUloz(Z, S){ var D = new V3(), P0 = S.zost.P0, a = S.zost.m.geometry.attributes.position, P = a.array; for(var i=0;i<P0.length;i+=3){ var l = pole(Z, P0[i], P0[i+1], P0[i+2], D), f = l > 0 ? falda(P0[i], P0[i+1], P0[i+2], D.x, D.y, D.z) : 0; P[i] = P0[i] + D.x*f; P[i+1] = P0[i+1] + D.y*f; P[i+2] = P0[i+2] + D.z*f; } a.needsUpdate = true; }
+
+    // ---------- odlamki szkla (kostki z grawitacja i odbiciem) ----------
+    var OD = [], ODN = 170, _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new V3(), _p = new V3(), _e = new THREE.Euler();
+    function odlamki(Z, S, L, ile, v, wiel, kol, sila){
+      var par = Z.obj.parent; if(!par) return; var o = null; OD.forEach(function(k){ if(!k.on && (!o || o.on)) o = k; }); if(!o && OD.length < 12){ o = { K:[] }; o.m = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.55, 1), new THREE.MeshStandardMaterial({ color:0xb4d2ce, roughness:0.06, metalness:0.15, transparent:true, opacity:0.80, envMap:(typeof window !== "undefined" && window.__priusEnv4) || null, envMapIntensity:1.2 }), ODN); o.m.frustumCulled = false; if(typeof geoAttachRender === "function") geoAttachRender(o.m); OD.push(o); } if(!o) o = OD.reduce(function(a, b){ return a.t > b.t ? a : b; });
+      if(o.m.parent !== par) par.add(o.m); o.on = true; o.t = 0; o.m.visible = true; o.m.material.color.set(kol || 0xb4d2ce); o.m.position.copy(Z.obj.position); o.gr = -0.02; o.zi = naZiemi(); o.x = o.m.position.x; o.y = o.m.position.y; o.z = o.m.position.z; o.K = []; o.g = o.zi ? 9.81 : FizAuto.ostatni.g;
+      var Q = Z.obj.quaternion, sr = new V3(0, 0.8, 0); v = v || { x:0, y:0, z:0 }; o.m.quaternion.set(0, 0, 0, 1);
+      if(!o.zi){ o.m.quaternion.copy(Q); v = new V3(v.x, v.y, v.z).applyQuaternion(Q.clone().invert()); Q = new THREE.Quaternion(); }      // planeta: pion i grunt wedlug auta
+      for(var i=0;i<ile && i<ODN;i++){ var p = new V3(); if(S){ var t = ((Math.random()*S.I.length/3)|0)*3, a = Math.random(), b = Math.random(); if(a + b > 1){ a = 1-a; b = 1-b; } for(var e=0;e<3;e++) p.setComponent(e, S.P[S.I[t]*3+e]*(1-a-b) + S.P[S.I[t+1]*3+e]*a + S.P[S.I[t+2]*3+e]*b); } else p.set(L.c.x + rnd(-1, 1)*(L.bx.max.x - L.bx.min.x)*0.4, L.c.y + rnd(-1, 1)*(L.bx.max.y - L.bx.min.y)*0.4, L.c.z + rnd(-1, 1)*(L.bx.max.z - L.bx.min.z)*0.4);
+        var n = S ? S.n.clone() : p.clone().sub(sr).setY(0).normalize(), zn = Math.random() < 0.30 ? -0.6 : 1; n.multiplyScalar(zn*rnd(0.2, 2.2)*(0.6 + (sila || 0)*0.12)); n.x += rnd(-0.9, 0.9); n.y += rnd(-0.3, 1.5); n.z += rnd(-0.9, 0.9); n.applyQuaternion(Q); p.applyQuaternion(Q); var w = wiel*rnd(0.55, 1.5)*(Math.random() < 0.08 ? 1.9 : 1);
+        o.K.push({ p:p, v:new V3(v.x*0.82 + n.x, v.y + n.y, v.z*0.82 + n.z), r:[rnd(0, 6), rnd(0, 6), rnd(0, 6)], w:[rnd(-18, 18), rnd(-18, 18), rnd(-18, 18)], s:w, h:rnd(0.6, 1.1), g:null, sp:false }); }
+      o.m.count = o.K.length; odKrok(o, 0.0001);
+    }
+    function odKrok(o, dt){
+      o.t += dt; if(o.t > 26){ o.on = false; o.m.visible = false; return; } var zan = o.t > 24 ? (26 - o.t)/2 : 1, zm = false;
+      for(var i=0;i<o.K.length;i++){ var k = o.K[i]; if(k.sp && zan === 1 && o.t > 0.01) continue; if(!k.sp){ k.v.y -= o.g*dt; k.p.addScaledVector(k.v, dt); for(var e=0;e<3;e++) k.r[e] += k.w[e]*dt;
+          var gr = 0; if(o.zi && typeof nawierzchniaY === "function" && k.p.y < 0.6){ if(k.g === null || Math.abs(k.p.x - k.gx) + Math.abs(k.p.z - k.gz) > 0.8){ k.g = nawierzchniaY(o.x + k.p.x, o.z + k.p.z) - o.y; k.gx = k.p.x; k.gz = k.p.z; if(!isFinite(k.g) || Math.abs(k.g) > 6) k.g = 0; } gr = k.g; }
+          if(k.p.y < gr + k.s*0.3 && k.v.y < 0){ k.p.y = gr + k.s*0.3; if(k.v.y > -0.9){ k.sp = true; k.r[0] = 0; k.r[2] = 0; } k.v.y *= -0.24; k.v.x *= 0.55; k.v.z *= 0.55; for(e=0;e<3;e++) k.w[e] *= 0.5; } }
+        _e.set(k.r[0], k.r[1], k.r[2]); _q.setFromEuler(_e); _s.set(k.s*zan, k.s*zan, k.s*k.h*zan); _m.compose(k.p, _q, _s); o.m.setMatrixAt(i, _m); zm = true; }
+      if(zm) o.m.instanceMatrix.needsUpdate = true;
+    }
+    function dzwiek(Z, c, typ, g){ try{ if(typeof Dzwiek === "undefined" || !Dzwiek.szklo) return; var r = typeof pjRef === "function" ? pjRef() : carHead.pos, d = Math.hypot(Z.obj.position.x - r.x, Z.obj.position.z - r.z); if(d < 90) Dzwiek.szklo(typ, g/(1 + d*d/160)); }catch(e){} }
+
+    // ---------- lampy ----------
+    function lampaPeka(Z, L, v){
+      if(L.stan) return; L.stan = 1; var q = L.q, i;
+      if(L.T){ var I = q.I; L.T.forEach(function(t){ I[t*3+1] = I[t*3+2] = I[t*3]; }); q.m.geometry.index.needsUpdate = true; odlamki(Z, null, L, Math.min(70, 14 + Math.round(L.r*150)), v, 0.013, L.kol, 3);
+        // zarowka i odblysnik za kloszem gasna: ich trojkaty przechodza na material bez swiecenia
+        if(L.swiatlo) Z.R.slice().forEach(function(r){ if(r.rodz === "lampa" || !r.mat.emissive || r.mat.emissive.getHex() === 0 || r.mat.emissiveMap) return; var J = [], P = r.P0; for(var t=0;t<r.I.length;t+=3){ var a = r.I[t]*3; if(Math.hypot(P[a]-L.c.x, P[a+1]-L.c.y, P[a+2]-L.c.z) < L.r + 0.09){ J.push(r.I[t], r.I[t+1], r.I[t+2]); r.I[t+1] = r.I[t+2] = r.I[t]; } } if(!J.length) return; r.m.geometry.index.needsUpdate = true; if(!r.mat._znZgas){ r.mat._znZgas = r.mat.clone(); r.mat._znZgas.emissive.setHex(0); } var g = r.m.geometry, h = new THREE.BufferGeometry(); for(var k in g.attributes) h.setAttribute(k, g.attributes[k]); h.setIndex(J); var m = siatka(Z, h, r.mat._znZgas, r.m); m.onBeforeRender = function(){}; }); }
+      else { if(!q.aMw){ q.aMw = 1; ["aM", "color"].forEach(function(k){ var a = q.B.at[k]; if(a) q.m.geometry.setAttribute(k, new THREE.BufferAttribute(new Float32Array(a.a), a.s, a.nz)); }); } var A = q.m.geometry.attributes.aM, C = q.m.geometry.attributes.color; L.wierz.forEach(function(i){ A.setZ(i, 0); A.setX(i, 0.8); if(C) C.setXYZ(i, C.getX(i)*0.13, C.getY(i)*0.13, C.getZ(i)*0.13); }); A.needsUpdate = true; if(C) C.needsUpdate = true; odlamki(Z, null, L, 50, v, 0.014, L.kol, 3); }
+      Z.sprajty.forEach(function(s){ var b = s.userData.b || s.position; if(Math.hypot(b.x-L.c.x, b.y-L.c.y, b.z-L.c.z) < 0.40 && s.visible){ s.visible = false; s.userData._znZgas = 1; } });
+      dzwiek(Z, L.c, "lampa", 0.6); if(Z.obj === carObj) reflektory();
+    }
+    function reflektory(){ var Z = carObj && carObj.userData._zn, a = 0, b = 0; if(Z) Z.lampy.forEach(function(L){ if(L.przod && L.swiatlo && L.q.mat.color.r > 0.8 && L.q.mat.color.b > 0.8){ a++; b += L.stan; } }); API.refl = !a || !b ? 1 : b >= a ? 0.10 : 0.55; }
+
+    // ---------- czesci, ktore odpadaja ----------
+    // region czesci: funkcja f(x,y,z) < 0 w srodku; siatka cieta dokladnie po granicy (po szczelinach blach Priusa)
+    function liniowo(T, u){ if(u <= T[0][0]) return T[0][1]; for(var i=1;i<T.length;i++) if(u <= T[i][0]) return T[i-1][1] + (T[i][1] - T[i-1][1])*(u - T[i-1][0])/(T[i][0] - T[i-1][0]); return T[T.length-1][1]; }
+    var ZDP = [[1.655,.572],[1.75,.592],[1.83,.618],[1.90,.648],[2.0,.655]], ZDT = [[1.585,.585],[1.66,.640],[1.78,.668],[1.935,.668]], KLD = [[0,.578],[.40,.580],[.53,.588],[.575,.612],[.594,.655],[.61,.668]], MSK = [[1.165,.715],[1.34,.690],[1.52,.662],[1.70,.632],[1.845,.603],[2.1,.50]];
+    function region(Z, k){
+      var b = Z.box, zp = b.max.z, zt = b.min.z, H = b.max.y;
+      if(Z.prius){
+        if(k === "zderzakP") return function(x, y, z){ var X = Math.abs(x); return Math.max(1.62 - z, y - (X > 0.50 && X < 0.695 ? Math.min(0.575, liniowo(ZDP, z)) : liniowo(ZDP, z))); };   // pod reflektorem zostaje rama klosza
+        if(k === "zderzakT") return function(x, y, z){ var X = Math.abs(x); return Math.max(z + 1.60, y - (X < .61 ? liniowo(KLD, X) : liniowo(ZDT, -z))); };
+        if(k === "maska") return function(x, y, z){ return Math.max(1.168 + 0.10*(1 - Math.min(1, x*x/0.45)) - z, Math.abs(x) - liniowo(MSK, z), 0.660 - y, z - 2.12); };
+        if(k === "lustroL" || k === "lustroP"){ var s = k === "lustroL" ? 1 : -1; return function(x, y, z){ return Math.max(0.775 - s*x, 0.955 - y, y - 1.18, 0.66 - z, z - 1.05); }; }
+      } else {
+        var g = H > 2.2 ? 0.95 : H > 1.7 ? 0.72 : 0.58, W = Z.obj.name === "AUTO_bus" ? 1.215 : b.max.x;
+        if(k === "zderzakP") return function(x, y, z){ return Math.max(zp - 0.34 - z, y - g, 0.20 - y); };
+        if(k === "zderzakT") return function(x, y, z){ return Math.max(z - zt - 0.30, y - g, 0.20 - y); };
+        if(k === "lustroL" || k === "lustroP"){ var q = k === "lustroL" ? 1 : -1, w = szer(Z) + 0.012; return function(x, y, z){ return Math.max(w - q*x, H*0.52 - y, zp*0.12 - z); }; }
+      }
+      return null;
+    }
+    function szer(Z){ if(Z.szer) return Z.szer; var m = 0; Z.R.forEach(function(q){ if(q.rodz !== "lakier") return; for(var i=0;i<q.n;i++){ var y = q.P0[i*3+1]; if(y > Z.box.max.y*0.36 && y < Z.box.max.y*0.50) m = Math.max(m, Math.abs(q.P0[i*3])); } }); return Z.szer = m || Z.box.max.x; }
+    // wyciecie: trojkaty regionu do nowej grupy siatek (z atrybutami), reszta zostaje w aucie
+    function wytnij(Z, f, ok){
+      var out = [], bx = new THREE.Box3(), v = new V3();
+      Z.R.forEach(function(q, qi){ if(ok && !ok(q)) return; var P0 = q.P0, F = new Float32Array(q.n), any = false, i; if(q.rodz === "lampa"){ F.fill(1); Z.lampy.forEach(function(L){ if(L.q === q && L.T && !L.stan && f(L.c.x, L.c.y, L.c.z) < 0 && f(L.c.x, L.bx.max.y, L.c.z) < 0){ any = true; L.T.forEach(function(t){ F[q.I[t*3]] = F[q.I[t*3+1]] = F[q.I[t*3+2]] = -1; }); } }); } else for(i=0;i<q.n;i++){ F[i] = f(P0[i*3], P0[i*3+1], P0[i*3+2]); if(F[i] < 0) any = true; } if(!any) return;
+        var ga = q.m.geometry.attributes, kl = Object.keys(ga), zr = {}, no = {}, n0 = q.n, dod = []; kl.forEach(function(k){ zr[k] = ga[k]; });
+        var M = new Map(), sr = []; function pol(a, b){ var k = a < b ? a*1e6 + b : b*1e6 + a, r = M.get(k); if(r !== undefined) return r; sr.push([a, b, F[a]/(F[a] - F[b])]); r = n0 + sr.length - 1; M.set(k, r); return r; }
+        var W = [], R = []; for(i=0;i<q.I.length;i+=3){ var a = q.I[i], b = q.I[i+1], c = q.I[i+2]; if(b === c) { continue; } var s = (F[a] < 0) + (F[b] < 0) + (F[c] < 0); if(s === 3){ W.push(a, b, c); continue; } if(!s){ R.push(a, b, c); continue; }
+          var T = [a, b, c], k = T.findIndex(function(z){ return (F[z] < 0) === (s === 1); }), A = T[k], B = T[(k+1)%3], C = T[(k+2)%3], p = pol(A, B), r = pol(A, C), J = s === 1 ? W : R, K = s === 1 ? R : W; J.push(A, p, r); K.push(p, B, C, p, C, r); }
+        if(!W.length) return; var N = n0 + sr.length, NB = { n:N, at:{}, I:null };
+        function rozsz(arr, is){ var o = new Float32Array(N*is); o.set(arr.subarray ? arr.subarray(0, n0*is) : arr); sr.forEach(function(e, j){ for(var k=0;k<is;k++) o[(n0+j)*is+k] = arr[e[0]*is+k]*(1 - e[2]) + arr[e[1]*is+k]*e[2]; }); return o; }
+        NB.P = rozsz(P0, 3); NB.N = rozsz(q.N0, 3); for(var kk in q.B.at) NB.at[kk] = { a:rozsz(ga[kk] ? ga[kk].array : q.B.at[kk].a, q.B.at[kk].s), s:q.B.at[kk].s, nz:q.B.at[kk].nz }; NB.I = Uint32Array.from(R);
+        var P = rozsz(q.P, 3), Nn = rozsz(q.N, 3), zn = q.zn ? rozsz(q.zn, 1) : null, sf = rozsz(q.sf, 1), sn = new Int8Array(N); sn.set(q.sn); sr.forEach(function(e, j){ sn[n0+j] = q.sn[e[0]]; });
+        // wyciety kawalek: tylko jego wierzcholki
+        var mp = new Map(), li = [], WI = W.map(function(i){ var k = mp.get(i); if(k === undefined){ k = li.length; li.push(i); mp.set(i, k); } return k; }); function wez(arr, is){ var o = new Float32Array(li.length*is); li.forEach(function(i, k){ for(var e=0;e<is;e++) o[k*is+e] = arr[i*is+e]; }); return o; }
+        var h = new THREE.BufferGeometry(), hp = wez(P, 3); h.setAttribute("position", new THREE.BufferAttribute(hp, 3)); h.setAttribute("normal", new THREE.BufferAttribute(wez(Nn, 3), 3)); for(kk in NB.at) h.setAttribute(kk, new THREE.BufferAttribute(wez(NB.at[kk].a, NB.at[kk].s), NB.at[kk].s, NB.at[kk].nz)); if(zn) h.setAttribute("aZn", new THREE.BufferAttribute(wez(zn, 1), 1)); h.setIndex(WI);
+        for(i=0;i<hp.length;i+=3) bx.expandByPoint(v.set(hp[i], hp[i+1], hp[i+2])); out.push({ g:h, mat:q.m.material, cs:q.m.castShadow, q:{ B:{ n:li.length, P:wez(NB.P, 3), N:wez(NB.N, 3), I:Uint32Array.from(WI), at:{} }, n:li.length, P:hp, N:h.attributes.normal.array, zn:zn ? h.attributes.aZn.array : null, sf:wez(sf, 1), sn:Int8Array.from(li, function(i){ return sn[i]; }), rodz:q.rodz, mat:q.mat, l:[] } });
+        q.B = NB; q.P0 = NB.P; q.N0 = NB.N; q.n = N; q.P = P; q.N = Nn; q.zn = zn; q.sf = sf; q.sn = sn; q.I = NB.I; q.D = null; q.m.geometry.dispose(); q.m.geometry = geoZ(NB, P, Nn, q.I, zn); q.aMw = 1;
+        Z.dent.forEach(function(D){ D.l[qi] = lista(q, D); });
+        if(q.rodz === "lampa") Z.lampy = Z.lampy.filter(function(L){ return L.q !== q || L.stan || f(L.c.x, L.c.y, L.c.z) >= 0; }); });
+      // klosze zmienily numery trojkatow: spis od nowa
+      Z.R.forEach(function(q){ if(q.aMw && q.rodz === "lampa"){ var st = Z.lampy.filter(function(L){ return L.q === q; }); Z.lampy = Z.lampy.filter(function(L){ return L.q !== q; }); skladowe(q.B).forEach(function(T){ lampaNowa(Z, q, T); var N = Z.lampy[Z.lampy.length-1]; }); st.forEach(function(L){ if(L.stan) Z.lampy.push(L); }); } });
+      return out.length ? { l:out, bx:bx } : null;
+    }
+    function paczka(cz){ var c = cz.bx.getCenter(new V3()), G = new THREE.Group(); cz.l.forEach(function(e){ e.g.translate(-c.x, -c.y, -c.z); var m = new THREE.Mesh(e.g, e.mat); m.castShadow = e.cs; m.receiveShadow = true; G.add(m); }); return { G:G, c:c }; }
+    function wSwiat(Z, G, c, bx, masa, v, wyrzut){                          // czesc jako bryla sztywna (fizyka/auto.js)
+      if(!naZiemi() || typeof RQ === "undefined" || typeof faWysFiz !== "function" || !window.scene && typeof scene === "undefined") return null;
+      var o = Z.obj, p = c.clone().applyQuaternion(o.quaternion).add(o.position), s = bx.getSize(new V3()), hF = faWysFiz(p.x, p.z), hE = nawierzchniaY(p.x, p.z); if(RQ.gruz.length >= RQ_GRUZ_MAX){ var st = RQ.gruz.shift(); if(st.mesh) scene.remove(st.mesh); var ix = RQ.bryly.indexOf(st); if(ix >= 0) RQ.bryly.splice(ix, 1); }
+      var B = FizAuto.stworzBryle({ ksztalt:"box", hx:Math.max(0.03, s.x/2), hy:Math.max(0.03, s.y/2), hz:Math.max(0.03, s.z/2), m:masa, x:p.x + wyrzut.x*0.25, y:p.y - hE + hF + 0.05 + wyrzut.y*0.1, z:p.z + wyrzut.z*0.25, psi:0, spi:false, mu:0.5 });
+      B.q = { w:o.quaternion.w, x:o.quaternion.x, y:o.quaternion.y, z:o.quaternion.z }; B.typ = "czesc"; B._ruszona = true; B.v = FizAuto.V(v.x*0.8 + wyrzut.x*rnd(1.5, 3.5), v.y + 1.2 + wyrzut.y*3, v.z*0.8 + wyrzut.z*rnd(1.5, 3.5)); B.w = FizAuto.V(rnd(-4, 4), rnd(-4, 4), rnd(-4, 4));
+      B.mesh = G; if(typeof geoAttachRender === "function") geoAttachRender(G); scene.add(G); rqRysuj(B); RQ.bryly.push(B); RQ.gruz.push(B); return B;
+    }
+    function osObj(Z, x, y, z){ return new V3(x, y, z).applyQuaternion(Z.obj.quaternion); }
+    function odpadnij(Z, k, v){
+      if(Z.czesci[k] || !naZiemi()) return false; var f = region(Z, k); if(!f) return false; swiezo(Z);
+      var cz = wytnij(Z, f, function(q){ if(q.mat.emissive && q.mat.emissive.getHex() && q.rodz !== "lampa" && !q.B.at.aM) return false; return q.rodz !== "lampa" || k.indexOf("zderzak") === 0; }); if(!cz) return false; Z.czesci[k] = { lezy:true };
+      var P = paczka(cz), w = k === "zderzakP" ? osObj(Z, 0, 0.1, 1) : k === "zderzakT" ? osObj(Z, 0, 0.1, -1) : k === "maska" ? osObj(Z, 0, 1, -0.6) : osObj(Z, k === "lustroL" ? 1 : -1, 0.2, -0.3); wSwiat(Z, P.G, P.c, cz.bx, k === "maska" ? 13 : k.indexOf("lustro") === 0 ? 1.4 : 7, v, w); if(k.indexOf("lustro")) wnetrze(Z, k); return true;
+    }
+    // to, co widac po oderwaniu zderzaka lub maski: belka, chlodnica, komora silnika
+    var KW = {};
+    function wnetrze(Z, k){
+      if(!KW.m) KW.m = new THREE.MeshStandardMaterial({ vertexColors:true, roughness:0.55, metalness:0.35 });
+      var p = [], n = [], c = [], I = [], b = Z.box, W = Math.min(szer(Z), 1.15)*0.82, sy = Z.prius ? 1 : Math.min(1.35, b.max.y/1.5);
+      function kloc(x, y, z, sx, s2, sz, kol, r){ var g = new THREE.BoxGeometry(sx, s2, sz), K = new THREE.Color(kol).convertSRGBToLinear(), bz = p.length/3; if(r) g.rotateX(r); g.translate(x, y, z); p.push.apply(p, g.attributes.position.array); n.push.apply(n, g.attributes.normal.array); for(var i=0;i<24;i++) c.push(K.r, K.g, K.b); for(i=0;i<36;i++) I.push(g.index.array[i] + bz); }
+      function wal(x, y, z, r, h, kol, rz){ var g = new THREE.CylinderGeometry(r, r, h, 14), K = new THREE.Color(kol).convertSRGBToLinear(), bz = p.length/3; if(rz) g.rotateZ(rz); g.translate(x, y, z); p.push.apply(p, g.attributes.position.array); n.push.apply(n, g.attributes.normal.array); for(var i=0;i<g.attributes.position.count;i++) c.push(K.r, K.g, K.b); for(i=0;i<g.index.count;i++) I.push(g.index.array[i] + bz); }
+      var zp = Z.prius ? 1.80 : b.max.z - 0.40, zt = Z.prius ? -1.80 : b.min.z + 0.36, i;
+      if(k === "zderzakP"){ kloc(0, 0.47*sy, zp + 0.06, W*1.55, 0.115, 0.055, 0x8d9296); [-1, 1].forEach(function(s){ kloc(s*W*0.60, 0.47*sy, zp - 0.10, 0.09, 0.12, 0.30, 0x74797d); kloc(s*W*0.80, 0.42*sy, zp - 0.16, 0.05, 0.36*sy, 0.30, 0x141517); }); kloc(0, 0.43*sy, zp - 0.04, W*1.15, 0.34*sy, 0.045, 0x1c1e20); for(i=0;i<17;i++) kloc(0, (0.275 + i*0.0195)*sy, zp - 0.012, W*1.10, 0.005, 0.012, 0x4c5154); kloc(-W*0.62, 0.32*sy, zp - 0.02, 0.15, 0.14, 0.10, 0x232527); wal(W*0.40, 0.30*sy, zp + 0.01, 0.045, 0.05, 0x9a7a35, 1.57); }
+      else if(k === "zderzakT"){ kloc(0, 0.46*sy, zt - 0.05, W*1.6, 0.11, 0.05, 0x868b8f); kloc(0, 0.43*sy, zt + 0.04, W*1.7, 0.36*sy, 0.03, 0x34373a); [-1, 1].forEach(function(s){ kloc(s*W*0.62, 0.46*sy, zt, 0.09, 0.12, 0.10, 0x6b7074); }); kloc(0.05, 0.36*sy, zt - 0.02, 0.10, 0.03, 0.06, 0x2a2c2e); }
+      else if(k === "maska"){ kloc(0, 0.52, 1.52, 1.24, 0.03, 0.80, 0x0e0f10); kloc(-0.22, 0.69, 1.50, 0.52, 0.24, 0.38, 0x2a2c2f); kloc(-0.22, 0.815, 1.50, 0.40, 0.025, 0.28, 0x17181a); kloc(0.34, 0.72, 1.52, 0.36, 0.17, 0.34, 0xa9adb0); for(i=0;i<8;i++) kloc(0.34, 0.812, 1.38 + i*0.038, 0.33, 0.014, 0.008, 0x8b8f92); [0.30, 0.36, 0.42].forEach(function(x){ kloc(x, 0.80, 1.31, 0.026, 0.026, 0.14, 0xe0701a, 0.6); }); wal(-0.50, 0.76, 1.68, 0.055, 0.12, 0xd8dadb); wal(0.56, 0.78, 1.30, 0.07, 0.10, 0x101112); wal(-0.56, 0.78, 1.30, 0.07, 0.10, 0x101112); kloc(0, 0.80, 1.25, 1.20, 0.10, 0.05, 0x1a1c1e); kloc(0.05, 0.75, 1.78, 0.60, 0.05, 0.06, 0x17181a); wal(-0.10, 0.80, 1.72, 0.03, 0.46, 0x131416, 1.57); }
+      else return; var g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(p, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(n, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(c, 3)); g.setIndex(I);
+      var B = { n:p.length/3, P:Float32Array.from(p), N:Float32Array.from(n), I:Uint32Array.from(I), at:{ color:{ a:Float32Array.from(c), s:3, nz:false } } }, q = { B:B, P0:B.P, N0:B.N, I:B.I, n:B.n, P:new Float32Array(B.P), N:new Float32Array(B.N), zn:null, rodz:"inne", mat:KW.m, l:[], sf:new Float32Array(B.n).fill(1), sn:new Int8Array(B.n).fill(-1) };
+      q.m = siatka(Z, geoZ(B, q.P, q.N, q.I, null), KW.m); q.m.castShadow = true; Z.R.push(q); Z.dent.forEach(function(D){ D.l.push(lista(q, D)); });
+    }
+    // maska puszcza zamek: uchyla sie na zawiasach, przy pedzie zrywa ja wiatr
+    function maskaPuszcza(Z){
+      if(!Z.prius || Z.czesci.maska || !naZiemi()) return; swiezo(Z); var f = region(Z, "maska"), cz = wytnij(Z, f, function(q){ return q.rodz === "lakier" || (q.mat.metalness > 0.8 && !q.mat.emissive.getHex()); }); if(!cz) return;
+      var G = new THREE.Group(), z0 = 1.185, y0 = 0.985, Q = []; G.position.set(0, y0, z0); G.rotation.x = -0.10; Z.grupa.add(G); wnetrze(Z, "maska");
+      cz.l.forEach(function(e){ var q = e.q, m = new THREE.Mesh(e.g, e.mat); m.position.set(0, -y0, -z0); m.frustumCulled = false; m.castShadow = e.cs; m.receiveShadow = true; m.userData._zn = 1; m.userData._pjBezBryly = 1; if(q.rodz === "lakier") m.userData.isBody = true; q.P0 = q.B.P; q.N0 = q.B.N; q.I = q.B.I; q.m = m; G.add(m); Z.R.push(q); Z.dent.forEach(function(D){ D.l.push(lista(q, D)); }); Q.push(q); });
+      Z.czesci.maska = { G:G, Q:Q, bx:cz.bx, kat:0.10, w:0, cel:rnd(0.10, 0.22), z0:z0, y0:y0 };
+    }
+    function maskaKrok(Z, dt, vL, v){
+      var M = Z.czesci.maska; if(!M || !M.G) return; var par = Math.max(0, vL)*0.055, cel = Math.min(1.25, M.cel + Math.max(0, par - 0.75)*1.6); M.w += ((cel - M.kat)*38 - M.w*4.5 + rnd(-1, 1)*par*7)*dt; M.kat = Math.max(0.03, M.kat + M.w*dt); if(M.kat < 0.031) M.w = Math.abs(M.w)*0.3; M.G.rotation.x = -M.kat;
+      if(M.kat > 1.15 || M.zerwij){ var c = M.bx.getCenter(new V3()), G = new THREE.Group(); Z.grupa.remove(M.G); M.Q.forEach(function(q){ var i = Z.R.indexOf(q), m = q.m; Z.R.splice(i, 1); Z.dent.forEach(function(D){ D.l.splice(i, 1); }); m.position.set(0, 0, 0); m.geometry.translate(-c.x, -c.y, -c.z); G.add(m); }); Z.czesci.maska = { lezy:true }; wSwiat(Z, G, c, M.bx, 13, v, osObj(Z, 0, 1.5, -0.4)); if(Z.obj === carObj && typeof say === "function") say("radek", "Seba, maska odleciała. Zapisuję: 1200 zł plus lakier.", true); }
+    }
+    function kogutTaxi(Z, v){ var T = Z.obj.userData.taxiSign; if(!T || !T.visible || !naZiemi()) return; var G = T.clone(true), P = T.position.clone(); P.y += 0.09; G.position.set(0, 0, 0); var H = new THREE.Group(); G.position.y = -0.09; H.add(G); T.visible = false; Z.kogut = T; wSwiat(Z, H, P, new THREE.Box3(new V3(-0.24, 0, -0.09), new V3(0.24, 0.18, 0.09)), 2, v, osObj(Z, 0, 1, 0)); }
+
+    // ---------- co peka i odpada po uderzeniu ----------
+    var _D = new V3();
+    function skutki(Z, u, dv, v){
+      // u: najmocniejsze nowe uderzenie {x,y,z,nx,ny,nz,d}; dv = predkosc uderzenia (m/s); v = predkosc auta w swiecie
+      var p = new V3(u.x, u.y, u.z), sciana = -u.nz > 0.6 ? "przod" : u.nz > 0.6 ? "tyl" : -u.ny > 0.6 ? "dach" : "bok", zm = false;
+      Z.szyby.forEach(function(S){ if(S.stan >= 9) return; var n = 0, ug = 0, R = S.rama, kr = 6*Math.max(1, Math.floor(R.length/6/28)), gdzie = null; for(var i=0;i<R.length;i+=kr){ var l = pole(Z, R[i], R[i+1], R[i+2], _D); if(l > ug){ ug = l; gdzie = new V3(R[i], R[i+1], R[i+2]); } } for(i=0;i<S.P.length;i+=3*Math.max(1, Math.floor(S.P.length/3/24))){ l = pole(Z, S.P[i], S.P[i+1], S.P[i+2], _D); if(l > ug){ ug = l; gdzie = new V3(S.P[i], S.P[i+1], S.P[i+2]); } }
+        var odl = S.c.distanceTo(p), wstrz = dv*Math.max(0, 1 - Math.max(0, odl - 0.35)/2.3);
+        if(S.klej){
+          if(ug > 0.26 || (sciana === "dach" && ug > 0.17)){ if(S.stan < 2) bialaSzyba(Z, S); rozbij(Z, S, v, dv); zm = true; }
+          else if(ug > 0.10 || wstrz > 13){ if(S.stan < 2){ bialaSzyba(Z, S); zm = true; } }
+          else if((ug > 0.022 || wstrz > 5.5) && S.stan < 2 && (S.ostPek || 0) + 0.05 < ug + wstrz*0.02){ S.ostPek = ug + wstrz*0.02; var c = (gdzie || p).clone().lerp(S.c, rnd(0.10, 0.45)); c.x += rnd(-0.2, 0.2); pekPrzod(Z, S, c, 0.75 + Math.min(0.9, wstrz*0.07 + ug*4)); zm = true; }
+        } else if(ug > 0.050 || (wstrz > 9.5 && Math.random() < (wstrz - 8)/9) || (odl < 0.7 && dv > 5.5)){ rozbij(Z, S, v, dv); zm = true; } });
+      Z.lampy.slice().forEach(function(L){ if(L.stan) return; var l = pole(Z, L.c.x, L.c.y, L.c.z, _D); if(l > 0.055 || (l > 0.02 && dv > 7)) lampaPeka(Z, L, v); });
+      function gl2(x, y, z){ return pole(Z, x, y, z, _D); } var b = Z.box, wb = szer(Z)*0.8;
+      if(!Z.wrak){
+        var fp = Math.max(gl2(0, 0.45, b.max.z - 0.05), gl2(wb, 0.45, b.max.z - 0.15), gl2(-wb, 0.45, b.max.z - 0.15)), ft = Math.max(gl2(0, 0.45, b.min.z + 0.05), gl2(wb, 0.45, b.min.z + 0.15), gl2(-wb, 0.45, b.min.z + 0.15));
+        if(fp > 0.17 && dv > 5) zm = odpadnij(Z, "zderzakP", v) || zm; if(ft > 0.17 && dv > 5) zm = odpadnij(Z, "zderzakT", v) || zm;
+        [["lustroL", 1], ["lustroP", -1]].forEach(function(q){ if(Z.czesci[q[0]]) return; var l = gl2(q[1]*b.max.x*0.93, b.max.y*0.66, b.max.z*0.38); if(l > 0.07 || (sciana === "bok" && p.x*q[1] > 0 && dv > 6 && p.z > -0.4) || (sciana === "dach" && dv > 5)) odpadnij(Z, q[0], v); });
+        if(gl2(0, 0.78, 1.98) > 0.12 || gl2(0.4, 0.72, 1.95) > 0.16 || gl2(-0.4, 0.72, 1.95) > 0.16){ maskaPuszcza(Z); if(dv > 19 && Z.czesci.maska) Z.czesci.maska.zerwij = 1; }
+        if((sciana === "dach" && dv > 4) || dv > 17) kogutTaxi(Z, v);
+      }
+      return zm;
+    }
+    // lista uderzen z fizyki (S.wgn / o._pj.wgn): klucz -> { x,y,z, nx,ny,nz, d, R, zm }
+    function zFizyki(obj, W, dv, v){
+      if(!W) return false; var naj = null, zm = false, Z = obj.userData._zn; for(var k in W){ var u = W[k]; if(!u.zm) continue; u.zm = 0; if(u.d < 0.012 && !Z) continue; Z = Z || model(obj); var q = u; if(obj.userData.nadwozie || (!Z.prius && obj === carObj)) q = { x:u.x*Z.box.max.x/0.86, y:u.y*Z.box.max.y/1.49, z:u.z*Z.box.max.z/2.22, nx:u.nx, ny:u.ny, nz:u.nz, d:u.d, R:u.R*1.3 }; if(dodaj(Z, q, k)) zm = true; if(!naj || q.d > naj.d) naj = q; }
+      if(!zm || !naj) { if(!naj) return false; } if(skutki(Z, naj, dv, v || { x:0, y:0, z:0 })) Z.stare = 1; swiezo(Z); return true;
+    }
+    // jedno uderzenie w punkcie auta (uklad auta)
+    function uderz(obj, u, dv, v){ var Z = model(obj); dodaj(Z, u, u.kl); skutki(Z, u, dv, v || { x:0, y:0, z:0 }); przelicz(Z); }
+    function wybuch(obj, kier, f, v){                          // fala: szyby od razu, blacha od strony wybuchu
+      var Z = model(obj), b = Z.box, i; v = v || { x:0, y:0, z:0 }; if(f > 0.28) Z.szyby.forEach(function(S){ if(f > 0.55 || !S.klej) rozbij(Z, S, v, 8*f); else bialaSzyba(Z, S); });
+      if(kier){ var l = Math.hypot(kier.x, kier.z) || 1, nx = kier.x/l, nz = kier.z/l, bok = Math.abs(nx)*b.max.z > Math.abs(nz)*b.max.x; for(i=-1;i<=1;i++) dodaj(Z, bok ? { x:-Math.sign(nx)*b.max.x, y:0.75, z:i*b.max.z*0.55, nx:Math.sign(nx), ny:0, nz:0, d:0.30*f*rnd(0.6, 1.2), R:0.95 } : { x:i*b.max.x*0.6, y:0.7, z:-Math.sign(nz)*b.max.z, nx:0, ny:0, nz:Math.sign(nz), d:0.30*f*rnd(0.6, 1.2), R:0.95 }); }
+      else { Z.lampy.slice().forEach(function(L){ lampaPeka(Z, L, v); }); ["zderzakP", "zderzakT", "lustroL", "lustroP"].forEach(function(k){ if(Math.random() < 0.75) odpadnij(Z, k, { x:v.x + rnd(-5, 5), y:rnd(3, 7), z:v.z + rnd(-5, 5) }); }); if(Z.prius){ maskaPuszcza(Z); if(Z.czesci.maska){ Z.czesci.maska.zerwij = 1; maskaKrok(Z, 0.01, 0, { x:v.x + rnd(-3, 3), y:9, z:v.z + rnd(-3, 3) }); } } for(i=0;i<7;i++){ var s = Math.random() < 0.5 ? 1 : -1, w = Math.random(); dodaj(Z, w < 0.45 ? { x:s*b.max.x, y:rnd(0.4, b.max.y*0.6), z:rnd(b.min.z, b.max.z)*0.8, nx:-s, ny:0, nz:0, d:rnd(0.10, 0.28), R:rnd(0.5, 1.0) } : w < 0.7 ? { x:rnd(-0.5, 0.5), y:b.max.y, z:rnd(-1.1, 0.5), nx:0, ny:s, nz:0, d:rnd(0.10, 0.30), R:rnd(0.6, 1.0) } : { x:rnd(-0.6, 0.6), y:0.7, z:s*b.max.z, nx:0, ny:0.3, nz:-s, d:rnd(0.12, 0.30), R:rnd(0.6, 1.0) }); } Z.wrak = 1; }
+      przelicz(Z);
+    }
+
+    // ---------- pociski ----------
+    function promien(P, I, o, d, naj){ for(var t=0;t<I.length;t+=3){ var a = I[t]*3, b = I[t+1]*3, c = I[t+2]*3; if(b === c) continue; var e1x = P[b]-P[a], e1y = P[b+1]-P[a+1], e1z = P[b+2]-P[a+2], e2x = P[c]-P[a], e2y = P[c+1]-P[a+1], e2z = P[c+2]-P[a+2], px = d.y*e2z - d.z*e2y, py = d.z*e2x - d.x*e2z, pz = d.x*e2y - d.y*e2x, D = e1x*px + e1y*py + e1z*pz; if(D > -1e-12 && D < 1e-12) continue; var f = 1/D, sx = o.x-P[a], sy = o.y-P[a+1], sz = o.z-P[a+2], u = f*(sx*px + sy*py + sz*pz); if(u < 0 || u > 1) continue; var qx = sy*e1z - sz*e1y, qy = sz*e1x - sx*e1z, qz = sx*e1y - sy*e1x, v = f*(d.x*qx + d.y*qy + d.z*qz); if(v < 0 || u + v > 1) continue; var r = f*(e2x*qx + e2y*qy + e2z*qz); if(r > 0 && r < naj.r){ naj.r = r; naj.t = t; naj.n = [e1y*e2z - e1z*e2y, e1z*e2x - e1x*e2z, e1x*e2y - e1y*e2x]; naj.k = naj.kto; } } }
+    function texDziura(){ if(TEX.d) return TEX.d; var cv = document.createElement("canvas"); cv.width = cv.height = 64; var c = cv.getContext("2d"), i; c.fillStyle = "#a9adb0"; c.beginPath(); for(i=0;i<18;i++){ var a = i/18*6.283, r = rnd(17, 29); c.lineTo(32 + Math.cos(a)*r, 32 + Math.sin(a)*r); } c.fill(); c.fillStyle = "#4a4d50"; c.beginPath(); c.arc(32, 32, 15, 0, 7); c.fill(); c.fillStyle = "#050505"; c.beginPath(); c.arc(32, 32, 11, 0, 7); c.fill(); return TEX.d = new THREE.CanvasTexture(cv); }
+    function dziura(Z, p, n){
+      if(!Z.dziury){ if(!MAT.d) MAT.d = new THREE.MeshStandardMaterial({ map:texDziura(), alphaTest:0.5, transparent:false, roughness:0.45, metalness:0.5, side:THREE.DoubleSide, polygonOffset:true, polygonOffsetFactor:-4, polygonOffsetUnits:-4 }); Z.dziury = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), MAT.d, 48); Z.dziury.count = 0; Z.dziury.frustumCulled = false; Z.dziury.userData.nr = 0; Z.grupa.add(Z.dziury); }
+      var D = Z.dziury, i = D.userData.nr++ % 48; _q.setFromUnitVectors(new V3(0, 0, 1), n); var s = rnd(0.028, 0.040); D.setMatrixAt(i, _m.compose(p.clone().addScaledVector(n, 0.004), _q, _s.set(s, s, s))); D.count = Math.min(48, D.userData.nr); D.instanceMatrix.needsUpdate = true;
+    }
+    // zwraca null (pocisk minal auto) albo { co:"szyba"|"lampa"|"blacha"|"opona", p, n } — p w swiecie
+    function kula(obj, P, kier, v){
+      var Z = model(obj), qi = obj.quaternion.clone().invert(), d = new V3(kier.x, kier.y, kier.z).normalize().applyQuaternion(qi), o = new V3(P.x, P.y, P.z).sub(obj.position).applyQuaternion(qi).addScaledVector(d, -5), naj = { r:12, k:null };
+      if(Z.kont !== obj) o.sub(Z.kont.position);
+      Z.szyby.forEach(function(S){ if(S.stan >= 9) return; naj.kto = { S:S }; promien(S.m.geometry.attributes.position.array, S.I, o, d, naj); }); Z.R.forEach(function(q){ naj.kto = { q:q }; promien(q.P, q.I, o, d, naj); });
+      var kola = obj.userData.wheels || [], ok = null; kola.forEach(function(w, i){ var R = obj.userData.promienKola || 0.31, c = w.position, t = Math.abs(d.x) > 1e-4 ? (c.x - o.x)/d.x : -1; if(t > 0 && t < naj.r){ var y = o.y + d.y*t - c.y, z = o.z + d.z*t - c.z; if(Math.hypot(y, z) < R){ naj.r = t; naj.k = { kolo:i }; } } });
+      if(!naj.k) return null; var p = o.clone().addScaledVector(d, naj.r), n = naj.n ? new V3().fromArray(naj.n).normalize() : d.clone().negate(), w = p.clone().applyQuaternion(obj.quaternion).add(obj.position); if(n.dot(d) > 0) n.negate();
+      if(naj.k.kolo != null) return { co:"opona", nr:naj.k.kolo, p:w };
+      if(naj.k.S){ var S = naj.k.S; S.kule++; if(S.klej && S.kule < 9){ nakladka(Z, S, p, 0.34, (Math.random()*3)|0, false); S.stan = Math.max(S.stan, 1); dzwiek(Z, S.c, "peka", 0.5); if(S.kule === 5) bialaSzyba(Z, S); } else rozbij(Z, S, v, 3); return { co:"szyba", p:w }; }
+      var q = naj.k.q; if(q.rodz === "lampa" || q.B.at.aM){ var L = null; Z.lampy.forEach(function(l){ if(!l.stan && l.q === q && l.bx.clone().expandByScalar(0.03).containsPoint(p)) L = l; }); if(L){ lampaPeka(Z, L, v); return { co:"lampa", p:w }; } }
+      dziura(Z, p, n); return { co:"blacha", p:w };
+    }
+
+    // ---------- naprawa, krok ----------
+    function napraw(obj){
+      var Z = obj && obj.userData._zn; if(!Z) return; Z.ukryte.forEach(function(o){ o._znUkryj = 0; if(!o._wydInst) o.visible = true; }); Z.sprajty.forEach(function(s){ if(s.userData._znZgas){ s.visible = true; s.userData._znZgas = 0; } }); if(Z.kogut) Z.kogut.visible = true; Z.kont.remove(Z.grupa); Z.grupa.traverse(function(o){ if(o.isMesh && o.geometry) o.geometry.dispose(); }); delete obj.userData._zn; if(typeof carObj !== "undefined" && obj === carObj) API.refl = 1;
+    }
+    function krok(dt){
+      if(!(dt > 0)) return; dt = Math.min(dt, 0.05); for(var i=0;i<OD.length;i++) if(OD[i].on) odKrok(OD[i], dt);
+      if(!API.start && typeof carObj !== "undefined" && carObj && typeof police !== "undefined"){ API.start = 1; start(); }
+      rozgrzej();
+      var W = FizAuto.ostatni.S; if(W && W.wgn && carObj && !naZiemi()){ API.dv = Math.max(API.dv || 0, W.uderzenie || 0); API.cd = (API.cd || 0) - dt; if(API.cd <= 0){ API.cd = 0.08; zFizyki(carObj, W.wgn, API.dv, { x:0, y:0, z:0 }); API.dv = 0; } }
+      if(typeof carObj !== "undefined" && carObj && carObj.userData._zn){ var h = carHead.heading || 0; maskaKrok(carObj.userData._zn, dt, carHead.vel.x*Math.sin(h) + carHead.vel.z*Math.cos(h), { x:carHead.vel.x, y:0, z:carHead.vel.z }); }
+    }
+    // Rozgrzewka: shadery, tekstury pekniec i siatki kazdego typu auta powstaja na starcie gry, po kawalku co kilka klatek,
+    // zeby pierwsze zderzenie nie zacinalo obrazu.
+    var RG = [], rgN = 0;
+    function lakierow(o){ o.traverse(function(m){ if(m.isMesh && !Array.isArray(m.material) && rodzaj(m.material) === "lakier") lakierSh(m.material); }); }
+    function mig(mat, attr){ var g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute([0,0.4,0, 0.001,0.4,0, 0,0.401,0], 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute([0,1,0,0,1,0,0,1,0], 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute([0,0,0,0,0,0], 2)); (attr || []).forEach(function(k){ var s = k === "aZn" ? 1 : 3; g.setAttribute(k, new THREE.Float32BufferAttribute(new Float32Array(3*s), s)); }); var m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.receiveShadow = true; m.castShadow = true; m.userData._pjBezBryly = 1; m.userData._znPomin = 1; carObj.add(m); RG.push(function(){ carObj.remove(m); g.dispose(); }); }
+    function start(){
+      var L = [], T = {}; try{ L = pjLista().map(function(o){ return o.obj; }); }catch(e){} [carObj].concat(L).forEach(function(o){ if(o && !T["#" + (o.name || o.uuid)]){ T["#" + (o.name || o.uuid)] = o; } if(o) lakierow(o); });
+      ["0", "1", "2", "s"].forEach(function(k){ RG.push(function(){ mig(matPek(k === "s" ? k : +k)); }); });
+      Object.keys(T).forEach(function(k){ var o = T[k]; RG.push(function(){ if(o.userData._zn) return; var Z = model(o), W = new Set(); Z.R.forEach(function(q){ zespol(q.B); if(!W.has(q.mat)){ W.add(q.mat); mig(q.mat, Object.keys(q.m.geometry.attributes).filter(function(a){ return a !== "position" && a !== "normal" && a !== "uv"; })); } }); if(Z.szyby[0]) mig(matResztki(Z.szyby[0].mat)); napraw(o); }); });
+      RG.push(function(){ if(!KW.m) KW.m = new THREE.MeshStandardMaterial({ vertexColors:true, roughness:0.55, metalness:0.35 }); mig(KW.m, ["color"]); });
+      RG.push(function(){ var Z = { obj:carObj }; if(!OD.length) odlamki(Z, null, { c:new V3(0, 0.4, 0), bx:new THREE.Box3(new V3(0, 0.4, 0), new V3(0, 0.4, 0)) }, 1, null, 0.0005, null, 0); });
+    }
+    function rozgrzej(){ if(!RG.length || ++rgN % 9) return; try{ RG.shift()(); }catch(e){ API.bledy++; console.warn("zniszczenia: rozgrzewka", e); } }
+    API.model = model; API.zFizyki = zFizyki; API.uderz = uderz; API.wybuch = wybuch; API.kula = kula; API.napraw = napraw; API.krok = krok; API.maska = maskaKrok; API.lakier = lakierSh; API.pole = pole; API.rozbij = rozbij; API.odpadnij = odpadnij; API.reflektory = reflektory; API.OD = OD;
+    return API;
+  })();
+  // ==== KONIEC ZNISZCZENIA AUT ====
   // ==== KRLD: WOLNOSC PO KIMIE + RYUGYONG (2026-10-15) ====
   // Po zabiciu Kima (NK_REGIME.kim.dead) reżim pada: do KRLD wchodzi sie swobodnie (zadnego ostrzalu, zadnych
   // strat nerwow Radka), wokol gracza zbiera sie tlum, ktory wiwatuje przy deszczu konfetti, a potem ucieka
@@ -59192,6 +59723,7 @@ var MARS_DATA = {
   function animate(){
     requestAnimationFrame(animate);
     var dt = clock? Math.min(0.05, clock.getDelta()) : 0;
+    /*ZN: krok2*/ if(state === "play" && typeof ZN !== "undefined") try{ ZN.krok(dt); }catch(eZn){ if(!ZN._b){ ZN._b = 1; console.warn("zniszczenia", eZn); } }
     try{ if(typeof marsSpaceTick==="function") marsSpaceTick(dt); }catch(eMS){}
     try{ if(typeof jowSpaceTick==="function") jowSpaceTick(dt); }catch(eJS){ if(!animate._jowSErr){ animate._jowSErr=1; console.error(eJS); } }
     try{ if(typeof helSpaceTick==="function") helSpaceTick(dt); }catch(eHS){ if(!animate._helSErr){ animate._helSErr=1; console.error(eHS); } }
