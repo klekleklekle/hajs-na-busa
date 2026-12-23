@@ -18525,7 +18525,7 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
 
   function drawMini(){
     if(typeof moonSceneOn!=="undefined" && moonSceneOn){
-      try{ drawMoonMini(); }catch(eMM){ console.warn("mini księżyc", eMM); }
+      try{ if(!(window.__mapa && __mapa.ksiezyc && __mapa.ksiezyc())) drawMoonMini(); }catch(eMM){ console.warn("mini księżyc", eMM); }
       return;
     }
     /*MAPA: rysuj*/ if(window.__mapa && __mapa.rysuj()) return;
@@ -49235,8 +49235,8 @@ var MARS_DATA = {
         marsBuildSky();
         marsBuildRocks();
         MARS.baseGrp = new THREE.Group(); MARS.baseGrp.userData._geoBaked = 1; MARS.grp.add(MARS.baseGrp);
-        var mcv = document.createElement("canvas"); mcv.width = 240; mcv.height = 120;
-        mcv.getContext("2d").drawImage(MARS.texG.image, 0, 0, 240, 120);
+        var mcv = document.createElement("canvas"); mcv.width = 1024; mcv.height = 512; mcv.getContext("2d").imageSmoothingQuality = "high";
+        mcv.getContext("2d").drawImage(MARS.texG.image, 0, 0, 1024, 512);
         MARS.miniCv = mcv;
         MARS.built = true;
         // obiekty staja na natywnym terenie (marsHeightD czyta fragmenty wbudowane wprost z pikseli)
@@ -49441,6 +49441,7 @@ var MARS_DATA = {
     var mw = document.getElementById("miniWrap"), mc = document.getElementById("mini");
     if(mw) mw.style.display = "block";
     if(!mc || !MARS.miniCv) return;
+    /*MAPA: planety*/ if(window.__mapa && __mapa.globus({ cv:MARS.miniCv, n:"MARS", lat:latR/MARS_D2R, lon:marsWrapLon(lonR/MARS_D2R), hd:hd, baza:MARS.BASE ? [MARS.BASE.lat/MARS_D2R, MARS.BASE.lon/MARS_D2R] : null })) return;
     var cx = mc.getContext("2d"), W = mc.width, H = mc.height, top = 17;
     cx.fillStyle = "#05060a"; cx.fillRect(0, 0, W, H);
     cx.drawImage(MARS.miniCv, 0, top, W, H-top);
@@ -51519,8 +51520,8 @@ var MARS_DATA = {
         JOW.fogObj = new THREE.FogExp2(0xb8ab92, 0.0005);
         jowBuildSky();
         jowBuildBase();
-        var mcv = document.createElement("canvas"); mcv.width = 240; mcv.height = 120;
-        try{ mcv.getContext("2d").drawImage(tex.image, 0, 0, 240, 120); }catch(eM){}
+        var mcv = document.createElement("canvas"); mcv.width = 1024; mcv.height = 512; mcv.getContext("2d").imageSmoothingQuality = "high";
+        try{ mcv.getContext("2d").drawImage(tex.image, 0, 0, 1024, 512); }catch(eM){}
         JOW.miniCv = mcv;
         JOW.built = true;
       }catch(eB){ console.warn("Jowisz: budowa", eB); JOW.built = false; }
@@ -52192,6 +52193,7 @@ var MARS_DATA = {
     var mw = document.getElementById("miniWrap"), mc = document.getElementById("mini");
     if(mw) mw.style.display = "block";
     if(!mc || !JOW.miniCv) return;
+    /*MAPA: planety*/ if(window.__mapa && __mapa.globus({ cv:JOW.miniCv, n:"JOWISZ", lat:latR/JOW_D2R, lon:marsWrapLon(lonR/JOW_D2R), hd:hd, baza:JOW.BASE ? [JOW.BASE.lat/JOW_D2R, JOW.BASE.lon/JOW_D2R] : null })) return;
     var cx = mc.getContext("2d"), W = mc.width, H = mc.height, top = 17;
     cx.fillStyle = "#05060a"; cx.fillRect(0, 0, W, H);
     cx.drawImage(JOW.miniCv, 0, top, W, H - top);
@@ -53027,8 +53029,8 @@ var MARS_DATA = {
         wenBuildSky();
         WEN.baseGrp = new THREE.Group(); WEN.baseGrp.userData._geoBaked = 1; WEN.grp.add(WEN.baseGrp);
         wenBuildVenera();
-        var mcv = document.createElement("canvas"); mcv.width = 240; mcv.height = 120;
-        try{ mcv.getContext("2d").drawImage(tex.image, 0, 0, 240, 120); }catch(eM){}
+        var mcv = document.createElement("canvas"); mcv.width = 1024; mcv.height = 512; mcv.getContext("2d").imageSmoothingQuality = "high";
+        try{ mcv.getContext("2d").drawImage(tex.image, 0, 0, 1024, 512); }catch(eM){}
         WEN.miniCv = mcv;
         WEN.built = true;
       }catch(eB){ console.warn("Wenus: budowa", eB); WEN.built = false; ok = false; }
@@ -53476,6 +53478,7 @@ var MARS_DATA = {
     var mw = document.getElementById("miniWrap"), mc = document.getElementById("mini");
     if(mw) mw.style.display = "block";
     if(!mc || !WEN.miniCv) return;
+    /*MAPA: planety*/ if(window.__mapa && __mapa.globus({ cv:WEN.miniCv, n:"WENUS", lat:latR/WEN_D2R, lon:marsWrapLon(lonR/WEN_D2R), hd:hd, baza:WEN.BASE ? [WEN.BASE.lat/WEN_D2R, WEN.BASE.lon/WEN_D2R] : null })) return;
     var cx = mc.getContext("2d"), W = mc.width, H = mc.height, top = 17;
     cx.fillStyle = "#05060a"; cx.fillRect(0, 0, W, H); cx.drawImage(WEN.miniCv, 0, top, W, H - top);
     var px = (marsWrapLon(lonR/WEN_D2R) + 180)/360*W, py = top + (90 - latR/WEN_D2R)/180*(H - top);
@@ -54003,8 +54006,8 @@ var MARS_DATA = {
         STN.fogObj = new THREE.FogExp2(0xb8ab92, 0.0005);
         stnBuildSky();
         stnBuildBase();
-        var mcv = document.createElement("canvas"); mcv.width = 240; mcv.height = 120;
-        try{ mcv.getContext("2d").drawImage(tex.image, 0, 0, 240, 120); }catch(eM){}
+        var mcv = document.createElement("canvas"); mcv.width = 1024; mcv.height = 512; mcv.getContext("2d").imageSmoothingQuality = "high";
+        try{ mcv.getContext("2d").drawImage(tex.image, 0, 0, 1024, 512); }catch(eM){}
         STN.miniCv = mcv;
         STN.built = true;
       }catch(eB){ console.warn("Saturn: budowa", eB); STN.built = false; }
@@ -54703,6 +54706,7 @@ var MARS_DATA = {
     var mw = document.getElementById("miniWrap"), mc = document.getElementById("mini");
     if(mw) mw.style.display = "block";
     if(!mc || !STN.miniCv) return;
+    /*MAPA: planety*/ if(window.__mapa && __mapa.globus({ cv:STN.miniCv, n:"SATURN", lat:latR/JOW_D2R, lon:marsWrapLon(lonR/JOW_D2R), hd:hd, baza:STN.BASE ? [STN.BASE.lat/JOW_D2R, STN.BASE.lon/JOW_D2R] : null })) return;
     var cx = mc.getContext("2d"), W = mc.width, H = mc.height, top = 17;
     cx.fillStyle = "#05060a"; cx.fillRect(0, 0, W, H);
     cx.drawImage(STN.miniCv, 0, top, W, H - top);
@@ -55679,8 +55683,8 @@ var MARS_DATA = {
         pluBuildSky();
         PLU.baseGrp = new THREE.Group(); PLU.baseGrp.userData._geoBaked = 1; PLU.grp.add(PLU.baseGrp);
         pluBuildBaza();
-        var mcv = document.createElement("canvas"); mcv.width = 240; mcv.height = 120;
-        try{ var mx = mcv.getContext("2d"); mx.drawImage(tex.image, 120, 0, 120, 120, 0, 0, 120, 120); mx.drawImage(tex.image, 0, 0, 120, 120, 120, 0, 120, 120); }catch(eM){}
+        var mcv = document.createElement("canvas"); mcv.width = 1024; mcv.height = 512; mcv.getContext("2d").imageSmoothingQuality = "high";
+        try{ var mx = mcv.getContext("2d"); var iw = tex.image.width, ih = tex.image.height; mx.drawImage(tex.image, iw/2, 0, iw/2, ih, 0, 0, 512, 512); mx.drawImage(tex.image, 0, 0, iw/2, ih, 512, 0, 512, 512); }catch(eM){}
         PLU.miniCv = mcv;
         PLU.built = true;
       }catch(eB){ console.warn("Pluton: budowa", eB); PLU.built = false; }
@@ -56155,6 +56159,7 @@ var MARS_DATA = {
     var mw = document.getElementById("miniWrap"), mc = document.getElementById("mini");
     if(mw) mw.style.display = "block";
     if(!mc || !PLU.miniCv) return;
+    /*MAPA: planety*/ if(window.__mapa && __mapa.globus({ cv:PLU.miniCv, n:"PLUTON", lat:latR/PLU_D2R, lon:marsWrapLon(lonR/PLU_D2R), hd:hd, baza:PLU.BASE ? [PLU.BASE.lat/PLU_D2R, PLU.BASE.lon/PLU_D2R] : null })) return;
     var cx = mc.getContext("2d"), W = mc.width, H = mc.height, top = 17;
     cx.fillStyle = "#05060a"; cx.fillRect(0, 0, W, H); cx.drawImage(PLU.miniCv, 0, top, W, H - top);
     var px = (marsWrapLon(lonR/PLU_D2R) + 180)/360*W, py = top + (90 - latR/PLU_D2R)/180*(H - top);
@@ -56717,8 +56722,8 @@ var MARS_DATA = {
         URN.fogObj = new THREE.FogExp2(0xb8ab92, 0.0005);
         urnBuildSky();
         urnBuildBase();
-        var mcv = document.createElement("canvas"); mcv.width = 240; mcv.height = 120;
-        try{ mcv.getContext("2d").drawImage(tex.image, 0, 0, 240, 120); }catch(eM){}
+        var mcv = document.createElement("canvas"); mcv.width = 1024; mcv.height = 512; mcv.getContext("2d").imageSmoothingQuality = "high";
+        try{ mcv.getContext("2d").drawImage(tex.image, 0, 0, 1024, 512); }catch(eM){}
         URN.miniCv = mcv;
         URN.built = true;
       }catch(eB){ console.warn("Uran: budowa", eB); URN.built = false; }
@@ -57389,6 +57394,7 @@ var MARS_DATA = {
     var mw = document.getElementById("miniWrap"), mc = document.getElementById("mini");
     if(mw) mw.style.display = "block";
     if(!mc || !URN.miniCv) return;
+    /*MAPA: planety*/ if(window.__mapa && __mapa.globus({ cv:URN.miniCv, n:"URAN", lat:latR/JOW_D2R, lon:marsWrapLon(lonR/JOW_D2R), hd:hd, baza:URN.BASE ? [URN.BASE.lat/JOW_D2R, URN.BASE.lon/JOW_D2R] : null })) return;
     var cx = mc.getContext("2d"), W = mc.width, H = mc.height, top = 17;
     cx.fillStyle = "#05060a"; cx.fillRect(0, 0, W, H);
     cx.drawImage(URN.miniCv, 0, top, W, H - top);
@@ -57994,8 +58000,8 @@ var MARS_DATA = {
         mrkBuildSky();
         MRK.baseGrp = new THREE.Group(); MRK.baseGrp.userData._geoBaked = 1; MRK.grp.add(MRK.baseGrp);
         mrkBuildBaza();
-        var mcv = document.createElement("canvas"); mcv.width = 240; mcv.height = 120;
-        try{ mcv.getContext("2d").drawImage(tex.image, 0, 0, 240, 120); }catch(eM){}
+        var mcv = document.createElement("canvas"); mcv.width = 1024; mcv.height = 512; mcv.getContext("2d").imageSmoothingQuality = "high";
+        try{ mcv.getContext("2d").drawImage(tex.image, 0, 0, 1024, 512); }catch(eM){}
         MRK.miniCv = mcv;
         MRK.built = true;
       }catch(eB){ console.warn("Merkury: budowa", eB); MRK.built = false; }
@@ -58454,6 +58460,7 @@ var MARS_DATA = {
     var mw = document.getElementById("miniWrap"), mc = document.getElementById("mini");
     if(mw) mw.style.display = "block";
     if(!mc || !MRK.miniCv) return;
+    /*MAPA: planety*/ if(window.__mapa && __mapa.globus({ cv:MRK.miniCv, n:"MERKURY", lat:latR/MRK_D2R, lon:marsWrapLon(lonR/MRK_D2R), hd:hd, baza:MRK.BASE ? [MRK.BASE.lat/MRK_D2R, MRK.BASE.lon/MRK_D2R] : null, opis:"grunt "+Math.round(mrkTempTu()-273)+" °C" })) return;
     var cx = mc.getContext("2d"), W = mc.width, H = mc.height, top = 17;
     cx.fillStyle = "#05060a"; cx.fillRect(0, 0, W, H); cx.drawImage(MRK.miniCv, 0, top, W, H - top);
     var px = (marsWrapLon(lonR/MRK_D2R) + 180)/360*W, py = top + (90 - latR/MRK_D2R)/180*(H - top);
@@ -66708,7 +66715,7 @@ S.plat(16, 30, function(u, v){ var a = (v-0.5)*4.1+PI, h = u*4.9, R = h < 1.45 ?
   function tekst(c, n, x, y, kol){ c.lineWidth = 3.4; c.strokeStyle = "rgba(6,10,14,0.88)"; c.lineJoin = "round"; c.strokeText(n, x, y); c.fillStyle = kol; c.fillText(n, x, y); }
   function strzalka(c, x, y, kat, r, kol){ c.save(); c.translate(x, y); c.rotate(kat); c.beginPath(); c.moveTo(0, -r); c.lineTo(r*0.72, r*0.8); c.lineTo(0, r*0.42); c.lineTo(-r*0.72, r*0.8); c.closePath(); c.lineJoin = "round"; c.lineWidth = 3.4; c.strokeStyle = "#0b1016"; c.stroke(); c.fillStyle = kol; c.fill(); c.lineWidth = 1.2; c.strokeStyle = "#fff"; c.stroke(); c.restore(); }
   function znak(c, x, y, r, kol, lit){ c.beginPath(); c.moveTo(x, y-r); c.lineTo(x+r, y); c.lineTo(x, y+r); c.lineTo(x-r, y); c.closePath(); c.fillStyle = kol; c.fill(); c.lineWidth = 1.6; c.strokeStyle = "#0b1016"; c.stroke(); if(lit){ c.font = "800 "+Math.round(r*1.15)+"px "+FONT; c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = "#1a1206"; c.fillText(lit, x, y+0.5); } }
-  function gracz(){ var p = ev("plane.active ? {x:plane.x,z:plane.z,h:plane.heading,t:2} : (onFoot ? {x:seba.pos.x,z:seba.pos.z,h:seba.heading,t:1} : {x:carHead.pos.x,z:carHead.pos.z,h:carHead.heading,t:0})"); return p; }
+  function gracz(){ var p = ev("plane.active ? {x:plane.x,y:plane.y,z:plane.z,h:plane.heading,t:2} : (onFoot ? {x:seba.pos.x,z:seba.pos.z,h:seba.heading,t:1} : {x:carHead.pos.x,z:carHead.pos.z,h:carHead.heading,t:0})"); return p; }
   function gdzie(q){ var a = q._zm; return a && a.length ? a : [q.x, q.z]; }
   function dystans(d){ var k = d*KM; return k < 10 ? k.toFixed(1)+" km" : Math.round(k)+" km"; }
   // ---- jedno okno mapy (mala i duza rysuja to samo) ----
@@ -66738,8 +66745,50 @@ S.plat(16, 30, function(u, v){ var a = (v-0.5)*4.1+PI, h = u*4.9, R = h < 1.45 ?
   // ---- mala mapa ----
   M.rysuj = function(){ try{ if(!dane()) return false; var t0 = performance.now(); if(!cM){ mini = document.getElementById("mini"); wrap = document.getElementById("miniWrap"); cM = document.createElement("canvas"); cM.id = "miniZ"; wrap.appendChild(cM); cxM = cM.getContext("2d"); wrap.addEventListener("click", function(){ if(document.body.classList.contains("dotyk")) M.otworz(); }); }
       if(cM.style.display !== "block") cM.style.display = "block"; if(M.duza) return true; var W = wrap.clientWidth, H = wrap.clientHeight; if(!W) return true; dpr = Math.min(2, window.devicePixelRatio||1); var pw = Math.round(W*dpr), ph = Math.round(H*dpr); if(cM.width !== pw || cM.height !== ph){ cM.width = pw; cM.height = ph; }
-      var G = gracz(), baza = G.t === 2 ? 0.42 : G.t === 1 ? 1.7 : 0.95, s = Math.max(0.05, Math.min(6, baza*M.zoom*Math.max(0.75, W/372))); okno(cxM, T.m || (T.m = {}), G.x, G.z, s, W, H, 2.2, false, G); M.ms = M.ms*0.95+(performance.now()-t0)*0.05; return true;
+      var G = gracz(); if(G.t === 2 && (G.x < SW[0]-3000 || G.x > SW[1]+3000 || G.z < SW[2]-3000 || G.z > SW[3]+3000 || G.y > 20000)) return M.kosmos(G); if(cG && cG.style.display !== "none") cG.style.display = "none"; var baza = G.t === 2 ? 0.42 : G.t === 1 ? 1.7 : 0.95, s = Math.max(0.05, Math.min(6, baza*M.zoom*Math.max(0.75, W/372))); okno(cxM, T.m || (T.m = {}), G.x, G.z, s, W, H, 2.2, false, G); M.ms = M.ms*0.95+(performance.now()-t0)*0.05; return true;
     }catch(e){ if(!M.blad){ M.blad = String(e && e.stack || e); console.warn("mapa", e); } return false; } };
+  // ---- Ksiezyc: okolica gracza z rzezba terenu; planety: cala mapa z duzym znakiem gracza ----
+  var cG, cxG, K = null, KF = null;
+  function plotnoG(){ if(!cG){ ev = ev || window.__ev; mini = document.getElementById("mini"); wrap = document.getElementById("miniWrap"); cG = document.createElement("canvas"); cG.id = "miniG"; cG.style.cssText = "position:absolute;left:0;top:0;width:100%;height:100%;display:none"; wrap.appendChild(cG); cxG = cG.getContext("2d"); }
+    var W = wrap.clientWidth, H = wrap.clientHeight; if(!W) return null; if(cG.style.display !== "block") cG.style.display = "block"; M.innaT = performance.now(); var k = Math.min(2, window.devicePixelRatio||1), pw = Math.round(W*k), ph = Math.round(H*k); if(cG.width !== pw || cG.height !== ph){ cG.width = pw; cG.height = ph; } cxG.setTransform(k, 0, 0, k, 0, 0); cxG.clearRect(0, 0, W, H); return [W, H, cxG]; }
+  function tytul(c, n, W){ c.textAlign = "left"; c.textBaseline = "middle"; c.font = "800 13px "+FONT; tekst(c, n, 9, 14, "#ffe7c2"); }
+  M.globus = function(o){ try{ var q = plotnoG(); if(!q) return true; var W = q[0], H = q[1], c = q[2], lo = o.lon, z = Math.max(1, Math.min(4, M.zoom)), w = W*z, h = H*z, px = (lo+180)/360*w, py = (90-o.lat)/180*h, x0 = Math.max(0, Math.min(w-W, px-W/2)), y0 = Math.max(0, Math.min(h-H, py-H/2)); if(z > 1) x0 = px-W/2;
+      c.imageSmoothingQuality = "high"; for(var i=-1;i<2;i++) if(i*w-x0 < W && (i+1)*w-x0 > 0) c.drawImage(o.cv, i*w-x0, -y0, w, h); c.fillStyle = "rgba(0,0,0,0.12)"; c.fillRect(0, 0, W, H);
+      if(o.baza){ var bx = (o.baza[1]+180)/360*w-x0, by = (90-o.baza[0])/180*h-y0; bx = ((bx%w)+w)%w; if(bx < W && by > 0 && by < H){ c.beginPath(); c.arc(bx, by, 5.5, 0, 7); c.fillStyle = "#ffe14a"; c.fill(); c.lineWidth = 2; c.strokeStyle = "#0b1016"; c.stroke(); if(Math.hypot(bx-(px-x0), by-(py-y0)) > 16){ c.font = "800 12px "+FONT; c.textBaseline = "middle"; c.textAlign = bx > W-60 ? "right" : "left"; tekst(c, "BAZA", bx+(bx > W-60 ? -10 : 10), by, "#ffe14a"); } } }
+      strzalka(c, Math.max(10, Math.min(W-10, px-x0)), Math.max(10, Math.min(H-10, py-y0)), o.hd||0, 11, "#21e6c1"); tytul(c, o.n, W);
+      c.font = "700 11px "+FONT; c.textAlign = "left"; c.textBaseline = "middle"; tekst(c, Math.abs(o.lat).toFixed(1).replace(".", ",")+"° "+(o.lat < 0 ? "S" : "N")+"   "+Math.abs(lo).toFixed(1).replace(".", ",")+"° "+(lo < 0 ? "W" : "E")+(o.opis ? "   "+o.opis : ""), 9, H-13, "#fff"); return true;
+    }catch(e){ if(!M.bladG){ M.bladG = String(e && e.stack || e); console.warn("mapa planety", e); } if(cG) cG.style.display = "none"; return false; } };
+  // rzezba terenu Ksiezyca liczona po kawalku (kilka wierszy na klatke), pokazywana dopiero gotowa
+  function kRzezba(x, z, s, W, H){ var N = 132, Q = 88, t = KF.b; if(!t && (!K || K.s !== s || Math.abs(x-K.x)*s > W*0.28 || Math.abs(z-K.z)*s > H*0.28)){ t = KF.b = { x:x, z:z, s:s, w:W*1.7/s, h:H*1.7/s, i:0, H:new Float32Array(N*Q), cv:document.createElement("canvas") }; t.cv.width = N; t.cv.height = Q; }
+    if(!t) return; var t0 = performance.now(), dx = t.w/N, dz = t.h/Q; while(t.i < Q && (performance.now()-t0 < 3 || !K)){ for(var a=0;a<N;a++) t.H[t.i*N+a] = KF.h(t.x-t.w/2+(a+0.5)*dx, t.z-t.h/2+(t.i+0.5)*dz); t.i++; } if(t.i < Q) return;
+    var c = t.cv.getContext("2d"), D = c.createImageData(N, Q), mi = 1e9, ma = -1e9, i, j; for(i=0;i<N*Q;i++){ mi = Math.min(mi, t.H[i]); ma = Math.max(ma, t.H[i]); }
+    for(j=0;j<Q;j++) for(i=0;i<N;i++){ var gx = (t.H[j*N+Math.min(N-1,i+1)]-t.H[j*N+Math.max(0,i-1)])/2/dx, gz = (t.H[Math.min(Q-1,j+1)*N+i]-t.H[Math.max(0,j-1)*N+i])/2/dz, l = (0.62+gx*1.5+gz*1.5)/Math.sqrt(1+2.2*(gx*gx+gz*gz)), v = 92+34*(t.H[j*N+i]-mi)/Math.max(4, ma-mi)+(l-0.62)*150, k = (j*N+i)*4; v = Math.max(26, Math.min(205, v)); D.data[k] = v*1.02; D.data[k+1] = v; D.data[k+2] = v*0.95; D.data[k+3] = 255; }
+    c.putImageData(D, 0, 0); K = t; KF.b = null; }
+  M.ksiezyc = function(){ try{ var q = plotnoG(); if(!q) return true; if(!KF) KF = { h:ev("moonSurfaceDem"), l:ev("moonWorldToLocal"), uv:ev("moonGeoToMapUV"), b:null };
+      var W = q[0], H = q[1], c = q[2], G = ev("plane.active ? {x:plane.x,y:plane.y,z:plane.z,h:plane.heading,t:2} : (onFoot ? {x:seba.pos.x,y:seba.pos.y,z:seba.pos.z,h:seba.heading,t:1} : {x:carHead.pos.x,y:carHead.pos.y,z:carHead.pos.z,h:carHead.heading,t:0})"), L = KF.l(G.x, G.y, G.z), s = Math.max(0.05, Math.min(4, (G.t === 2 ? 0.16 : G.t === 1 ? 0.8 : 0.42)*M.zoom)), i;
+      kRzezba(L.mx, L.mz, s, W, H); c.fillStyle = "#6f6d69"; c.fillRect(0, 0, W, H); c.imageSmoothingQuality = "high"; function X(x){ return W/2+(x-L.mx)*s; } function Z(z){ return H/2+(z-L.mz)*s; } if(K) c.drawImage(K.cv, X(K.x-K.w/2), Z(K.z-K.h/2), K.w*s, K.h*s);
+      if(s > 0.25) ev("[[coins,'#ffd23f'],[kebabs,'#ffb35c'],[vodkas,'#9ad0ff'],[cigs,'#ff6a6a']]").forEach(function(z){ c.fillStyle = z[1]; z[0].forEach(function(o){ var u = o && o.userData; if(!u || !u.moon || !u.active || u.moonMx == null) return; var a = X(u.moonMx), b = Z(u.moonMz); if(a > 0 && b > 0 && a < W && b < H){ c.beginPath(); c.arc(a, b, 2.4, 0, 7); c.fill(); } }); });
+      var mx = ev("MIEDZNO_X")||70, mz = ev("MIEDZNO_Z")||50, zaj = [[0,0,150,26],[W-96,H-54,96,54],[0,H-24,120,24]];
+      [["Miedźno",mx,mz,"#21e6c1",1],["Skocznia",95,880,"#ff9f1a",1],["Stunt Park",-150,260,"#ff4f9e",1],["MSN",mx+95,mz-55,"#5fe9ff"],["Garaż",mx-45,mz-10,"#ff7ab8"],["Apollo 11",180,-80,"#7cb8ff"],["CCCP",mx-140,mz-40,"#ff6a5a"]].forEach(function(p){ var a = X(p[1]), b = Z(p[2]), poza = a < 8 || b < 8 || a > W-8 || b > H-8; if(poza && !p[4]) return; var ka = Math.atan2(p[1]-L.mx, -(p[2]-L.mz)), d = Math.hypot(p[1]-L.mx, p[2]-L.mz); if(poza && d > 6000) return;
+        if(poza){ var f = Math.min((W/2-13)/Math.max(1e-6, Math.abs(a-W/2)), (H/2-13)/Math.max(1e-6, Math.abs(b-H/2))); a = W/2+(a-W/2)*f; b = H/2+(b-H/2)*f; c.save(); c.translate(a, b); c.rotate(ka); c.beginPath(); c.moveTo(0, -7); c.lineTo(6, 5); c.lineTo(-6, 5); c.closePath(); } else { c.save(); c.beginPath(); c.arc(a, b, 5, 0, 7); } c.fillStyle = p[3]; c.fill(); c.lineWidth = 2; c.strokeStyle = "#0b1016"; c.stroke(); c.restore();
+        c.font = "800 12px "+FONT; c.textBaseline = "middle"; var tx = p[0], sz = c.measureText(tx).width, le = a+9+sz > W-4, r0 = null; [[le ? a-10-sz : a+9, b-8], [Math.max(4, Math.min(W-sz-4, a-sz/2)), b-25], [Math.max(4, Math.min(W-sz-4, a-sz/2)), b+9]].some(function(q){ var t = [q[0], q[1], sz+2, 16]; if(t[1] < 2 || t[1]+16 > H || zaj.some(function(o){ return t[0] < o[0]+o[2] && t[0]+t[2] > o[0] && t[1] < o[1]+o[3] && t[1]+t[3] > o[1]; })) return false; r0 = t; return true; }); if(!r0) return; zaj.push(r0); c.textAlign = "left"; tekst(c, tx, r0[0]+1, r0[1]+8, "#fff"); });
+      strzalka(c, W/2, H/2, Math.PI-(G.h||0), 10.5, G.t === 2 ? "#7cc4ff" : G.t === 1 ? "#ffd23f" : "#21e6c1"); tytul(c, "KSIĘŻYC", W);
+      // caly glob w rogu
+      var im = window._moonSurfImg || ev("typeof _moonSurfTex !== 'undefined' && _moonSurfTex ? _moonSurfTex.image : null"), gw = 88, gh = 44, gx = W-gw-5, gy = H-gh-5; if(im && im.width){ if(!KF.g){ KF.g = document.createElement("canvas"); KF.g.width = 176; KF.g.height = 88; KF.g.getContext("2d").drawImage(im, 0, 0, 176, 88); } c.drawImage(KF.g, gx, gy, gw, gh); c.lineWidth = 1.5; c.strokeStyle = "rgba(255,255,255,0.75)"; c.strokeRect(gx, gy, gw, gh); var U = KF.uv(L.mx, L.mz); c.beginPath(); c.arc(gx+Math.max(3, Math.min(gw-3, (((U.u%1)+1)%1)*gw)), gy+Math.max(3, Math.min(gh-3, U.v*gh)), 3.6, 0, 7); c.fillStyle = "#21e6c1"; c.fill(); c.strokeStyle = "#0b1016"; c.stroke(); }
+      var m = [10,20,50,100,200,500,1000,2000].filter(function(v){ return v*s < W*0.3; }).pop()||10, bw = m*s; c.lineWidth = 4; c.strokeStyle = "rgba(6,10,14,0.8)"; function pas(){ c.beginPath(); c.moveTo(10, H-14); c.lineTo(10, H-9); c.lineTo(10+bw, H-9); c.lineTo(10+bw, H-14); c.stroke(); } pas(); c.lineWidth = 1.8; c.strokeStyle = "#fff"; pas(); c.font = "700 11px "+FONT; c.textAlign = "left"; c.textBaseline = "middle"; tekst(c, m+" m", 17+bw, H-12, "#fff"); return true;
+    }catch(e){ if(!M.bladG){ M.bladG = String(e && e.stack || e); console.warn("mapa ksiezyca", e); } if(cG) cG.style.display = "none"; return false; } };
+  // przestrzen miedzy planetami: gracz w srodku, ciala w prawdziwych kierunkach, odleglosc od srodka logarytmicznie
+  var CIALA = [["Ziemia","#5aa9ff","geoC"],["Księżyc","#d9d6cf","ks"],["Słońce","#ffd34a","UKL.S"],["Merkury","#a9a29a","MRK.C"],["Wenus","#f0d79a","WEN.C"],["Mars","#e0703f","MARS.C"],["Jowisz","#e3b98a","JOW.C"],["Saturn","#ecd59a","STN.C"],["Uran","#8fe3e6","URN.C"],["Pluton","#cdb9a4","PLU.C"]], KC = null;
+  function odl(u){ var k = u*KM; return k >= 1e6 ? (k/1e6).toFixed(1).replace(".", ",")+" mln km" : k >= 1000 ? Math.round(k/1000)+" tys. km" : Math.round(k)+" km"; }
+  M.kosmos = function(G){ var q = plotnoG(); if(!q) return true; if(cM && cM.style.display !== "none") cM.style.display = "none"; var W = q[0], H = q[1], c = q[2], i;
+    if(!KC){ KC = CIALA.map(function(b){ return b[2] === "geoC" ? "({x:0,y:0,z:0,R:3404})" : b[2] === "ks" ? "(function(){ var o = moonPlanetCenter(); return { x:o.x, y:o.y, z:o.z, R:o.R }; })()" : "(function(){ var o = "+b[2]+"; return { x:o.x, y:o.y, z:o.z, R:"+(b[2] === "UKL.S" ? "UKL.RS" : b[2].split(".")[0]+".R")+" }; })()"; }); }
+    c.fillStyle = "#070a14"; c.fillRect(0, 0, W, H); c.fillStyle = "rgba(255,255,255,0.55)"; for(i=0;i<46;i++) c.fillRect((i*73.7)%W, (i*41.3+i*i*0.9)%H, i%5 ? 1 : 1.7, i%5 ? 1 : 1.7);
+    var L = []; CIALA.forEach(function(b, k){ try{ var o = ev(KC[k]), dx = o.x-G.x, dy = o.y-G.y, dz = o.z-G.z, d = Math.hypot(dx, dy, dz); if(isFinite(d)) L.push({ n:b[0], k:b[1], a:Math.atan2(dx, -dz), d:d, p:Math.max(0, d-(o.R||0)) }); }catch(e){} }); if(!L.length) return true; L.sort(function(a, b){ return a.p-b.p; });
+    var l0 = Math.log(Math.max(1, L[0].d)*0.55), l1 = Math.log(L[L.length-1].d*1.02), rx = W/2-30, ry = H/2-20; c.lineWidth = 1; c.strokeStyle = "rgba(140,170,220,0.22)"; [0.4,0.7,1].forEach(function(f){ c.beginPath(); c.ellipse(W/2, H/2, rx*f, ry*f, 0, 0, 7); c.stroke(); });
+    var zaj = [[0,0,90,24],[0,H-24,W,24],[W/2-12,H/2-12,24,24]]; L.forEach(function(b, k){ var f = Math.max(0.24, Math.min(1, (Math.log(b.d)-l0)/(l1-l0))), x = W/2+Math.sin(b.a)*rx*f, y = H/2-Math.cos(b.a)*ry*f, R = k ? 4.5 : 8; b.x = x; b.y = y; b.R = R; zaj.push([x-R, y-R, 2*R, 2*R]); c.beginPath(); c.arc(x, y, R, 0, 7); c.fillStyle = b.k; c.fill(); c.lineWidth = 1.5; c.strokeStyle = "#0b1016"; c.stroke(); if(b.n === "Saturn"){ c.beginPath(); c.ellipse(x, y, R*1.9, R*0.6, -0.3, 0, 7); c.strokeStyle = b.k; c.stroke(); } });
+    c.textAlign = "left"; c.textBaseline = "middle"; L.forEach(function(b, k){ c.font = "800 "+(k ? 11 : 13)+"px "+FONT; var sz = c.measureText(b.n).width, r0 = null; [[b.x+b.R+5, b.y-8], [b.x-b.R-6-sz, b.y-8], [b.x-sz/2, b.y-b.R-18], [b.x-sz/2, b.y+b.R+3]].some(function(q){ var t = [q[0], q[1], sz+2, 16]; if(t[0] < 3 || t[0]+t[2] > W-2 || t[1] < 2 || t[1]+16 > H || zaj.some(function(o){ return t[0] < o[0]+o[2] && t[0]+t[2] > o[0] && t[1] < o[1]+o[3] && t[1]+t[3] > o[1]; })) return false; r0 = t; return true; }); if(!r0) return; zaj.push(r0); tekst(c, b.n, r0[0], r0[1]+8, k ? "#dfe6f2" : "#fff"); });
+    var e = ev("camera").matrixWorld.elements; strzalka(c, W/2, H/2, Math.atan2(-e[8], e[10]), 10.5, "#7cc4ff"); tytul(c, "KOSMOS", W); c.font = "700 12px "+FONT; c.textAlign = "left"; tekst(c, L[0].n+": "+odl(L[0].p), 9, H-13, "#fff"); return true; };
+  setInterval(function(){ if(cG && cG.style.display !== "none" && performance.now()-(M.innaT||0) > 900) cG.style.display = "none"; }, 400);
   M.schowaj = function(){ if(cM && cM.style.display !== "none") cM.style.display = "none"; };
   M.przybliz = function(k){ if(M.duza){ M.bs = Math.max(minS(), Math.min(5, M.bs*k)); rysujD(); return; } M.zoom = Math.max(0.12, Math.min(4, M.zoom*k)); };
   // ---- duza mapa ----
