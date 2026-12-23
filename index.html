@@ -9762,6 +9762,7 @@ var ROADS_CROSS={"S1G":[[-3.0,125.2],[-6.0,143.9],[-7.8,144.2]],"S7G":[[30.5,137
       function wpisz(o){ for(var i=0;i+1<o.q.length;i++){ var a = o.q[i], b = o.q[i+1], m = Math.max(1, Math.ceil(Math.hypot(b[0]-a[0], b[1]-a[1])/12)); for(var j=0;j<=m;j++) G.set(Math.floor((a[0]+(b[0]-a[0])*j/m)/C)+","+Math.floor((a[1]+(b[1]-a[1])*j/m)/C), 1); } }
       function blisko(p){ var x = Math.floor(p[0]/C), z = Math.floor(p[1]/C); for(var i=-1;i<2;i++) for(var j=-1;j<2;j++) if(G.has((x+i)+","+(z+j))) return true; return false; }
       K.sort(function(a, b){ return b.l-a.l; }); K.forEach(function(o){ if(o.l >= 14 || (o.l >= 5 && !blisko(o.q[0]) && !blisko(o.q[o.q.length-1]))) wpisz(o); else { delete o.R[o.k]; n++; } }); window.__strzepy = n; })();
+    /*WSZYSTKIE-MIASTA<*/ (function(){ var S = {}, n = 0; function k(p){ return (+p[0]).toFixed(1)+','+(+p[1]).toFixed(1); } ALLC.forEach(function(c){ if(c.p) S[k(c.p)] = 1; }); [typeof CITIES_AD!=='undefined'&&CITIES_AD,typeof CITIES_AE!=='undefined'&&CITIES_AE,typeof CITIES_AF!=='undefined'&&CITIES_AF,typeof CITIES_AG!=='undefined'&&CITIES_AG,typeof CITIES_AK!=='undefined'&&CITIES_AK,typeof CITIES_AL!=='undefined'&&CITIES_AL,typeof CITIES_AM!=='undefined'&&CITIES_AM,typeof CITIES_AO!=='undefined'&&CITIES_AO,typeof CITIES_AR!=='undefined'&&CITIES_AR,typeof CITIES_AR_S!=='undefined'&&CITIES_AR_S,typeof CITIES_AT!=='undefined'&&CITIES_AT,typeof CITIES_AU!=='undefined'&&CITIES_AU,typeof CITIES_AZ!=='undefined'&&CITIES_AZ,typeof CITIES_BA!=='undefined'&&CITIES_BA,typeof CITIES_BB!=='undefined'&&CITIES_BB,typeof CITIES_BD!=='undefined'&&CITIES_BD,typeof CITIES_BE!=='undefined'&&CITIES_BE,typeof CITIES_BF!=='undefined'&&CITIES_BF,typeof CITIES_BG!=='undefined'&&CITIES_BG,typeof CITIES_BH!=='undefined'&&CITIES_BH,typeof CITIES_BI!=='undefined'&&CITIES_BI,typeof CITIES_BJ!=='undefined'&&CITIES_BJ,typeof CITIES_BN!=='undefined'&&CITIES_BN,typeof CITIES_BO!=='undefined'&&CITIES_BO,typeof CITIES_BR!=='undefined'&&CITIES_BR,typeof CITIES_BS!=='undefined'&&CITIES_BS,typeof CITIES_BT!=='undefined'&&CITIES_BT,typeof CITIES_BW!=='undefined'&&CITIES_BW,typeof CITIES_BY!=='undefined'&&CITIES_BY,typeof CITIES_BZ!=='undefined'&&CITIES_BZ,typeof CITIES_CA!=='undefined'&&CITIES_CA,typeof CITIES_CD!=='undefined'&&CITIES_CD,typeof CITIES_CF!=='undefined'&&CITIES_CF,typeof CITIES_CG!=='undefined'&&CITIES_CG,typeof CITIES_CH!=='undefined'&&CITIES_CH,typeof CITIES_CI!=='undefined'&&CITIES_CI,typeof CITIES_CL!=='undefined'&&CITIES_CL,typeof CITIES_CM!=='undefined'&&CITIES_CM,typeof CITIES_CN!=='undefined'&&CITIES_CN,typeof CITIES_CO!=='undefined'&&CITIES_CO,typeof CITIES_CR!=='undefined'&&CITIES_CR,typeof CITIES_CU!=='undefined'&&CITIES_CU,typeof CITIES_CV!=='undefined'&&CITIES_CV,typeof CITIES_CY!=='undefined'&&CITIES_CY,typeof CITIES_CZ!=='undefined'&&CITIES_CZ,typeof CITIES_DE!=='undefined'&&CITIES_DE,typeof CITIES_DJ!=='undefined'&&CITIES_DJ,typeof CITIES_DK!=='undefined'&&CITIES_DK,typeof CITIES_DM!=='undefined'&&CITIES_DM,typeof CITIES_DO!=='undefined'&&CITIES_DO,typeof CITIES_DZ!=='undefined'&&CITIES_DZ,typeof CITIES_EC!=='undefined'&&CITIES_EC,typeof CITIES_EE!=='undefined'&&CITIES_EE,typeof CITIES_EG!=='undefined'&&CITIES_EG,typeof CITIES_ER!=='undefined'&&CITIES_ER,typeof CITIES_ES!=='undefined'&&CITIES_ES,typeof CITIES_ET!=='undefined'&&CITIES_ET,typeof CITIES_FI!=='undefined'&&CITIES_FI,typeof CITIES_FJ!=='undefined'&&CITIES_FJ,typeof CITIES_FK!=='undefined'&&CITIES_FK,typeof CITIES_FM!=='undefined'&&CITIES_FM,typeof CITIES_FO!=='undefined'&&CITIES_FO,typeof CITIES_FR!=='undefined'&&CITIES_FR,typeof CITIES_GA!=='undefined'&&CITIES_GA,typeof CITIES_GD!=='undefined'&&CITIES_GD,typeof CITIES_GE!=='undefined'&&CITIES_GE,typeof CITIES_GF!=='undefined'&&CITIES_GF,typeof CITIES_GH!=='undefined'&&CITIES_GH,typeof CITIES_GL!=='undefined'&&CITIES_GL,typeof CITIES_GM!=='undefined'&&CITIES_GM,typeof CITIES_GN!=='undefined'&&CITIES_GN,typeof CITIES_GQ!=='undefined'&&CITIES_GQ,typeof CITIES_GR!=='undefined'&&CITIES_GR,typeof CITIES_GT!=='undefined'&&CITIES_GT,typeof CITIES_GW!=='undefined'&&CITIES_GW,typeof CITIES_GY!=='undefined'&&CITIES_GY,typeof CITIES_HI!=='undefined'&&CITIES_HI,typeof CITIES_HN!=='undefined'&&CITIES_HN,typeof CITIES_HR!=='undefined'&&CITIES_HR,typeof CITIES_HT!=='undefined'&&CITIES_HT,typeof CITIES_HU!=='undefined'&&CITIES_HU,typeof CITIES_ID!=='undefined'&&CITIES_ID,typeof CITIES_IE!=='undefined'&&CITIES_IE,typeof CITIES_IL!=='undefined'&&CITIES_IL,typeof CITIES_IN!=='undefined'&&CITIES_IN,typeof CITIES_IQ!=='undefined'&&CITIES_IQ,typeof CITIES_IR!=='undefined'&&CITIES_IR,typeof CITIES_IS!=='undefined'&&CITIES_IS,typeof CITIES_IT!=='undefined'&&CITIES_IT,typeof CITIES_JM!=='undefined'&&CITIES_JM,typeof CITIES_JO!=='undefined'&&CITIES_JO,typeof CITIES_JP!=='undefined'&&CITIES_JP,typeof CITIES_KE!=='undefined'&&CITIES_KE,typeof CITIES_KG!=='undefined'&&CITIES_KG,typeof CITIES_KH!=='undefined'&&CITIES_KH,typeof CITIES_KI!=='undefined'&&CITIES_KI,typeof CITIES_KM!=='undefined'&&CITIES_KM,typeof CITIES_KN!=='undefined'&&CITIES_KN,typeof CITIES_KR!=='undefined'&&CITIES_KR,typeof CITIES_KW!=='undefined'&&CITIES_KW,typeof CITIES_KZ!=='undefined'&&CITIES_KZ,typeof CITIES_LA!=='undefined'&&CITIES_LA,typeof CITIES_LB!=='undefined'&&CITIES_LB,typeof CITIES_LC!=='undefined'&&CITIES_LC,typeof CITIES_LI!=='undefined'&&CITIES_LI,typeof CITIES_LK!=='undefined'&&CITIES_LK,typeof CITIES_LR!=='undefined'&&CITIES_LR,typeof CITIES_LS!=='undefined'&&CITIES_LS,typeof CITIES_LT!=='undefined'&&CITIES_LT,typeof CITIES_LU!=='undefined'&&CITIES_LU,typeof CITIES_LV!=='undefined'&&CITIES_LV,typeof CITIES_LY!=='undefined'&&CITIES_LY,typeof CITIES_MA!=='undefined'&&CITIES_MA,typeof CITIES_MC!=='undefined'&&CITIES_MC,typeof CITIES_MD!=='undefined'&&CITIES_MD,typeof CITIES_ME!=='undefined'&&CITIES_ME,typeof CITIES_MG!=='undefined'&&CITIES_MG,typeof CITIES_MH!=='undefined'&&CITIES_MH,typeof CITIES_MK!=='undefined'&&CITIES_MK,typeof CITIES_ML!=='undefined'&&CITIES_ML,typeof CITIES_MM!=='undefined'&&CITIES_MM,typeof CITIES_MN!=='undefined'&&CITIES_MN,typeof CITIES_MR!=='undefined'&&CITIES_MR,typeof CITIES_MT!=='undefined'&&CITIES_MT,typeof CITIES_MU!=='undefined'&&CITIES_MU,typeof CITIES_MV!=='undefined'&&CITIES_MV,typeof CITIES_MW!=='undefined'&&CITIES_MW,typeof CITIES_MX!=='undefined'&&CITIES_MX,typeof CITIES_MY!=='undefined'&&CITIES_MY,typeof CITIES_MZ!=='undefined'&&CITIES_MZ,typeof CITIES_NA!=='undefined'&&CITIES_NA,typeof CITIES_NE!=='undefined'&&CITIES_NE,typeof CITIES_NG!=='undefined'&&CITIES_NG,typeof CITIES_NI!=='undefined'&&CITIES_NI,typeof CITIES_NK!=='undefined'&&CITIES_NK,typeof CITIES_NL!=='undefined'&&CITIES_NL,typeof CITIES_NO!=='undefined'&&CITIES_NO,typeof CITIES_NP!=='undefined'&&CITIES_NP,typeof CITIES_NR!=='undefined'&&CITIES_NR,typeof CITIES_NZ!=='undefined'&&CITIES_NZ,typeof CITIES_OM!=='undefined'&&CITIES_OM,typeof CITIES_PA!=='undefined'&&CITIES_PA,typeof CITIES_PE!=='undefined'&&CITIES_PE,typeof CITIES_PG!=='undefined'&&CITIES_PG,typeof CITIES_PH!=='undefined'&&CITIES_PH,typeof CITIES_PK!=='undefined'&&CITIES_PK,typeof CITIES_PMR!=='undefined'&&CITIES_PMR,typeof CITIES_PT!=='undefined'&&CITIES_PT,typeof CITIES_PW!=='undefined'&&CITIES_PW,typeof CITIES_PY!=='undefined'&&CITIES_PY,typeof CITIES_QA!=='undefined'&&CITIES_QA,typeof CITIES_RO!=='undefined'&&CITIES_RO,typeof CITIES_RS!=='undefined'&&CITIES_RS,typeof CITIES_RU!=='undefined'&&CITIES_RU,typeof CITIES_RW!=='undefined'&&CITIES_RW,typeof CITIES_SA!=='undefined'&&CITIES_SA,typeof CITIES_SB!=='undefined'&&CITIES_SB,typeof CITIES_SC!=='undefined'&&CITIES_SC,typeof CITIES_SD!=='undefined'&&CITIES_SD,typeof CITIES_SE!=='undefined'&&CITIES_SE,typeof CITIES_SG!=='undefined'&&CITIES_SG,typeof CITIES_SI!=='undefined'&&CITIES_SI,typeof CITIES_SK!=='undefined'&&CITIES_SK,typeof CITIES_SL!=='undefined'&&CITIES_SL,typeof CITIES_SM!=='undefined'&&CITIES_SM,typeof CITIES_SN!=='undefined'&&CITIES_SN,typeof CITIES_SO!=='undefined'&&CITIES_SO,typeof CITIES_SR!=='undefined'&&CITIES_SR,typeof CITIES_SS!=='undefined'&&CITIES_SS,typeof CITIES_ST!=='undefined'&&CITIES_ST,typeof CITIES_SV!=='undefined'&&CITIES_SV,typeof CITIES_SY!=='undefined'&&CITIES_SY,typeof CITIES_SZ!=='undefined'&&CITIES_SZ,typeof CITIES_TD!=='undefined'&&CITIES_TD,typeof CITIES_TG!=='undefined'&&CITIES_TG,typeof CITIES_TH!=='undefined'&&CITIES_TH,typeof CITIES_TJ!=='undefined'&&CITIES_TJ,typeof CITIES_TL!=='undefined'&&CITIES_TL,typeof CITIES_TM!=='undefined'&&CITIES_TM,typeof CITIES_TN!=='undefined'&&CITIES_TN,typeof CITIES_TO!=='undefined'&&CITIES_TO,typeof CITIES_TR!=='undefined'&&CITIES_TR,typeof CITIES_TT!=='undefined'&&CITIES_TT,typeof CITIES_TV!=='undefined'&&CITIES_TV,typeof CITIES_TZ!=='undefined'&&CITIES_TZ,typeof CITIES_UA!=='undefined'&&CITIES_UA,typeof CITIES_UG!=='undefined'&&CITIES_UG,typeof CITIES_UK!=='undefined'&&CITIES_UK,typeof CITIES_USA!=='undefined'&&CITIES_USA,typeof CITIES_UY!=='undefined'&&CITIES_UY,typeof CITIES_UZ!=='undefined'&&CITIES_UZ,typeof CITIES_VA!=='undefined'&&CITIES_VA,typeof CITIES_VC!=='undefined'&&CITIES_VC,typeof CITIES_VE!=='undefined'&&CITIES_VE,typeof CITIES_VN!=='undefined'&&CITIES_VN,typeof CITIES_VU!=='undefined'&&CITIES_VU,typeof CITIES_WS!=='undefined'&&CITIES_WS,typeof CITIES_XK!=='undefined'&&CITIES_XK,typeof CITIES_YE!=='undefined'&&CITIES_YE,typeof CITIES_ZA!=='undefined'&&CITIES_ZA,typeof CITIES_ZM!=='undefined'&&CITIES_ZM,typeof CITIES_ZW!=='undefined'&&CITIES_ZW].forEach(function(T){ if(T && T.forEach) T.forEach(function(c){ if(!c || !c.p || S[k(c.p)]) return; S[k(c.p)] = 1; ALLC.push(c); n++; }); }); window.__miastDopisanych = n; })(); /*>WSZYSTKIE-MIASTA*/
     window.__ALLR = ALLR; window.__ALLC = ALLC;                 // BRYLY SWIATA (fizyka/gra_auto.js)
     // fragment shadera kafla: dwa poziomy HD na podkladzie kafla (premnozona alfa: brzeg ladu filtruje sie bez ciemnej obwodki)
     var SHI_GLSL = [
@@ -61354,7 +61355,7 @@ var MARS_DATA = {
     setInterval(stan, 500);
     setInterval(materialy, 4000);
     setTimeout(materialy, 1500);
-    setInterval(miasta, 1000);
+    setInterval(miasta, 160);
     try{ budujNiebo(); }catch(eN){ console.warn("grafika: niebo", eN); }
   }
 
@@ -61643,8 +61644,17 @@ var MARS_DATA = {
     MIA.dachMat.onBeforeCompile = function(sh){                 // dachowka: rzedy co 33 cm, szczyt w tynku
       sh.vertexShader = "varying vec3 vRP; varying vec3 vRN;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n#ifdef USE_INSTANCING\n vRP = position*vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));\n#else\n vRP = position;\n#endif\n vRN = normal;");
       sh.fragmentShader = "varying vec3 vRP; varying vec3 vRN; float rH(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)))*43758.5453); }\n" + sh.fragmentShader.replace("#include <color_fragment>", ["#include <color_fragment>",
-        " if(vRP.y < -0.001 || vRN.y < -0.5) diffuseColor.rgb = vec3(0.19, 0.115, 0.065)*(0.8 + 0.4*rH(floor(vec2(vRP.x*6.0, vRP.z*6.0)))); else if(abs(vRN.x) > 0.9) diffuseColor.rgb = vec3(0.60, 0.55, 0.46); else { float r = vRP.y/0.21, k = vRP.x/0.24 + 0.5*mod(floor(r), 2.0), z = 1.0 - smoothstep(0.02, 0.12, fwidth(vRP.x)); float cn = smoothstep(0.0, 0.35, fract(r)), wal = 0.72 + 0.28*sin(fract(k)*3.1416); { vec3 dk = diffuseColor.rgb*diffuseColor.rgb; dk = mix(vec3(dot(dk, vec3(0.33))), dk, 0.72); diffuseColor.rgb = dk*1.25*mix(0.80, (0.45 + 0.55*cn)*wal*(0.80 + 0.35*rH(floor(vec2(k, r)))), z); } }"].join("\n")); };
+        " if(vRP.y < -0.001 || vRN.y < -0.5) diffuseColor.rgb = vec3(0.19, 0.115, 0.065)*(0.8 + 0.4*rH(floor(vec2(vRP.x*6.0, vRP.z*6.0)))); else if(abs(vRN.x) > 0.9 && vRN.y < 0.02) diffuseColor.rgb = vec3(0.60, 0.55, 0.46); else { float r = vRP.y/0.21, k = (abs(vRN.x) > abs(vRN.z) ? vRP.z : vRP.x)/0.24 + 0.5*mod(floor(r), 2.0), z = 1.0 - smoothstep(0.02, 0.12, fwidth(vRP.x)); float cn = smoothstep(0.0, 0.35, fract(r)), wal = 0.72 + 0.28*sin(fract(k)*3.1416); { vec3 dk = diffuseColor.rgb*diffuseColor.rgb; dk = mix(vec3(dot(dk, vec3(0.33))), dk, 0.72); diffuseColor.rgb = dk*1.25*mix(0.80, (0.45 + 0.55*cn)*wal*(0.80 + 0.35*rH(floor(vec2(k, r)))), z); } }"].join("\n")); };
     MIA.dachMat.customProgramCacheKey = function(){ return "dachowka"; };
+    // dach czterospadowy z wygietym okapem (Azja) i lekka blacha falista (Afryka, Oceania)
+    (function(){ var g2 = new THREE.BufferGeometry(), v2 = [], g0 = 0.17, K = [[0.5,0],[0.34,0.30],[0,1]]; function P(i, sx, sz){ var a = i === 2 ? g0 : i ? 0.5*0.68+g0*0.32 : 0.5, b = K[i][0]; return [sx*a, K[i][1]+(i ? 0 : 0.0), sz*b]; }
+      function Q(a, b, c, d){ v2.push.apply(v2, a.concat(b, c, a, c, d)); } for(var i=0;i<2;i++){ [1,-1].forEach(function(e){ Q(P(i, -e, e), P(i, e, e), P(i+1, e, e), P(i+1, -e, e)); Q(P(i, e, e), P(i, e, -e), P(i+1, e, -e), P(i+1, e, e)); }); }
+      var o = 0.5; v2.push(-o,-0.04,-o, o,-0.04,-o, o,-0.04,o, -o,-0.04,-o, o,-0.04,o, -o,-0.04,o); [[-o,o,o,o],[o,o,o,-o],[o,-o,-o,-o],[-o,-o,-o,o]].forEach(function(e){ v2.push(e[0],-0.04,e[1], e[2],-0.04,e[3], e[2],0,e[3], e[0],-0.04,e[1], e[2],0,e[3], e[0],0,e[1]); }); g2.setAttribute("position", new THREE.Float32BufferAttribute(v2, 3)); g2.computeVertexNormals(); MIA.dachGeo4 = g2; })();
+    MIA.blachaMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.48, metalness: 0.35 }); MIA.blachaMat.extensions = { derivatives: true };
+    MIA.blachaMat.onBeforeCompile = function(sh){ sh.vertexShader = "varying vec3 vRP; varying vec3 vRN;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n#ifdef USE_INSTANCING\n vRP = position*vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz)) + vec3(instanceMatrix[3].x*0.0);\n#else\n vRP = position;\n#endif\n vRN = normal;");
+      sh.fragmentShader = "varying vec3 vRP; varying vec3 vRN; float bH(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)))*43758.5453); } float bN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(bH(i), bH(i+vec2(1,0)), f.x), mix(bH(i+vec2(0,1)), bH(i+vec2(1,1)), f.x), f.y); }\n" + sh.fragmentShader.replace("#include <color_fragment>", ["#include <color_fragment>",
+        " if(vRP.y < -0.001 || vRN.y < -0.5) diffuseColor.rgb = vec3(0.12, 0.08, 0.05); else if(abs(vRN.x) > 0.9 && vRN.y < 0.02) diffuseColor.rgb = diffuseColor.rgb*0.55 + 0.05; else { float x = abs(vRN.x) > abs(vRN.z) ? vRP.z : vRP.x, y = vRP.y, w = fwidth(x), z = 1.0 - smoothstep(0.03, 0.14, w); diffuseColor.rgb *= diffuseColor.rgb; diffuseColor.rgb *= 1.0 + 0.30*sin(x*31.4)*z; diffuseColor.rgb *= 1.0 - 0.35*(1.0 - smoothstep(0.0, 0.03 + w, abs(fract(x/1.05 + 0.5) - 0.5)*1.05)); float rd = smoothstep(0.52, 0.80, bN(vec2(x*0.9, y*0.7)) *0.7 + bN(vec2(x*5.0, y*1.1))*0.3); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.20, 0.075, 0.03), rd*0.75); }"].join("\n")); };
+    MIA.blachaMat.customProgramCacheKey = function(){ return "blacha"; };
     MIA.klocek = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, metalness: 0.0 });
     return true;
   }
@@ -61658,7 +61668,7 @@ var MARS_DATA = {
     var gx = Math.floor(x/32), gz = Math.floor(z/32); for(i=-1;i<=1;i++) for(var j=-1;j<=1;j++){ var L = ZAK.Z.get((gx+i) + "," + (gz+j)); if(L) for(var k=0;k<L.length;k++) if(Math.hypot(L[k][0]-x, L[k][1]-z) < r + 4.5) return true; }
     return false;
   }
-  G.zakaz = zakaz;
+  G.zakaz = zakaz; G.region = region;
   G.plyta = function(x, z, m){ if(!ZAK) zakaz(x, z, 0, 0); if(!ZAK) return false; for(var i=0;i<ZAK.A.length;i++){ var a = ZAK.A[i], p = (a.pad != null ? a.pad : 13) + m; if(Math.abs(x - a.x) < a.hx + p && Math.abs(z - a.z) < a.hz + p) return true; } var S = window.__stacje || []; for(i=0;i<S.length;i++) if(Math.abs(x - S[i].x) < 9.5 + m && Math.abs(z - S[i].z) < 7.5 + m) return true; return false; };
   function losowe(a, b){ var t = Math.sin(a*91.7 + b*47.3)*43758.5453; return function(){ t = Math.sin(t*1.3 + 0.7)*43758.5453; return t - Math.floor(t); }; }
   function najblizszaDroga(x, z){
@@ -61670,28 +61680,64 @@ var MARS_DATA = {
     return { d: best, ux: ux, uz: uz };
   }
   var PALETY = { 0: [0xd8d4cc, 0xc9cfd6, 0xe6dcc4, 0xd2dccf, 0xe8d0c0], 1: [0xe8c88f, 0xf0e2c0, 0xd8a98a, 0xc9d8b8, 0xe7d3a1, 0xf2ece0], 2: [0x9fb4c8, 0x8fa0b0, 0xb8c4cc, 0x7d93a8], d: [0xf4efe4, 0xe9e0cc, 0xf0e8d8], dach: [0x8a3b2a, 0x6b3326, 0x3e3c3a, 0x9a4a32] };
+  // Styl zabudowy wg polozenia: E Europa, M srodziemnomorski, N polnoc, R Rosja i step, A arabski i perski, F Afryka, I Indie, C Azja Wsch.,
+  // S Azja Pd.-Wsch. i wyspy, U Ameryka Pn. i Australia, L Ameryka Lacinska
+  function region(x, z){ var lo = (x + 705.39)/36.86476, la = (3083.33 - z)/59.37645; if(lo > 180) lo -= 360; if(lo < -180) lo += 360;
+    if(lo > -170 && lo < -30) return la > 58 && lo > -75 ? "N" : la > 32 || (la > 25.5 && lo > -97) ? "U" : "L";
+    if(la < -10.5 && lo > 110 && lo < 154 || la < -33 && lo > 154) return "U"; if(lo > 150 && la < 30 || lo < -130) return "S";
+    if(la > 56.5 && lo < 32) return "N"; if(lo > 32 && la > 47 || lo > 48 && la > 41.5 && lo < 135 && !(lo > 98 && la < 46)) return "R";
+    if(lo > 92 || lo > 78 && la > 30) return la < 22 ? "S" : "C"; if(lo > 67 && la < 32) return "I";
+    if(lo > 34 && la > 12.5 && la < 38 || la >= 15.5 && la < 35.4 && lo < 36 && lo > -19 || la < 37.4 && la > 30 && lo > -13 && lo < 11.2) return "A"; if(la < 15.5 && lo > -26 && lo < 52) return "F";
+    return la < 44.5 && la > 34 && lo < 45 ? "M" : "E"; }
+  // sc sciany, da dach, k rodzaj dachu (d dachowka 2-spadowa, h 4-spadowy, b blacha, p plaski z murkiem), hd wysokosc dachu, hs wysokosci scian, w/g szerokosc i glebokosc, ko komin, kam kolory kamienic, blok czy sa bloki
+  var REG = {
+    E: { sc: [0xf4efe4,0xe9e0cc,0xf0e8d8,0xe8d8b0,0xdcd9d0], da: [0x8a3b2a,0x6b3326,0x3e3c3a,0x9a4a32], k: "d", hd: 3.2, hs: [6.5,6.5,3.6], ko: 1, blok: 1 },
+    M: { sc: [0xfaf6ea,0xf0d8a8,0xe8b98a,0xf6ecd4,0xe2a27a], da: [0xb8623c,0xa8563a,0xc07048], k: "d", hd: 1.9, hs: [6.5,6.5,9.3,3.6], ko: 1, blok: 1, kam: [0xf0d8a8,0xe8b98a,0xf6ecd4,0xd99a72,0xf2e6c8] },
+    N: { sc: [0x9a3226,0xa63c2c,0xe8c25a,0xf2efe6,0x55707a,0x8f2f24], da: [0x3a3a3c,0x4a4442,0x5a2c22], k: "d", hd: 4.0, hs: [3.6,6.5,6.5], ko: 1, blok: 1, kam: [0xe8c25a,0xd98a5a,0xf0e6d0,0xb85a44] },
+    R: { sc: [0x8a6a48,0x7a9a72,0x6a92b0,0xd8c9a0,0x9a7a56,0xc9d6d8], da: [0x5a6468,0x4a5a4c,0x7a3a30,0x6a6a6c], k: "b", hd: 3.3, hs: [3.6,3.6,6.5], ko: 1, blok: 1 },
+    A: { sc: [0xe6d2ac,0xdcc296,0xf2e8d2,0xd0ac7c,0xf6f0e2], da: [0xc8b08a], k: "p", hd: 0, hs: [3.6,6.5,6.5,9.3], kam: [0xe6d2ac,0xf0e4c8,0xd8bc90,0xf4ecdc] },
+    F: { sc: [0xd89a5a,0xe8c890,0x6aa0a8,0xc86a48,0xe6dcc0,0x8ab07a,0xd8b04a], da: [0xa8a8a4,0x9a5a40,0x8a4a38,0x6a88a0,0xb4b0a4], k: "b", hd: 1.5, hs: [3.4,3.4,3.4,6.4], kam: [0xe8c890,0xd89a5a,0xe6dcc0,0x9ab4a0] },
+    I: { sc: [0xf0a8a0,0x8ac0c8,0xf4dc88,0xb8d890,0xe8e0d0,0xd8a0c8,0xf0b870], da: [0xb0a898], k: "p", hd: 0, hs: [3.6,6.5,6.5,9.3], kam: [0xf0c0a0,0xa0ccd0,0xf4e0a0,0xe0b0c0] },
+    C: { sc: [0xf2f0ea,0xe0dcd2,0xc8c0b0,0xb8a890,0xe8e4da], da: [0x3c4248,0x4a5054,0x34485a,0x54504a], k: "h", hd: 2.8, hs: [3.6,6.5,6.5], blok: 1, kam: [0xe0dcd2,0xc8c8c4,0xd8c8b0] },
+    S: { sc: [0xf4eedc,0xc89a68,0xe8d8b0,0x9ac0b0,0xe0b088,0xf0e8d8], da: [0xa85030,0xb86038,0x7a4030,0x4a7a70], k: "h", hd: 3.0, hs: [3.6,3.6,6.5], kam: [0xf0e0b8,0xa8ccc0,0xe8c0a0,0xf2ecdc] },
+    U: { sc: [0xf4f4f0,0xc8d4dc,0xe8e0c8,0xa8b8a8,0xd8c8b8,0x8a9aa8,0xf0e8d0], da: [0x4a4a4e,0x5c5450,0x3e464e,0x6a4a40], k: "d", hd: 2.6, hs: [3.6,6.5,3.6], ko: 1, kam: [0x9a5040,0xa86048,0xc8b8a0,0x8a4838] },
+    L: { sc: [0xf0b840,0xe07858,0x58a8b0,0xf4ecd8,0x88b868,0xd86888,0xe8d0a0,0x6888c0], da: [0xb0603c,0xa0563a,0xc07850], k: "l", hd: 1.6, hs: [3.6,3.6,6.5], kam: [0xf0c060,0xe09070,0x80b8b8,0xf0e4c8,0xd88898] } };
   function miastoBuduj(C, key){
-    var p = C.p, duze = C.s === 2, R = duze ? 48 : 24, los = losowe(p[0], p[1]), gY = MIA.groundY;
-    var kol = ev("typeof buildings!=='undefined'?buildings:[]") || [], stoi = [], typy = { 0: [], 1: [], 2: [], d: [] };
-    var proby = duze ? 260 : 70, cel = duze ? 46 : 12;
+    var p = C.p, duze = C.s === 2, R = duze ? 48 : 24, los = losowe(p[0], p[1]), gY = MIA.groundY, reg = region(p[0], p[1]), RG = REG[reg];
+    var kol = (ev("typeof buildings!=='undefined'?buildings:[]") || []).filter(function(b){ return !b._g && Math.abs(b.x-p[0]) < 140 && Math.abs(b.z-p[1]) < 140; }), stoi = [], typy = { 0: [], 1: [], 2: [], d: [] };
+    var lotn = ((ev("TD") || {}).lot || []).filter(function(a){ return Math.abs(a.x-p[0]) < a.ex+130 && Math.abs(a.z-p[1]) < a.ez+130; });
+    // miasta blisko siebie dziela teren: budynek nalezy do blizszego srodka (nic nie zalezy od kolejnosci wczytania)
+    var sasiad = window.__ALLC.filter(function(c){ if(!c.p) return false; var d = Math.hypot(c.p[0]-p[0], c.p[1]-p[1]); return d > 0.5 && d < 200; });
+    function wolno(x, z, rb, h, nd, luz){
+      if(gY(x, z) < 0.9 && !(gY(x, z) > 0.55 && ev("insideCountry")(x, z)) || gY(x + rb*0.7, z) < 0.55 || gY(x - rb*0.7, z) < 0.55 || gY(x, z + rb*0.7) < 0.55 || gY(x, z - rb*0.7) < 0.55) return false;         // nie w morzu ani na skarpie brzegu
+      if(nd.d < 7 + rb*0.85 || zakaz(x, z, rb*0.85, h)) return false;                               // nie na jezdni ani tuz przy niej
+      var i, mo = MIA.morze || (MIA.morze = ev("isSeaAt")); if(mo) for(i=0;i<5;i++) if(mo(x + (i === 1 ? rb : i === 2 ? -rb : 0), z + (i === 3 ? rb : i === 4 ? -rb : 0))) return false;   // morze i jeziora
+      for(i=0;i<lotn.length;i++) if(Math.abs(x-lotn[i].x) < lotn[i].ex+rb && Math.abs(z-lotn[i].z) < lotn[i].ez+rb) return false;
+      var d0 = Math.hypot(x-p[0], z-p[1]); for(i=0;i<sasiad.length;i++) if(Math.hypot(x-sasiad[i].p[0], z-sasiad[i].p[1]) < d0) return false;
+      for(i=0;i<stoi.length;i++) if(Math.hypot(stoi[i].x - x, stoi[i].z - z) < (stoi[i].rb + rb)*luz) return false;
+      if(window.__naRez && window.__naRez(x, z, rb)) return false; for(i=0;i<kol.length;i++) if(Math.hypot(kol[i].x - x, kol[i].z - z) < kol[i].r + rb) return false;
+      if(window.__zab2Pl) for(var zq=0;zq<9;zq++){ var za = zq*0.7854, zr = zq < 8 ? rb : 0; if(window.__zab2Pl(x + Math.sin(za)*zr, z + Math.cos(za)*zr)) return false; }   // nie na placu zabytku
+      return true; }
+    function postawB(x, z, w, d, h, rb, nd, typ, yaw){ var B2 = { x: x, z: z, w: w, d: d, h: h, rb: rb, yaw: yaw, typ: typ, y: gY(x, z) }; stoi.push(B2); typy[typ].push(B2); }
+    // 1. srodmiescie duzego miasta: biurowce, kamienice, bloki
+    var proby = duze ? 260 : 40, cel = duze ? 34 : 4;
     for(var k=0; k<proby && stoi.length < cel; k++){
       var rr = R*Math.sqrt(los()), th = los()*6.2832, x = p[0] + Math.cos(th)*rr, z = p[1] + Math.sin(th)*rr, f = rr/R, typ, w, d, h;
       var u = los();
       if(duze && f < 0.3){ typ = 2; w = 16 + u*10; d = 16 + los()*10; h = 35 + los()*60; }
-      else if(f < (duze ? 0.7 : 0.5)){ if(los() < 0.45){ typ = 0; w = 36 + u*24; d = 11 + los()*2; h = los() < 0.5 ? 15 : 33; } else { typ = 1; w = 14 + u*8; d = 10 + los()*4; h = 14 + los()*7; } }
-      else { typ = "d"; w = 9 + u*3; d = 8 + los()*2; h = 6.5; }
+      else if(f < (duze ? 0.7 : 0.5)){ if(los() < (RG.blok ? 0.45 : 0.08)){ typ = 0; w = 36 + u*24; d = 11 + los()*2; h = los() < 0.5 ? 15 : 33; } else { typ = 1; w = 14 + u*8; d = 10 + los()*4; h = 14 + los()*7; } }
+      else continue;
       var rb = 0.5*Math.sqrt(w*w + d*d), nd = najblizszaDroga(x, z);
-      if(gY(x, z) < 0.9 || gY(x + rb*0.7, z) < 0.6 || gY(x - rb*0.7, z) < 0.6 || gY(x, z + rb*0.7) < 0.6 || gY(x, z - rb*0.7) < 0.6) continue;         // nie w morzu ani na skarpie brzegu
-      if(nd.d < 7 + rb*0.85 || zakaz(x, z, rb*0.85, h)) continue;                                   // nie na jezdni ani tuz przy niej
-      var zle = false;
-      for(var i=0;i<stoi.length && !zle;i++) if(Math.hypot(stoi[i].x - x, stoi[i].z - z) < stoi[i].rb + rb*0.85) zle = true;
-      if(window.__naRez && window.__naRez(x, z, rb)) zle = true; for(var j=0;j<kol.length && !zle;j++){ var B = kol[j]; if(!B._g && Math.hypot(B.x - x, B.z - z) < B.r + rb) zle = true; }
-      if(!zle && window.__zab2Pl) for(var zq=0;zq<9 && !zle;zq++){ var za = zq*0.7854, zr = zq < 8 ? rb : 0; if(window.__zab2Pl(x + Math.sin(za)*zr, z + Math.cos(za)*zr)) zle = true; }   // nie na placu zabytku
-      if(zle) continue;
-      var yaw = Math.atan2(-nd.uz, nd.ux);
-      var B2 = { x: x, z: z, w: w, d: d, h: h, rb: rb, yaw: yaw, typ: typ, y: gY(x, z) };
-      stoi.push(B2); typy[typ].push(B2);
+      if(wolno(x, z, rb, h, nd, 0.93)) postawB(x, z, w, d, h, rb, nd, typ, Math.atan2(-nd.uz, nd.ux));
     }
+    // 2. domy wzdluz ulic, frontem do jezdni, od srodka na zewnatrz
+    var R2 = duze ? 92 : 58, ile = stoi.length + (duze ? 64 : 26), odc = [], byl = {}, K = 48;
+    for(var ix=Math.floor((p[0]-R2)/K); ix<=Math.floor((p[0]+R2)/K); ix++) for(var iz=Math.floor((p[1]-R2)/K); iz<=Math.floor((p[1]+R2)/K); iz++) (MIA.idx[ix+","+iz] || []).forEach(function(S){ if(!byl[S[5]]){ byl[S[5]] = 1; odc.push(S); } });
+    var kand = []; odc.forEach(function(S){ var l = S[4], ux = (S[2]-S[0])/l, uz = (S[3]-S[1])/l, n = Math.max(1, Math.round(l/6)); for(var i=0;i<n;i++){ var t = (i+0.5)*l/n, qx = S[0]+ux*t, qz = S[1]+uz*t, D = Math.hypot(qx-p[0], qz-p[1]); if(D < R2) for(var e=-1;e<=1;e+=2) kand.push([qx, qz, ux, uz, e, D + rqLos(qx, qz)*9]); } });
+    kand.sort(function(a, b){ return a[5]-b[5]; });
+    for(k=0;k<kand.length && stoi.length < ile;k++){ var q0 = kand[k], a0 = rqLos(q0[0]+q0[4], q0[1]), a1 = rqLos(q0[0], q0[1]+q0[4]*2), a2 = rqLos(q0[0]*2+q0[4], q0[1]); if(a2 < 0.35*q0[5]/R2) continue;
+      var W = 8.6 + a0*4.0, G2 = 7.4 + a1*2.4, H0 = RG.hs[Math.floor(a2*RG.hs.length*0.999)], rb2 = 0.5*Math.sqrt(W*W + G2*G2), of = 7.3 + rb2*0.86 + a0*2.2, X = q0[0] - q0[3]*q0[4]*of, Z = q0[1] + q0[2]*q0[4]*of;
+      if(wolno(X, Z, rb2, H0, najblizszaDroga(X, Z), 0.86)) postawB(X, Z, W, G2, H0, rb2, null, "d", Math.atan2(-q0[3], q0[2])); }
     if(!stoi.length) return { meshe: [], kol: 0 };
     var y0 = gY(p[0], p[1]), meshe = [], m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sk = new THREE.Vector3(), po = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), kolor = new THREE.Color();
     function dodaj(lista, geo, mat, wysokosc, paleta, dach){
@@ -61699,21 +61745,21 @@ var MARS_DATA = {
       var im = new THREE.InstancedMesh(geo, mat, lista.length);
       lista.forEach(function(b, i){
         q.setFromAxisAngle(Y, b.yaw);
-        if(dach){ po.set(b.x - p[0], b.y - y0 + b.h, b.z - p[1]); sk.set(b.w + 0.8, 3.2, b.d + 0.8); }
+        if(dach){ po.set(b.x - p[0], b.y - y0 + b.h, b.z - p[1]); sk.set(b.w + dach[1], dach[0], b.d + dach[1]); }
         else { po.set(b.x - p[0], b.y - y0 - 2.0, b.z - p[1]); sk.set(b.w, b.h + 2.0, b.d); }                 // 2 m w grunt: stok pod budynkiem
         m4.compose(po, q, sk); im.setMatrixAt(i, m4);
         kolor.setHex(paleta[Math.floor(rqLos(b.x, b.z)*paleta.length)]); im.setColorAt(i, kolor);
       });
       im.instanceMatrix.needsUpdate = true; if(im.instanceColor) im.instanceColor.needsUpdate = true;
       im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false;
-      im.position.set(p[0], y0, p[1]); im.userData._miasto = key;
+      im.position.set(p[0], y0, p[1]); im.userData._miasto = key; im.userData._dal = 1;
       if(MIA.geoAR) MIA.geoAR(im);
       scene.add(im); meshe.push(im);
     }
     dodaj(typy[2], MIA.kostka, MIA.baza[2], 0, PALETY[2]);
-    dodaj(typy[1], MIA.kostka, MIA.baza[1], 0, PALETY[1]);
+    dodaj(typy[1], MIA.kostka, MIA.baza[1], 0, RG.kam || PALETY[1]);
     dodaj(typy[0], MIA.kostka, MIA.baza[0], 0, PALETY[0]);
-    dodaj(typy.d, MIA.kostka, MIA.baza[3], 0, PALETY.d);
+    dodaj(typy.d, MIA.kostka, MIA.baza[3], 0, RG.sc);
     // bryly dodatkowe: balkony blokow, gzymsy kamienic, kominy, maszynownie wind, klimatyzatory
     var kl = [];
     function klocek(b, lx, y, lz, w, h, d, kol){ var c = Math.cos(b.yaw), q = Math.sin(b.yaw); kl.push([b.x + lx*c + lz*q - p[0], b.y - y0 + y, b.z - lx*q + lz*c - p[1], w, h, d, kol, b.yaw]); }
@@ -61722,10 +61768,17 @@ var MARS_DATA = {
       for(i=0;i<Math.max(1, Math.floor(b.w/20));i++) klocek(b, -b.w/2 + 9 + i*20, b.h, 0, 4.2, 2.6, 4.6, 0x9d9890); });
     typy[1].forEach(function(b){ klocek(b, 0, b.h - 0.52, 0, b.w + 0.7, 0.46, b.d + 0.7, 0xd9d0bd); klocek(b, 0, 4.0, 0, b.w + 0.3, 0.22, b.d + 0.3, 0xcfc5b0); for(var i=0;i<3;i++) klocek(b, -b.w*0.32 + i*b.w*0.32, b.h, (rqLos(b.x+i, b.z)-0.5)*b.d*0.5, 0.9, 1.7, 0.55, 0x8a4a34); });
     typy[2].forEach(function(b){ klocek(b, 0, b.h, 0, b.w*0.55, 3.2, b.d*0.5, 0x8f969c); for(var i=0;i<4;i++) klocek(b, (i%2-0.5)*b.w*0.72, b.h, (i>1?0.5:-0.5)*b.d*0.7, 2.2, 1.5, 1.6, 0xb7bbbd); klocek(b, 0, b.h, b.d*0.5 - 0.15, b.w, 1.1, 0.3, 0x59626a); klocek(b, 0, b.h, -b.d*0.5 + 0.15, b.w, 1.1, 0.3, 0x59626a); });
-    typy.d.forEach(function(b){ klocek(b, b.w*0.22, b.h + 0.8, b.d*0.14, 0.62, 3.1, 0.62, 0x7d4433); klocek(b, b.w*0.22, b.h + 3.9, b.d*0.14, 0.76, 0.12, 0.76, 0x55504a); });
+    var plas = RG.k === "p" ? typy.d : RG.k === "l" ? typy.d.filter(function(b){ return rqLos(b.x, b.z+3) < 0.5; }) : [], spad = typy.d.filter(function(b){ return plas.indexOf(b) < 0; });
+    if(RG.ko) spad.forEach(function(b){ klocek(b, b.w*0.22, b.h + RG.hd*0.25, b.d*0.14, 0.62, RG.hd*0.97, 0.62, 0x7d4433); klocek(b, b.w*0.22, b.h + RG.hd*1.22, b.d*0.14, 0.76, 0.12, 0.76, 0x55504a); });
+    plas.forEach(function(b){ var ks = RG.sc[Math.floor(rqLos(b.x, b.z)*RG.sc.length)], v = rqLos(b.x+2, b.z), v2 = rqLos(b.x, b.z+2); [-1,1].forEach(function(e){ klocek(b, 0, b.h, e*(b.d/2 - 0.11), b.w, 0.75, 0.24, ks); klocek(b, e*(b.w/2 - 0.11), b.h, 0, 0.24, 0.75, b.d, ks); });
+      klocek(b, b.w*0.26, b.h, -b.d*0.20, 2.5, 2.3, 2.6, ks); klocek(b, b.w*0.26, b.h + 2.3, -b.d*0.20, 2.8, 0.16, 2.9, 0xb0a48c); klocek(b, -b.w*0.28, b.h + 0.55, -b.d*0.24, 1.1, 1.25, 1.1, v < 0.5 ? 0x1c1c1e : 0xdedcd4); klocek(b, -b.w*0.28, b.h, -b.d*0.24, 0.9, 0.55, 0.9, 0x6a6660);   // zejscie z dachu, zbiornik na wode
+      if(v2 < 0.6) for(var i=0;i<4;i++) klocek(b, -b.w*0.05 + i*0.9 - 1.6, b.h + 0.3, b.d*0.24, 0.62, 0.85, 0.05, [0xe8e4da,0xb84a3a,0x3a6a9a,0xd8b04a][i]); });   // pranie
+    typy.d.forEach(function(b){ var v = rqLos(b.x+5, b.z), kc = [0x6a4a30,0x8a8a88,0xe8e4da,0x3a4a40][Math.floor(rqLos(b.x, b.z+7)*4)]; [-1,1].forEach(function(e){ klocek(b, 0, 2.45, e*(b.d/2 + 0.55), 2.2, 0.12, 1.1, kc); klocek(b, 0, 0, e*(b.d/2 + 0.5), 2.0, 0.18, 1.0, 0x9a968c); });   // daszek i prog nad wejsciem z obu stron
+      if(v < 0.5){ var s0 = v < 0.25 ? 1 : -1, wy = b.d/2 + 3.2; [-1,1].forEach(function(e){ klocek(b, e*(b.w/2 + 0.4), 0, s0*(b.d/2 + 1.6), 0.10, 1.05, 3.2, kc); klocek(b, e*(b.w*0.30 + 0.45), 0, s0*wy, b.w*0.40, 1.05, 0.10, kc); }); } });   // ogrodek
+    if(reg === "F" || reg === "A" || reg === "S") typy.d.forEach(function(b){ if(rqLos(b.x+9, b.z) < 0.4){ klocek(b, b.w*0.1, 2.55, b.d/2 + 1.2, b.w*0.72, 0.09, 2.3, [0xa8a8a4,0xb8623c,0x5a7a9a][Math.floor(rqLos(b.x, b.z+9)*3)]); [-1,1].forEach(function(e){ klocek(b, b.w*0.1 + e*b.w*0.34, 0, b.d/2 + 2.2, 0.12, 2.6, 0.12, 0x5a4028); }); } });   // weranda
     if(kl.length){ var ik = new THREE.InstancedMesh(MIA.kostka, MIA.klocek, kl.length); kl.forEach(function(k, i){ q.setFromAxisAngle(Y, k[7]); po.set(k[0], k[1], k[2]); sk.set(k[3], k[4], k[5]); m4.compose(po, q, sk); ik.setMatrixAt(i, m4); kolor.setHex(k[6]).convertSRGBToLinear(); ik.setColorAt(i, kolor); });
-      ik.castShadow = ik.receiveShadow = true; ik.frustumCulled = false; ik.position.set(p[0], y0, p[1]); ik.userData._miasto = key; if(MIA.geoAR) MIA.geoAR(ik); scene.add(ik); meshe.push(ik); }
-    dodaj(typy.d, MIA.dachGeo, MIA.dachMat, 0, PALETY.dach, true);
+      ik.castShadow = ik.receiveShadow = true; ik.frustumCulled = false; ik.position.set(p[0], y0, p[1]); ik.userData._miasto = key; ik.userData._detal = 1; if(MIA.geoAR) MIA.geoAR(ik); scene.add(ik); meshe.push(ik); }
+    dodaj(spad, RG.k === "h" ? MIA.dachGeo4 : MIA.dachGeo, RG.k === "b" ? MIA.blachaMat : MIA.dachMat, 0, RG.da, [RG.hd, RG.k === "h" ? 2.0 : 0.8]);
     // sciany kolizyjne: szereg kol wzdluz dluzszego boku (jak rbProst)
     var nowe = [];
     stoi.forEach(function(b){ var dl = Math.max(b.w, b.d), kr = Math.min(b.w, b.d)/2, n = Math.max(1, Math.ceil(dl/(kr*1.4))), ax = b.w >= b.d, cy = Math.cos(b.yaw), sy = Math.sin(b.yaw);
@@ -61737,11 +61790,13 @@ var MARS_DATA = {
   function miasta(){
     try{
       if(G.planeta || !window.carHead || !miastaBaza()) return;
-      var P = window.carHead.pos, C = window.__ALLC, zyw = MIA.zyw, ile = 0;
-      for(var i=0;i<C.length;i++){ var c = C[i]; if(!c.p) continue; var key = c.p[0].toFixed(1) + "," + c.p[1].toFixed(1), d = Math.hypot(c.p[0] - P.x, c.p[1] - P.z);
-        if(d < 500 && !zyw[key] && ile < 3){ zyw[key] = miastoBuduj(c, key); ile++; G.budynkiMiast = (G.budynkiMiast || 0) + (zyw[key].n || 0); }
-        else if(d > 800 && zyw[key]){ zyw[key].meshe.forEach(function(m){ scene.remove(m); m.dispose && m.dispose(); }); ev("buildings = buildings.filter(function(b){ return b._g !== '" + key + "'; })"); G.budynkiMiast -= (zyw[key].n || 0); delete zyw[key]; }
-      }
+      // najblizsze miasto pierwsze; jedno wywolanie zajmuje najwyzej ok. 6 ms (kolejne miasto dopiero, gdy zostal czas)
+      var P = window.carHead.pos, C = window.__ALLC, zyw = MIA.zyw, t0 = performance.now(), i, c, d, kol = [];
+      for(i=0;i<C.length;i++){ c = C[i]; if(!c.p) continue; d = Math.hypot(c.p[0] - P.x, c.p[1] - P.z); if(d > 500 && !(c._zyw && d > 800)) continue; var key = c._k || (c._k = c.p[0].toFixed(1) + "," + c.p[1].toFixed(1));
+        if(d < 500){ if(!zyw[key]) kol.push([d, c, key]); else { c._zyw = 1; var bl = d < 190, bc = d < 170, Me = zyw[key].meshe; if(zyw[key].bl !== bl || zyw[key].bc !== bc){ zyw[key].bl = bl; zyw[key].bc = bc; for(var q=0;q<Me.length;q++){ if(Me[q].userData._detal) Me[q].visible = bl; Me[q].castShadow = bc; } } } }
+        else if(zyw[key]){ zyw[key].meshe.forEach(function(m){ scene.remove(m); m.dispose && m.dispose(); }); ev("buildings = buildings.filter(function(b){ return b._g !== '" + key + "'; })"); G.budynkiMiast -= (zyw[key].n || 0); delete zyw[key]; c._zyw = 0; } }
+      if(!kol.length) return; kol.sort(function(a, b){ return a[0] - b[0]; });
+      for(i=0;i<kol.length && (i === 0 || performance.now() - t0 < 6);i++){ var K = kol[i], t1 = performance.now(); zyw[K[2]] = miastoBuduj(K[1], K[2]); K[1]._zyw = 1; G.budynkiMiast = (G.budynkiMiast || 0) + (zyw[K[2]].n || 0); t1 = performance.now() - t1; G.msMiasto = Math.max(G.msMiasto || 0, t1); G.msMiastoSr = (G.msMiastoSr || t1)*0.95 + t1*0.05; }
     }catch(e){ if(!G._bladMiast){ G._bladMiast = 1; console.warn("grafika: miasta", e); } }
   }
 
