@@ -47236,11 +47236,12 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
     }
     function lista(q, D){ var I = [], W = [], P = q.P0; for(var i=0;i<q.n;i++){ var x = P[i*3] - D.x, y = P[i*3+1] - D.y, z = P[i*3+2] - D.z, s = x*D.nx + y*D.ny + z*D.nz; if(s >= D.L || s < -0.7) continue; var l2 = x*x + y*y + z*z - s*s; if(l2 >= D.R*D.R) continue; var k = 1 - l2/(D.R*D.R); I.push(i); W.push(k*k*(3 - 2*k)*(s > 0 ? 1 - s/D.L : 1)); } return { i:Uint32Array.from(I), w:Float32Array.from(W) }; }
     var _n0 = new Float32Array(0), _n1 = _n0;
-    function swiezo(Z){ if(Z.stare){ Z.stare = 0; przelicz(Z); } }
+    // stare = 1: doszlo wgniecenie (cale auto od nowa); 2: tylko siatki dolozone po wycieciu czesci (q.nowa)
+    function swiezo(Z){ if(Z.stare) przelicz(Z); }
     function przelicz(Z){
-      Z.stare = 0;
+      var czesc = Z.stare === 2; Z.stare = 0;
       for(var r=0;r<Z.R.length;r++){
-        var q = Z.R[r], n = q.n, k, i, j, jest = false; if(!q.D){ q.D = new Float32Array(n*3); q.U = new Float32Array(n); } q.D.fill(0); q.U.fill(0);
+        var q = Z.R[r], n = q.n, k, i, j, jest = false; if(czesc && !q.nowa) continue; q.nowa = 0; if(!q.D){ q.D = new Float32Array(n*3); q.U = new Float32Array(n); } q.D.fill(0); q.U.fill(0);
         for(j=0;j<Z.dent.length;j++){ var D = Z.dent[j], L = D.l[r]; if(!L.i.length) continue; jest = true; for(k=0;k<L.i.length;k++){ i = L.i[k]; var a = L.w[k]*D.d, u = D.d*Math.sqrt(L.w[k]); q.D[i*3] += D.nx*a; q.D[i*3+1] += D.ny*a; q.D[i*3+2] += D.nz*a; if(u > q.U[i]) q.U[i] = u; } }
         if(!jest && !q.ruszona) continue; q.ruszona = jest;
         var P0 = q.P0, N0 = q.N0, P = q.P, N = q.N;
@@ -47426,7 +47427,7 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
       else if(k === "maska"){ kloc(0, 0.52, 1.52, 1.24, 0.03, 0.80, 0x0e0f10); kloc(-0.22, 0.69, 1.50, 0.52, 0.24, 0.38, 0x2a2c2f); kloc(-0.22, 0.815, 1.50, 0.40, 0.025, 0.28, 0x17181a); kloc(0.34, 0.72, 1.52, 0.36, 0.17, 0.34, 0xa9adb0); for(i=0;i<8;i++) kloc(0.34, 0.812, 1.38 + i*0.038, 0.33, 0.014, 0.008, 0x8b8f92); [0.30, 0.36, 0.42].forEach(function(x){ kloc(x, 0.80, 1.31, 0.026, 0.026, 0.14, 0xe0701a, 0.6); }); wal(-0.50, 0.76, 1.68, 0.055, 0.12, 0xd8dadb); wal(0.56, 0.78, 1.30, 0.07, 0.10, 0x101112); wal(-0.56, 0.78, 1.30, 0.07, 0.10, 0x101112); kloc(0, 0.80, 1.25, 1.20, 0.10, 0.05, 0x1a1c1e); kloc(0.05, 0.75, 1.78, 0.60, 0.05, 0.06, 0x17181a); wal(-0.10, 0.80, 1.72, 0.03, 0.46, 0x131416, 1.57); }
       else return; var g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(p, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(n, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(c, 3)); g.setIndex(I);
       var B = { n:p.length/3, P:Float32Array.from(p), N:Float32Array.from(n), I:Uint32Array.from(I), at:{ color:{ a:Float32Array.from(c), s:3, nz:false } } }, q = { B:B, P0:B.P, N0:B.N, I:B.I, n:B.n, P:new Float32Array(B.P), N:new Float32Array(B.N), zn:null, rodz:"inne", mat:KW.m, l:[], sf:new Float32Array(B.n).fill(1), sn:new Int8Array(B.n).fill(-1) };
-      q.m = siatka(Z, geoZ(B, q.P, q.N, q.I, null), KW.m); q.m.castShadow = true; Z.R.push(q); Z.dent.forEach(function(D){ D.l.push(lista(q, D)); });
+      q.m = siatka(Z, geoZ(B, q.P, q.N, q.I, null), KW.m); q.m.castShadow = true; q.nowa = 1; Z.R.push(q); Z.dent.forEach(function(D){ D.l.push(lista(q, D)); });
     }
     // maska puszcza zamek: uchyla sie na zawiasach, przy pedzie zrywa ja wiatr
     function maskaPuszcza(Z){
@@ -47465,12 +47466,21 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
       return zm;
     }
     // lista uderzen z fizyki (S.wgn / o._pj.wgn): klucz -> { x,y,z, nx,ny,nz, d, R, zm }
+    // najwyzej jedno auto na klatke; reszta czeka w kolejce (dwa rozbite auta naraz nie zacinaja obrazu)
+    var KOL = [], zajeta = false;
     function zFizyki(obj, W, dv, v){
-      if(!W) return false; var naj = null, zm = false, Z = obj.userData._zn; for(var k in W){ var u = W[k]; if(!u.zm) continue; u.zm = 0; if(u.d < 0.012 && !Z) continue; Z = Z || model(obj); var q = u; if(obj.userData.nadwozie || (!Z.prius && obj === carObj)) q = { x:u.x*Z.box.max.x/0.86, y:u.y*Z.box.max.y/1.49, z:u.z*Z.box.max.z/2.22, nx:u.nx, ny:u.ny, nz:u.nz, d:u.d, R:u.R*1.3 }; if(dodaj(Z, q, k)) zm = true; if(!naj || q.d > naj.d) naj = q; }
-      if(!zm || !naj) { if(!naj) return false; } if(skutki(Z, naj, dv, v || { x:0, y:0, z:0 })) Z.stare = 1; swiezo(Z); return true;
+      if(!W) return false; var k, jest = false; for(k in W) if(W[k].zm){ jest = true; break; } if(!jest) return false;
+      if(!zajeta){ zajeta = true; return licz(obj, W, dv, v); }
+      for(k=0;k<KOL.length;k++) if(KOL[k].obj === obj){ KOL[k].W = W; KOL[k].dv = Math.max(KOL[k].dv, dv); return true; } KOL.push({ obj:obj, W:W, dv:dv, v:{ x:v ? v.x : 0, y:v ? v.y : 0, z:v ? v.z : 0 } }); return true;
     }
+    function licz(obj, W, dv, v){
+      if(!W) return false; var naj = null, zm = false, Z = obj.userData._zn; for(var k in W){ var u = W[k]; if(!u.zm) continue; u.zm = 0; if(u.d < 0.012 && !Z) continue; Z = Z || model(obj); var q = u; if(obj.userData.nadwozie || (!Z.prius && obj === carObj)) q = { x:u.x*Z.box.max.x/0.86, y:u.y*Z.box.max.y/1.49, z:u.z*Z.box.max.z/2.22, nx:u.nx, ny:u.ny, nz:u.nz, d:u.d, R:u.R*1.3 }; if(dodaj(Z, q, k)) zm = true; if(!naj || q.d > naj.d) naj = q; }
+      if(!zm || !naj) { if(!naj) return false; } poSkutkach(Z, naj, dv, v); return true;
+    }
+    // szyba, ktora wlasnie puscila, zwalnia rame: wtedy blacha liczy sie jeszcze raz w calosci
+    function poSkutkach(Z, u, dv, v){ function st(){ var n = 0; Z.szyby.forEach(function(S){ if(S.stan >= 2) n++; }); return n; } var a = st(); swiezo(Z); skutki(Z, u, dv, v || { x:0, y:0, z:0 }); if(Z.stare !== 1) Z.stare = st() !== a ? 1 : 2; przelicz(Z); }
     // jedno uderzenie w punkcie auta (uklad auta)
-    function uderz(obj, u, dv, v){ var Z = model(obj); dodaj(Z, u, u.kl); skutki(Z, u, dv, v || { x:0, y:0, z:0 }); przelicz(Z); }
+    function uderz(obj, u, dv, v){ var Z = model(obj); dodaj(Z, u, u.kl); poSkutkach(Z, u, dv, v); }
     function wybuch(obj, kier, f, v){                          // fala: szyby od razu, blacha od strony wybuchu
       var Z = model(obj), b = Z.box, i; v = v || { x:0, y:0, z:0 }; if(f > 0.28) Z.szyby.forEach(function(S){ if(f > 0.55 || !S.klej) rozbij(Z, S, v, 8*f); else bialaSzyba(Z, S); });
       if(kier){ var l = Math.hypot(kier.x, kier.z) || 1, nx = kier.x/l, nz = kier.z/l, bok = Math.abs(nx)*b.max.z > Math.abs(nz)*b.max.x; for(i=-1;i<=1;i++) dodaj(Z, bok ? { x:-Math.sign(nx)*b.max.x, y:0.75, z:i*b.max.z*0.55, nx:Math.sign(nx), ny:0, nz:0, d:0.30*f*rnd(0.6, 1.2), R:0.95 } : { x:i*b.max.x*0.6, y:0.7, z:-Math.sign(nz)*b.max.z, nx:0, ny:0, nz:Math.sign(nz), d:0.30*f*rnd(0.6, 1.2), R:0.95 }); }
@@ -47500,10 +47510,12 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
 
     // ---------- naprawa, krok ----------
     function napraw(obj){
+      for(var kk=KOL.length-1;kk>=0;kk--) if(KOL[kk].obj === obj) KOL.splice(kk, 1);
       var Z = obj && obj.userData._zn; if(!Z) return; Z.ukryte.forEach(function(o){ o._znUkryj = 0; if(!o._wydInst) o.visible = true; }); Z.sprajty.forEach(function(s){ if(s.userData._znZgas){ s.visible = true; s.userData._znZgas = 0; } }); if(Z.kogut) Z.kogut.visible = true; Z.kont.remove(Z.grupa); Z.grupa.traverse(function(o){ if(o.isMesh && o.geometry) o.geometry.dispose(); }); delete obj.userData._zn; if(typeof carObj !== "undefined" && obj === carObj) API.refl = 1;
     }
     function krok(dt){
-      if(!(dt > 0)) return; dt = Math.min(dt, 0.05); for(var i=0;i<OD.length;i++) if(OD[i].on) odKrok(OD[i], dt);
+      if(!(dt > 0)) return; dt = Math.min(dt, 0.05); zajeta = false; if(KOL.length){ var kp = KOL.shift(); if(kp.obj.parent){ zajeta = true; licz(kp.obj, kp.W, kp.dv, kp.v); } }
+      for(var i=0;i<OD.length;i++) if(OD[i].on) odKrok(OD[i], dt);
       if(!API.start && typeof carObj !== "undefined" && carObj && typeof police !== "undefined"){ API.start = 1; start(); }
       rozgrzej();
       var W = FizAuto.ostatni.S; if(W && W.wgn && carObj && !naZiemi()){ API.dv = Math.max(API.dv || 0, W.uderzenie || 0); API.cd = (API.cd || 0) - dt; if(API.cd <= 0){ API.cd = 0.08; zFizyki(carObj, W.wgn, API.dv, { x:0, y:0, z:0 }); API.dv = 0; } }
@@ -47517,7 +47529,7 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
     function start(){
       var L = [], T = {}; try{ L = pjLista().map(function(o){ return o.obj; }); }catch(e){} [carObj].concat(L).forEach(function(o){ if(o && !T["#" + (o.name || o.uuid)]){ T["#" + (o.name || o.uuid)] = o; } if(o) lakierow(o); });
       ["0", "1", "2", "s"].forEach(function(k){ RG.push(function(){ mig(matPek(k === "s" ? k : +k)); }); });
-      Object.keys(T).forEach(function(k){ var o = T[k]; RG.push(function(){ if(o.userData._zn) return; var Z = model(o), W = new Set(); Z.R.forEach(function(q){ zespol(q.B); if(!W.has(q.mat)){ W.add(q.mat); mig(q.mat, Object.keys(q.m.geometry.attributes).filter(function(a){ return a !== "position" && a !== "normal" && a !== "uv"; })); } }); if(Z.szyby[0]) mig(matResztki(Z.szyby[0].mat)); napraw(o); }); });
+      Object.keys(T).forEach(function(k){ var o = T[k]; RG.push(function(){ if(o.userData._zn) return; var Z = model(o), W = new Set(); Z.R.forEach(function(q){ zespol(q.B); if(!W.has(q.mat)){ W.add(q.mat); mig(q.mat, Object.keys(q.m.geometry.attributes).filter(function(a){ return a !== "position" && a !== "normal" && a !== "uv"; })); } }); if(Z.szyby[0]) mig(matResztki(Z.szyby[0].mat)); dodaj(Z, { x:0.3, y:0.6, z:Z.box.max.z, nx:0, ny:0, nz:-1, d:0.3, R:0.95 }); swiezo(Z); napraw(o); }); });
       RG.push(function(){ if(!KW.m) KW.m = new THREE.MeshStandardMaterial({ vertexColors:true, roughness:0.55, metalness:0.35 }); mig(KW.m, ["color"]); });
       RG.push(function(){ var Z = { obj:carObj }; if(!OD.length) odlamki(Z, null, { c:new V3(0, 0.4, 0), bx:new THREE.Box3(new V3(0, 0.4, 0), new V3(0, 0.4, 0)) }, 1, null, 0.0005, null, 0); });
     }
