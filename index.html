@@ -25542,7 +25542,12 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
     return country==="XK"?XK_BORDER: country==="RO"?RO_BORDER: country==="BG"?BG_BORDER: country==="RS"?RS_BORDER: country==="GR"?GR_BORDER: country==="BA"?BA_BORDER: country==="TR"?TR_BORDER: country==="GE"?GE_BORDER: country==="SY"?SY_BORDER: country==="LB"?LB_BORDER: country==="IL"?IL_BORDER: country==="CY"?CY_BORDER: country==="MD"?MD_BORDER: country==="PMR"?PMR_BORDER: country==="HR"?HR_BORDER: country==="ME"?ME_BORDER: country==="AL"?AL_BORDER: country==="MK"?MK_BORDER: country==="XK"?XK_BORDER: country==="EG"?EG_BORDER: country==="JO"?JO_BORDER: country==="IQ"?IQ_BORDER: country==="IR"?IR_BORDER: country==="SA"?SA_BORDER: country==="AE"?AE_BORDER: country==="MX"?MX_BORDER: country==="KZ"?KZ_BORDER: country==="UZ"?UZ_BORDER: country==="LI"?LI_BORDER: country==="MT"?MT_BORDER: country==="MC"?MC_BORDER: country==="SM"?SM_BORDER: country==="QA"?QA_BORDER: country==="BH"?BH_BORDER: country==="MV"?MV_BORDER: country==="MU"?MU_BORDER: country==="SC"?SC_BORDER: country==="KM"?KM_BORDER: country==="CV"?CV_BORDER: country==="DO"?DO_BORDER: country==="JM"?JM_BORDER: country==="BS"?BS_BORDER: country==="TT"?TT_BORDER: country==="BB"?BB_BORDER: country==="LC"?LC_BORDER: country==="VC"?VC_BORDER: country==="GD"?GD_BORDER: country==="AG"?AG_BORDER: country==="DM"?DM_BORDER: country==="PG"?PG_BORDER: country==="FJ"?FJ_BORDER: country==="SB"?SB_BORDER: country==="VU"?VU_BORDER: country==="WS"?WS_BORDER: country==="KI"?KI_BORDER: country==="FM"?FM_BORDER: country==="TO"?TO_BORDER: country==="MH"?MH_BORDER: country==="PW"?PW_BORDER: country==="NR"?NR_BORDER: country==="TV"?TV_BORDER: country==="KN"?KN_BORDER: country==="ST"?ST_BORDER: country==="KG"?KG_BORDER: country==="MN"?MN_BORDER: country==="CF"?CF_BORDER: country==="KH"?KH_BORDER: country==="BN"?BN_BORDER: country==="SG"?SG_BORDER: country==="TM"?TM_BORDER: country==="VA"?VA_BORDER: country==="TJ"?TJ_BORDER: country==="AU"?AUSTRALIA_BORDER: POLAND_BORDER;
   }
   // ============================================================= NPC: POLICJA
+  function polDom(p){ /*POLICJA: dom*/ if(p._dom!==undefined) return p._dom; var c=p.home||COUNTRY_CENTER[p.country]; if(!c) return (p._dom=null); if(isSeaAt(c.x,c.z)){ var _n=null; for(var r=8;r<700&&!_n;r+=8) for(var a=0;a<28&&!_n;a++){ var x=c.x+Math.sin(a*0.2244)*r, z=c.z+Math.cos(a*0.2244)*r; if(tdOdleglosc(x,z)<-2 && !isSeaAt(x,z) && !tdNaLotnisku(x,z)) _n={x:x,z:z}; } if(_n) return (p._dom={x:_n.x, z:_n.z, r:60}); }
+    if(!p.home && _inC(p.country,c.x,c.z) && insideOf(p.country,c.x,c.z)) return (p._dom=null); return (p._dom={x:c.x, z:c.z, r:60}); }
+  function polWolno(d,x,z){ return Math.hypot(x-d.x,z-d.z)<d.r && !isSeaAt(x,z) && !insideGameLake(x,z) && !tdNaLotnisku(x,z); }
   function updatePolice(dt){
+    /*POLICJA: start na ulicy*/ if(!police._ul && typeof TD!=="undefined" && TD && TD.lot){ police._ul=1; police.forEach(function(p,n){ function zle(x,z){ return isSeaAt(x,z) || insideGameLake(x,z) || tdNaLotnisku(x,z); } if(!zle(p.x,p.z)) return; var zap=null;
+      for(var r=8;r<220;r+=4) for(var a=0;a<20;a++){ var t=a*0.314+n, x=p.x+Math.sin(t)*r, z=p.z+Math.cos(t)*r; if(zle(x,z)) continue; if(tdOdleglosc(x,z)<-2){ p.x=x; p.z=z; p.cd=0; return; } if(!zap) zap=[x,z]; } if(zap){ p.x=zap[0]; p.z=zap[1]; p.cd=0; } }); }
     var sirenNear=0;
     var _dtKl = dt, _krajGracza = whichCountry(carHead.pos.x, carHead.pos.z);   // WYDAJNOSC
     for(var i=0;i<police.length;i++){
@@ -25566,7 +25571,7 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
         p.state = p.state==="chase"? "patrol" : p.state;
         p.cd-=dt;
         var far = (p.target.x-p.x)*(p.target.x-p.x)+(p.target.y-p.z)*(p.target.y-p.z)<36;
-        if(p.cd<=0 || far || !insideOf(p.country,p.target.x,p.target.y)){
+        if(p.cd<=0 || far || !(polDom(p) ? polWolno(p._dom,p.target.x,p.target.y) : insideOf(p.country,p.target.x,p.target.y))){   /*POLICJA: cel*/
           // losuj cel w obrebie wlasnego kraju (wokol jego srodka)
           var ctr=p.home||COUNTRY_CENTER[p.country]||{x:p.x, z:p.z};   // USA: patrol wokol swojego miasta
           if((p.country==="RU"||p.country==="UA") && whichCountry(carHead.pos.x,carHead.pos.z)===p.country)
@@ -25575,6 +25580,7 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
           for(var tr=0; tr<30; tr++){
             var txx=ctr.x+(Math.random()*2-1)*rrp;
             var tzz=ctr.z+(Math.random()*2-1)*rrp*0.75;
+            if(p._dom){ txx=p._dom.x+(Math.random()*2-1)*46; tzz=p._dom.z+(Math.random()*2-1)*46; if(polWolno(p._dom,txx,tzz)){ p.target.set(txx,tzz); break; } continue; }   /*POLICJA: los*/
             if(insideOf(p.country,txx,tzz)){ p.target.set(txx,tzz); break; }
           }
           p.cd=4+Math.random()*4;
@@ -25588,7 +25594,8 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
       var fv=new THREE.Vector3(Math.sin(p.heading),0,Math.cos(p.heading));
       p.vel.lerp(fv.multiplyScalar(spdP), 1-Math.pow(0.05,dt));
       p.x+=p.vel.x*dt; p.z+=p.vel.z*dt;
-      keepInCountry(p, p.country); avoidBuildings(p);
+      /*POLICJA: granica*/ var pdm=polDom(p); if(!pdm) keepInCountry(p, p.country); else { var pdl=Math.hypot(p.x-pdm.x,p.z-pdm.z); if(pdl>260){ p.x=pdm.x+Math.sin(i*2.4)*7; p.z=pdm.z+Math.cos(i*2.4)*7; p.vel.set(0,0,0); p.cd=0; } else if((p.state!=="chase" && pdl>pdm.r+6) || isSeaAt(p.x,p.z)){ p.x+=(pdm.x-p.x)/(pdl||1)*Math.min(pdl,1.5); p.z+=(pdm.z-p.z)/(pdl||1)*Math.min(pdl,1.5); p.vel.multiplyScalar(0.5); p.cd=0; } }
+      avoidBuildings(p);
       var polY = getTerrainHeight ? groundY(p.x, p.z) : 0;
       p.obj.position.set(p.x, polY, p.z); carTilt(p.obj, p.x, p.z, p.heading);
       // koguty
