@@ -4565,6 +4565,7 @@ var ROADS_CROSS={"S1G":[[-3.0,125.2],[-6.0,143.9],[-7.8,144.2]],"S7G":[[30.5,137
       var fn=F?(" · ⚑ "+F.n):"";
       el.textContent = (line||"") + fn;
       el.style.display = line? "block" : "none";
+      try{ var _mr=document.getElementById("miniWrap").getBoundingClientRect(); if(_mr.height>20 && _mr.left<260){ el.style.left=Math.round(_mr.left)+"px"; el.style.bottom=Math.round(window.innerHeight-_mr.top+6)+"px"; } }catch(e2){}   /*waluta nad mapa*/
     }catch(e){}
   }
 
@@ -19055,6 +19056,12 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
     b.strokeStyle="rgba(70,130,200,0.8)"; b.lineWidth=1.1; b.beginPath();
     [[404,18],[420,88],[476,148],[520,210],[587,206],[560,270],[497,314],[470,330]].forEach(function(p,i){ if(i===0)b.moveTo(mmx(p[0]),mmz(p[1])); else b.lineTo(mmx(p[0]),mmz(p[1])); });
     b.stroke();
+    /*MINIMAPA<*/ try{ (function(){ var A = window.__ALLR, C = window.__ALLC, x0 = -_mmOX/_mmS+MMV.x0, x1 = (MSW-_mmOX)/_mmS+MMV.x0, z0 = -_mmOY/_mmS+MMV.z0, z1 = (MSH-_mmOY)/_mmS+MMV.z0, lok = _mmS > 0.45, i, k; if(!A) return;
+      b.beginPath(); for(i=0;i<A.length;i++){ var R = A[i][0]; for(k in R){ var q = R[k]; if(!q || q.length < 2) continue; var o = q._mm; if(!o){ o = [1e9,1e9,-1e9,-1e9]; for(var j=0;j<q.length;j++){ o[0]=Math.min(o[0],q[j][0]); o[1]=Math.min(o[1],q[j][1]); o[2]=Math.max(o[2],q[j][0]); o[3]=Math.max(o[3],q[j][1]); } try{ Object.defineProperty(q, "_mm", { value:o, enumerable:false }); }catch(e){} }
+        if(o[2] < x0 || o[0] > x1 || o[3] < z0 || o[1] > z1) continue; var px = mmx(q[0][0]), py = mmz(q[0][1]); b.moveTo(px, py); for(j=1;j<q.length;j++){ var nx = mmx(q[j][0]), ny = mmz(q[j][1]); if(j < q.length-1 && Math.abs(nx-px)+Math.abs(ny-py) < 0.8) continue; b.lineTo(nx, ny); px = nx; py = ny; } } }
+      b.lineJoin = "round"; b.lineCap = "round"; if(lok){ b.strokeStyle = "rgba(10,10,18,0.85)"; b.lineWidth = 3.2; b.stroke(); b.strokeStyle = "rgba(255,226,130,0.95)"; b.lineWidth = 1.6; b.stroke(); } else { b.strokeStyle = "rgba(255,214,90,0.5)"; b.lineWidth = _mmS > 0.12 ? 0.8 : 0.45; b.stroke(); }
+      if(!C || _mmS < 0.16) return; var zaj = [], L = C.filter(function(c){ return c.p && c.p[0] > x0 && c.p[0] < x1 && c.p[1] > z0 && c.p[1] < z1 && (lok || c.s === 2); }).sort(function(a, c){ return (c.s||1)-(a.s||1); });
+      b.textAlign = "left"; b.textBaseline = "middle"; L.forEach(function(c){ var x = mmx(c.p[0]), y = mmz(c.p[1]), r = c.s === 2 ? 2.6 : 1.8, n = String(c.n||"").split("·")[0].trim(), f = c.s === 2 ? 8 : 7; b.fillStyle = "#fff"; b.beginPath(); b.arc(x, y, r, 0, 7); b.fill(); b.strokeStyle = "#101018"; b.lineWidth = 0.9; b.stroke(); if(!n || n.length > 22) return; b.font = (c.s === 2 ? "bold " : "")+f+"px system-ui"; var w = b.measureText(n).width, K = [x+r+1, y-f*0.55, x+r+3+w, y+f*0.55]; if(zaj.some(function(z){ return K[0] < z[2] && K[2] > z[0] && K[1] < z[3] && K[3] > z[1]; })) return; zaj.push(K); b.strokeStyle = "rgba(6,6,14,0.85)"; b.lineWidth = 2.2; b.strokeText(n, x+r+2, y); b.fillStyle = c.s === 2 ? "#fff" : "#dfe6ee"; b.fillText(n, x+r+2, y); }); b.textBaseline = "alphabetic"; })(); }catch(eMMd){ console.warn("minimapa drogi", eMMd); } /*>MINIMAPA*/
   }
   function drawMoonMini(){
     // Minimapa = mapa fizyczna całego Księżyca (equirectangular z prawdziwej tekstury)
@@ -64782,7 +64789,7 @@ S.plat(16, 30, function(u, v){ var a = (v-0.5)*4.1+PI, h = u*4.9, R = h < 1.45 ?
     var w = new TH.Points(g, E.matSw); w.name = "SWIATLA_LOT"; w.renderOrder = 4; w.frustumCulled = false; w.userData._pjBezBryly = 1; P.obj.add(w); }
 
   // reflektor gry (jeden SpotLight) jedzie z tym pojazdem, ktorym sterujesz
-  E.reflMoc = 1; E.reflektor = function(H, o, typ){ if(!H || !o) return; if(H.parent !== o){ o.add(H); o.add(H.target); } var k = { prop: [0.55,1.75,3.2, 0,-4.5,40, 9,240], jet: [0,1.2,6, 0,-7,60, 16,330], deska: [0,1.6,12.6, 0,-10,80, 26,420], lodz: [0,1.35,2.6, 0,-0.5,26, 1.3,110], autokar: [0,0.95,7.1, 0,-0.6,34, 1.5,120], auto: [0,1.2,1.8, 0,0,22, 1,95] }[typ]; H.position.set(k[0], k[1], k[2]); H.target.position.set(k[3], k[4], k[5]); E.reflMoc = k[6]; H.distance = k[7]; };
+  E.reflMoc = 1; E.reflektor = function(H, o, typ){ if(!H || !o) return; if(H.parent !== o){ o.add(H); o.add(H.target); } var k = { prop: [0.55,1.75,3.2, 0,-4.5,40, 9,240], jet: [0,1.2,6, 0,-7,60, 16,330], deska: [0,1.6,12.6, 0,-10,80, 26,420], lodz: [0,1.35,2.6, 0,-0.5,26, 1.3,110], autokar: [0,2.6,7.4, 0,-3.0,23, 4.6,130], auto: [0,2.3,1.9, 0,-3.0,15, 4.2,110] }[typ]; H.position.set(k[0], k[1], k[2]); H.target.position.set(k[3], k[4], k[5]); E.reflMoc = k[6]; H.distance = k[7]; };
 
   // ---------- krok: G = { plane, S (FLOT), s (FLOT_s), scene, camera, geoWrap, wys, woda(x,z), pas(x,z), deszcz, noc } ----------
   var X = null, pop = null, ost = 0; function rot(q, a){ var x = a[0], y = a[1], z = a[2], tx = 2*(q.y*z-q.z*y), ty = 2*(q.z*x-q.x*z), tz = 2*(q.x*y-q.y*x); return [x + q.w*tx + q.y*tz - q.z*ty, y + q.w*ty + q.z*tx - q.x*tz, z + q.w*tz + q.x*ty - q.y*tx]; }
