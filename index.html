@@ -638,7 +638,11 @@ window.SAT_MASKI = {
             rudderRate:0.72, headingAirK:0.62, headingAirBase:0.4, headingAirDiv:70, landSinkOK:-9, landRollOK:0.24, landPitchOK:-0.18, landSpdMul:0.88, ceil:290 }
   };
   // ---- STREFY / MISJE ----
-  var LOMO = { x:-0.4, z:66.4, r:9, inZone:false, beers:0, t:0 };
+  var LOMO = { x:16, z:86, r:9, inZone:false, beers:0, t:0 };
+  var WILLA_D = { x:50.4, z:12 };   // willa Draba (Brwinow)
+  /*POLSKA: dane<*/ var KATARA = { x:1190, z:1622 }, ZAWOJA = { x:15, z:131.5 }, JARMARKI = [{ x:50.5, z:128.5, hx:10, hz:7, nap:"KRAKÓW 2026" }, { x:-83.5, z:66.5, hx:8, hz:6, nap:"WROCŁAW 2026" }];
+  var PL_PLYTY = [[13,79.6,9.5,7.4,5],[51.9,12,12.6,7.6,5],[37.8,186,8,5.6,8],[1190,1622,10,7,9],[15,131.5,6,6.8,11],[50.5,128.5,10.2,7.2,6],[-83.5,66.5,8.2,6.2,6],[178,148.5,2.6,5.4,5]];   // rowny grunt: [x, z, pol dl., pol szer., skarpa]
+  if(typeof window !== "undefined") window.__rezerwa = PL_PLYTY.concat([[43.2,146,4.4,9,0],[43.2,149.4,3.7,4.3,1],[16,89,5,4,0]]);   // tu nie rosna domy ani drzewa /*>POLSKA: dane*/
   var AIRPORT = { x:-16, z:167, y:12, hx:7, hz:34 };  // hx/hz = polowa dlugosci plaskiego pasa
   var AIRPORT_DON = { x:684, z:226, y:5, hx:30, hz:6 };  // Donieck (pas E-W)
   var AIRPORT_RU = { x:669, z:-262, y:6, hx:30, hz:6 };  // baza bombowcow pod Moskwa (pas E-W)
@@ -847,9 +851,9 @@ window.SAT_MASKI = {
     {a:AIRPORT_JED, t:"JEDDAH JED", s:"King Abdulaziz"},
     {a:AIRPORT_AUH, t:"ABU DHABI AUH", s:"Zayed Intl"}
   ];
-  var JUMPZONE = { x:30.2, z0:149.6, z1:151.4, cd:0 };
-  var METEO = { x:42.3, z:164.1, done:false, cd:0 };  // przy drodze pod Tatrami (dostepne autem)
-  var FRANK = { x:38.6, z:169.2, cd:0 };
+  var JUMPZONE = { x:43.2, z0:143.6, z1:145.6, cd:0 };
+  var METEO = { x:39.6, z:161.2, done:false, cd:0 };  // przy drodze pod Tatrami (dostepne autem)
+  var FRANK = { x:41.6, z:186, cd:0 };
   var RACE = { on:false, cd:0, tx:12.1, tz:10.0 };
   // misja DRIFT na Wegrzech: driftuj bokiem i przypierdol w barierki na autostradzie M1
   var DRIFT = { x:-40, z:256, len:26, cd:0, barrier:null };  // srodek odcinka barierek
@@ -882,7 +886,7 @@ window.SAT_MASKI = {
   var SMUGGLE = { has:false, cd:0 };   // przemyt fajek Lwow->Rzeszow
   var STATION = { cd:0 };               // cooldown zakupu na stacji Gazprom/ILE
   var CUSTOMS = { x:146.3, z:116.9, r:11, cd:0 };  // odprawa celna Korczowa
-  var BAZAR = { x:187, z:129, r:9 };   // bazar we Lwowie
+  var BAZAR = { x:178, z:148.5, r:9 };   // bazar we Lwowie
   var SKUP = { x:105.7, z:112.1, r:9 };  // skup w Rzeszowie
   var drabWalk = { active:false, obj:null, x:0, z:0, cd:0, wet:0, tauntT:0 };
   var drunk = 0;
@@ -11487,8 +11491,7 @@ var ROADS_CROSS={"S1G":[[-3.0,125.2],[-6.0,143.9],[-7.8,144.2]],"S7G":[[30.5,137
       /*MODELE: plyta*/ cy += 0.18; a._pasY = cy + 0.22; a._plytaY = cy + 0.06;   // FIZYKA LOTU: nawierzchnia, po ktorej jezdzi samolot
       if(typeof flotPlyty === "function") flotPlyty().push(a);
       var _apad = (a.pad!=null ? a.pad : 13);   // margines plyty peronowej wokol pasa — nadpisywalny per-lotnisko (gesto skupione regionalne pola, np. Benelux)
-      window.__lotnisko.buduj(scene, a, cy);   // LOTNISKO: wyglad w grafika/lotnisko.js
-      buildings.push({x:cx-a.hx+2,z:cz-9,r:1.9,_lot:1}); buildings.push({x:cx-a.hx-3.6,z:cz+10,r:3.7,_lot:1}); buildings.push({x:cx-a.hx+3.6,z:cz+10,r:3.7,_lot:1}); buildings.push({x:cx-a.hx+9.5,z:cz-10.5,r:3.4,_lot:1});
+      window.__lotnisko.buduj(scene, a, cy, typeof tdOdleglosc === "function" ? tdOdleglosc : null, { y: terrainMeshY, lad: function(x, z){ return !isSeaAt(x, z) && !(typeof insideGameLake === "function" && insideGameLake(x, z)); } }).forEach(function(k){ buildings.push(k); });   // LOTNISKO: wyglad w grafika/lotnisko.js, budynki poza jezdnia
       placeSign(title, 0x0a1a3d, 0x9fd0ff, sub, cx, cy+9, cz-11);
     }
     try{ buildKSC(); buildShuttleModel(); buildMoon(); buildISSModel(); }catch(eKSC){ console.warn('KSC', eKSC); }
@@ -12153,25 +12156,7 @@ var ROADS_CROSS={"S1G":[[-3.0,125.2],[-6.0,143.9],[-7.8,144.2]],"S7G":[[30.5,137
     // 3D LANDMARKI DLA PAŃSTW WYSPIARSKICH I ZATOKI PERSKIEJ
     // -----------------------------------------------------------------
 
-    // KATAR: WIEŻE KATARA W LUSAIL (Katara Towers - Wygięte szable arabskie)
-    (function(){
-      var kx = 1193.87, kz = 1574.00, ky = terrainMeshY(kx, kz);
-      var g = new THREE.Group(); g.position.set(kx, ky, kz);
-      var matGlass = new THREE.MeshLambertMaterial({color: 0x4a90e2});
-      var matGold = new THREE.MeshLambertMaterial({color: 0xd4af37});
-      // Dwa zakrzywione łuki wież (scimitar swords)
-      [-2.8, 2.8].forEach(function(dx, idx){
-        var arch = new THREE.Mesh(new THREE.TorusGeometry(7.0, 1.2, 8, 20, Math.PI * 0.45), matGlass);
-        arch.rotation.z = idx === 0 ? 0.3 : Math.PI - 0.3;
-        arch.position.set(dx, 5.0, 0); g.add(arch);
-        var tip = new THREE.Mesh(new THREE.ConeGeometry(0.8, 2.5, 6), matGold);
-        tip.position.set(dx * 1.6, 12.0, 0); g.add(tip);
-      });
-      var base = new THREE.Mesh(new THREE.BoxGeometry(10.0, 2.0, 6.0), matGlass);
-      base.position.y = 1.0; g.add(base);
-      if(typeof scene!=="undefined") scene.add(g);
-    })();
-
+    /*POLSKA: katara w polska/miejsca.js*/
     // BAHRAJN: BAHRAIN WORLD TRADE CENTER (Bliźniacze wieże z turbinami wiatrowymi)
     /*ZAB2: bahwtc*/
 
@@ -13064,7 +13049,7 @@ var ROADS_CROSS={"S1G":[[-3.0,125.2],[-6.0,143.9],[-7.8,144.2]],"S7G":[[30.5,137
     // Kazdy wierzcholek pobiera wysokosc bezposrednio z getTerrainHeight w swoim punkcie,
     // wiec droga lezy NA gruncie: zero szczelin, zero schodkow, zero lewitowania.
     (function(){
-      var roadVerts=[], roadIdx=[], roadAtr=[], pobVerts=[], pobIdx=[], pobAtr=[];
+      var roadVerts=[], roadIdx=[], roadAtr=[], roadOb=[], pobVerts=[], pobIdx=[], pobAtr=[];
       var lineVerts=[], lineIdx=[];
       var ROAD_W=13, STEP=2.4, _tdDod=new Set();
       __czas0("kafle"); if(typeof tdBuduj === "function") tdBuduj();
@@ -13098,7 +13083,7 @@ var ROADS_CROSS={"S1G":[[-3.0,125.2],[-6.0,143.9],[-7.8,144.2]],"S7G":[[30.5,137
           nad=Math.min(1.2, nad)+0.06+(W>12.5?0:0.015)+(id%7)*0.004;           // drobny stopien miedzy trasami: bez migotania na skrzyzowaniach
           var m=tdOznakowanie(id, px, pz, -Z, X);
           roadVerts.push(lx,yl+nad,lz, hx,yh+nad,hz);
-          roadAtr.push(H,v,m,H, -H,v,m,H);
+          roadAtr.push(H,v,m,H, -H,v,m,H); roadOb.push(tdInnaDroga(id,lx,lz,-Z,X), tdInnaDroga(id,hx,hz,-Z,X));
           var ox=px+X*(H+P), oz=pz+Z*(H+P), ux=px-X*(H+P), uz=pz-Z*(H+P);
           var gl=tdOdleglosc(ox,oz,id)<0.4 ? 0.7 : 0, gh=tdOdleglosc(ux,uz,id)<0.4 ? 0.7 : 0;    // na innej jezdni pobocze znika
           pobVerts.push(ox,terrainMeshY(ox,oz)-0.12-gl,oz, lx,yl+nad-0.012-gl,lz, hx,yh+nad-0.012-gh,hz, ux,terrainMeshY(ux,uz)-0.12-gh,uz);
@@ -13110,8 +13095,8 @@ var ROADS_CROSS={"S1G":[[-3.0,125.2],[-6.0,143.9],[-7.8,144.2]],"S7G":[[30.5,137
         }
         /*KONCE*/ for(var ke=0; ke<2; ke++){ var ki=ke ? N-1 : 0, kx=pts[ki][0], kz=pts[ki][1]; if(!(tdOdleglosc(kx,kz,id)<-1)) continue; if(typeof tdNaLotnisku==="function" && tdNaLotnisku(kx,kz)) continue;
           var ka=Math.atan2(rz[ki],rx[ki]), kz0=ke ? 1 : -1, k0=roadVerts.length/3, kn=0.055+(id%7)*0.004;
-          roadVerts.push(kx, terrainMeshY(kx,kz)+kn, kz); roadAtr.push(0,pts[ki][2],0,H);
-          for(var kr=1; kr<4; kr++) for(var kk=0; kk<=10; kk++){ var kt=ka+kz0*Math.PI*kk/10, kc=H*kr/3, ax=kx+Math.cos(kt)*kc, az=kz+Math.sin(kt)*kc; roadVerts.push(ax, terrainMeshY(ax,az)+kn, az); roadAtr.push(Math.cos(Math.PI*kk/10)*kc*0.85, pts[ki][2], 0, H); }
+          roadVerts.push(kx, terrainMeshY(kx,kz)+kn, kz); roadAtr.push(0,pts[ki][2],0,H); roadOb.push(-9);
+          for(var kr=1; kr<4; kr++) for(var kk=0; kk<=10; kk++){ var kt=ka+kz0*Math.PI*kk/10, kc=H*kr/3, ax=kx+Math.cos(kt)*kc, az=kz+Math.sin(kt)*kc; roadVerts.push(ax, terrainMeshY(ax,az)+kn, az); roadAtr.push(Math.cos(Math.PI*kk/10)*kc*0.85, pts[ki][2], 0, H); roadOb.push(-9); }
           var kq=function(a,b,c){ if(ke) roadIdx.push(a,c,b); else roadIdx.push(a,b,c); };
           for(kk=0; kk<10; kk++){ kq(k0,k0+1+kk,k0+2+kk); for(kr=0; kr<2; kr++){ var a0=k0+1+kr*11+kk, b0=a0+11; kq(a0,b0,b0+1); kq(a0,b0+1,a0+1); } } }
       }
@@ -13196,7 +13181,7 @@ var ROADS_CROSS={"S1G":[[-3.0,125.2],[-6.0,143.9],[-7.8,144.2]],"S7G":[[30.5,137
       var lineMat=new THREE.MeshStandardMaterial({color:0xf0d84a, emissive:0x4a3d00, emissiveIntensity:0.4, roughness:0.6, polygonOffset:true, polygonOffsetFactor:-3, polygonOffsetUnits:-3});
       if(roadVerts.length){
         var _roadM=mkMesh(roadVerts,roadIdx,roadMat);
-        _roadM.geometry.setAttribute("aDr", new THREE.BufferAttribute(new Float32Array(roadAtr),4));
+        _roadM.geometry.setAttribute("aDr", new THREE.BufferAttribute(new Float32Array(roadAtr),4)); _roadM.geometry.setAttribute("aOb", new THREE.BufferAttribute(new Float32Array(roadOb),1));
         _roadM.receiveShadow=true;
         if(GEO_ON){ geoWrapRawGeometry(_roadM.geometry); _roadM.userData._geoBaked=1; }
         scene.add(_roadM);
@@ -13464,117 +13449,176 @@ var ROADS_CROSS={"S1G":[[-3.0,125.2],[-6.0,143.9],[-7.8,144.2]],"S7G":[[30.5,137
     })();
 
     // ============================================================= NOWE MIEJSCA
-    // LOMOBAR w CZESTOCHOWIE - budynek z OTWARTYM GARAZEM (wjezdzasz do srodka)
+    // ==== POLSKA-MIEJSCA (polska/miejsca.js, _fix_polska.py): LOMObar i willa Draba obok drogi ====
     (function(){
-      var lx=LOMO.x, lz=LOMO.z, ly=groundY(lx,lz);
-      var wallMat=new THREE.MeshStandardMaterial({color:0x2a1436, roughness:0.8});
-      var floorMat=new THREE.MeshStandardMaterial({color:0x1a0e26, roughness:0.95});
-      // podloga garazu
-      var fl=new THREE.Mesh(new THREE.BoxGeometry(12,0.3,11), floorMat);
-      fl.position.set(lx,ly+0.15,lz-6); scene.add(fl);
-      // tylna sciana + boki (front z otworem wjazdowym)
-      function wall(w,hh,dd,ox,oz){ var m=new THREE.Mesh(new THREE.BoxGeometry(w,hh,dd),wallMat);
-        m.position.set(lx+ox,ly+hh/2,lz+oz); scene.add(m);
-        buildings.push({x:lx+ox,z:lz+oz,r:Math.max(w,dd)/2}); }
-      wall(12,5.2,0.6, 0,-11.4);        // tylna
-      wall(0.6,5.2,11, -6,-6);          // lewa
-      wall(0.6,5.2,11,  6,-6);          // prawa
-      // front: dwa slupki po bokach otworu (wjazd na srodku szeroki ~5)
-      wall(3.2,5.2,0.6, -4.4,-0.6);
-      wall(3.2,5.2,0.6,  4.4,-0.6);
-      // nadproze nad wjazdem (bez kolizji - wysoko)
-      var lin=new THREE.Mesh(new THREE.BoxGeometry(12,1.4,0.6), wallMat);
-      lin.position.set(lx,ly+4.5,lz-0.6); scene.add(lin);
-      // dach
-      var roofL=new THREE.Mesh(new THREE.BoxGeometry(12.6,0.5,11.8),
-        new THREE.MeshStandardMaterial({color:0x14081e, roughness:0.9}));
-      roofL.position.set(lx,ly+5.4,lz-6); scene.add(roofL);
-      // neon nad wjazdem
-      var neonL=new THREE.Mesh(new THREE.BoxGeometry(8.6,1.2,0.3),
-        new THREE.MeshStandardMaterial({color:0xff62a8, emissive:0xff2e88, emissiveIntensity:1.2}));
-      neonL.position.set(lx,ly+4.5,lz-0.25); scene.add(neonL);
-      // barek w srodku (dekoracja, lekka kolizja)
-      var counter=new THREE.Mesh(new THREE.BoxGeometry(6,1.1,1.2),
-        new THREE.MeshStandardMaterial({color:0x5a2a10, roughness:0.7}));
-      counter.position.set(lx,ly+0.85,lz-9.5); scene.add(counter);
-      buildings.push({x:lx,z:lz-9.5,r:2.2});
-      placeSign("LOMObar", 0x2a0a3d, 0xff62a8, "wjedz do garazu i pij", lx, ly+8.2, lz-11.4);
-    })();
+      function mat(c, r, m, e, ei){ var o = { color: c, roughness: r == null ? 0.8 : r, metalness: m || 0 }; if(e){ o.emissive = e; o.emissiveIntensity = ei || 1; } var M = new THREE.MeshStandardMaterial(o); M._pl = 1; return M; }
+      function grupa(x, z){ var g = new THREE.Group(); g.position.set(x, groundY(x, z), z); g.userData._zabOK = 1; g.userData._x = x; g.userData._z = z; return g; }
+      function box(g, w, h, d, x, y, z, m, ry){ var o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y + h/2, z); if(ry) o.rotation.y = ry; o.castShadow = o.receiveShadow = true; o.userData._fasada = 1; g.add(o); return o; }
+      function wal(g, r0, r1, h, x, y, z, m, n){ var o = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, h, n || 16), m); o.position.set(x, y + h/2, z); o.castShadow = o.receiveShadow = true; g.add(o); return o; }
+      function obraz(w, h, fn){ var c = document.createElement("canvas"); c.width = w; c.height = h; fn(c.getContext("2d"), w, h); var t = new THREE.CanvasTexture(c); if(THREE.sRGBEncoding !== undefined) t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; return t; }
+      function tablica(g, w, h, x, y, z, t, ry, przezr){ var o = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, transparent: !!przezr, depthWrite: !przezr })); o.position.set(x, y, z); if(ry) o.rotation.y = ry; g.add(o); return o; }
+      // Sklejanie nieruchomych bryl miejsca: kolor idzie do wierzcholkow, powtorzenia tekstury do uv, wiec setki brylek
+      // to kilka siatek (obraz ten sam). Auta, tablice i szyby z wlasnym materialem zostaja osobno.
+      function zlep(g){
+        var K = {}, usun = [];
+        (function idz(o, M){ o.children.forEach(function(c){ c.updateMatrix(); var W = new THREE.Matrix4().multiplyMatrices(M, c.matrix), m = c.material;
+          if(c.isMesh && m && m._pl && c.geometry.attributes.uv && !c.children.length){ var k = [m._t ? m._t.uuid : "", m.roughness, m.metalness, m.emissive.getHex() ? m.emissive.getHex() + "/" + m.emissiveIntensity : "", c.castShadow ? 1 : 0, c.receiveShadow ? 1 : 0, c.userData._fasada || 0].join("|"); (K[k] = K[k] || []).push([c, W]); usun.push(c); }
+          else if(c.isGroup && !c.userData._nieKlej) idz(c, W); }); })(g, new THREE.Matrix4());
+        Object.keys(K).forEach(function(k){ var L = K[k], nv = 0, ni = 0; L.forEach(function(q){ var G = q[0].geometry; nv += G.attributes.position.count; ni += G.index ? G.index.count : G.attributes.position.count; });
+          var P = new Float32Array(nv*3), N = new Float32Array(nv*3), U = new Float32Array(nv*2), C = new Float32Array(nv*3), I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni), a = 0, b = 0, v = new THREE.Vector3(), nm = new THREE.Matrix3();
+          L.forEach(function(q){ var o = q[0], G = o.geometry, W = q[1], p = G.attributes.position, n = G.attributes.normal, u = G.attributes.uv, m = o.material, s = m._uv || [1, 1], c = m.color, odb = W.determinant() < 0, i; nm.getNormalMatrix(W);
+            for(i=0;i<p.count;i++){ v.fromBufferAttribute(p, i).applyMatrix4(W); P[(a+i)*3] = v.x; P[(a+i)*3+1] = v.y; P[(a+i)*3+2] = v.z; v.fromBufferAttribute(n, i).applyMatrix3(nm).normalize(); N[(a+i)*3] = v.x; N[(a+i)*3+1] = v.y; N[(a+i)*3+2] = v.z; U[(a+i)*2] = u.getX(i)*s[0]; U[(a+i)*2+1] = u.getY(i)*s[1]; C[(a+i)*3] = c.r; C[(a+i)*3+1] = c.g; C[(a+i)*3+2] = c.b; }
+            var il = G.index ? G.index.count : p.count; for(i=0;i<il;i++){ var j = odb ? i - i%3 + (2 - i%3) : i; I[b+i] = a + (G.index ? G.index.getX(j) : j); } a += p.count; b += il; });
+          var G = new THREE.BufferGeometry(); G.setAttribute("position", new THREE.BufferAttribute(P, 3)); G.setAttribute("normal", new THREE.BufferAttribute(N, 3)); G.setAttribute("uv", new THREE.BufferAttribute(U, 2)); G.setAttribute("color", new THREE.BufferAttribute(C, 3)); G.setIndex(new THREE.BufferAttribute(I, 1));
+          var w = L[0][0], z = w.material, M = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: z.roughness, metalness: z.metalness }); if(z._t) M.map = z._t; if(z.emissive.getHex()){ M.emissive.copy(z.emissive); M.emissiveIntensity = z.emissiveIntensity; }
+          var o = new THREE.Mesh(G, M); o.castShadow = w.castShadow; o.receiveShadow = w.receiveShadow; o.name = "plSklejone"; if(w.userData._fasada) o.userData._fasada = 1; g.add(o); });
+        usun.forEach(function(c){ c.parent.remove(c); c.geometry.dispose(); }); return g; }
+      function sciana(x, z, w, d){ var r = Math.max(0.35, Math.min(w, d)/2), l = Math.max(w, d) - 2*r, n = Math.max(1, Math.ceil(l/(r*1.6))); for(var i=0;i<=n;i++){ var t = (i/n - 0.5)*l; buildings.push({ x: x + (w >= d ? t : 0), z: z + (w >= d ? 0 : t), r: r }); } }
+      var deski = obraz(256, 256, function(c, w, h){ for(var i=0;i<16;i++){ var k = 0.82 + ((i*37)%11)/40; c.fillStyle = "rgb(" + (150*k|0) + "," + (94*k|0) + "," + (50*k|0) + ")"; c.fillRect(i*16, 0, 16, h); c.fillStyle = "rgba(30,14,4,0.75)"; c.fillRect(i*16, 0, 1.6, h); for(var q=0;q<9;q++){ c.fillStyle = "rgba(60,30,10," + (0.05 + ((i*q)%5)*0.02) + ")"; c.fillRect(i*16 + 2 + (q*5)%13, 0, 1, h); } } });
+      deski.wrapS = deski.wrapT = THREE.RepeatWrapping;
+      var cegla = obraz(256, 256, function(c, w, h){ c.fillStyle = "#54504c"; c.fillRect(0, 0, w, h); for(var r=0;r<16;r++) for(var k=-1;k<5;k++){ var q = 0.82 + ((r*7 + k*13 + 40)%9)/26; c.fillStyle = "rgb(" + (74*q|0) + "," + (72*q|0) + "," + (76*q|0) + ")"; c.fillRect(k*64 + (r%2)*32 + 1.5, r*16 + 1.5, 61, 13); } });
+      cegla.wrapS = cegla.wrapT = THREE.RepeatWrapping;
+      var gont = obraz(256, 256, function(c, w, h){ c.fillStyle = "#1c1511"; c.fillRect(0, 0, w, h); for(var r=0;r<12;r++) for(var k=-1;k<11;k++){ var q = 0.72 + ((r*11 + k*7 + 30)%13)/26; c.fillStyle = "rgb(" + (74*q|0) + "," + (56*q|0) + "," + (44*q|0) + ")"; c.fillRect(k*25.6 + (r%2)*12.8 + 1, r*21.33 + 1, 23.6, 18.5); } });
+      gont.wrapS = gont.wrapT = THREE.RepeatWrapping;
+      function zTex(t, u, v, r){ var q = t.clone(); q.needsUpdate = true; q.repeat.set(u, v); var M = new THREE.MeshStandardMaterial({ map: q, roughness: r || 0.85 }); M._pl = 1; M._t = t; M._uv = [u, v]; return M; }
+      var GRAF = mat(0x2a2d31, 0.55), BIEL = mat(0xf0ede6, 0.8), SZKLO = mat(0x16242e, 0.06, 0.9), ZLOTO = mat(0xe0b040, 0.22, 1.0);
 
-    // WILLA DRABA w BRWINOWIE (z Juke z niemiecka flaga)
-    (function(){
-      var wx=58.4, wz=-12.6, wy=groundY(wx,wz);
-      var villa=new THREE.Mesh(new THREE.BoxGeometry(9,4.6,7),
-        new THREE.MeshStandardMaterial({color:0xf2ead8, roughness:0.7}));
-      villa.position.set(wx,wy+2.3,wz-9); scene.add(villa);
-      var roofV=new THREE.Mesh(new THREE.ConeGeometry(7.4,3.2,4),
-        new THREE.MeshStandardMaterial({color:0x8a2f22, roughness:0.85}));
-      roofV.rotation.y=Math.PI/4; roofV.position.set(wx,wy+6.2,wz-9); scene.add(roofV);
-      // sciany willi z kolizja (front z drzwiami - slupki)
-      var vw=new THREE.MeshStandardMaterial({color:0xf2ead8, roughness:0.7});
-      function vwall(w,hh,dd,ox,oz){ var m=new THREE.Mesh(new THREE.BoxGeometry(w,hh,dd),vw);
-        m.position.set(wx+ox,wy+hh/2,wz-9+oz); scene.add(m);
-        buildings.push({x:wx+ox,z:wz-9+oz,r:Math.max(w,dd)/2}); }
-      vwall(9,4.6,0.5, 0,-3.5); vwall(0.5,4.6,7, -4.5,0); vwall(0.5,4.6,7, 4.5,0);
-      // GARAZ willi (otwarty od frontu, po prawej od domu) - wjazd
-      var gm=new THREE.MeshStandardMaterial({color:0xd8cfb8, roughness:0.75});
-      var gfl=new THREE.Mesh(new THREE.BoxGeometry(7,0.3,7), new THREE.MeshStandardMaterial({color:0x2a2622, roughness:0.95}));
-      gfl.position.set(wx+11,wy+0.15,wz-5); scene.add(gfl);
-      function gwall(w,hh,dd,ox,oz){ var m=new THREE.Mesh(new THREE.BoxGeometry(w,hh,dd),gm);
-        m.position.set(wx+11+ox,wy+hh/2,wz-5+oz); scene.add(m);
-        buildings.push({x:wx+11+ox,z:wz-5+oz,r:Math.max(w,dd)/2}); }
-      gwall(7,3.6,0.5, 0,-3.4); gwall(0.5,3.6,7, -3.5,0); gwall(0.5,3.6,7, 3.5,0);
-      var groof=new THREE.Mesh(new THREE.BoxGeometry(7.6,0.4,7.6), gm);
-      groof.position.set(wx+11,wy+3.6,wz-5); scene.add(groof);
-      // brama garazu podniesiona (otwarta)
-      var gate=new THREE.Mesh(new THREE.BoxGeometry(6,0.3,1.4), new THREE.MeshStandardMaterial({color:0x555a63, metalness:0.5, roughness:0.4}));
-      gate.position.set(wx+11,wy+3.3,wz-1.4); scene.add(gate);
-      // ogrodzenie (front otwarte na wjazd) z kolizja
-      var fenceMat=new THREE.MeshStandardMaterial({color:0x3a3f4a, roughness:0.8});
-      [[wx-9,wz-6,0.4,14],[wx+16,wz-6,0.4,14]].forEach(function(f){
-        var w=new THREE.Mesh(new THREE.BoxGeometry(f[2],1.6,f[3]),fenceMat);
-        w.position.set(f[0],wy+0.8,f[1]); scene.add(w);
-        buildings.push({x:f[0],z:f[1],r:Math.max(f[2],f[3])/2});
-      });
-      // Juke Draba zaparkowany w garazu
-      var juke2=buildCar({/*MODELE: juke2*/typ:"juke", flaga:true, tabl:"WPR DRAB", color:0xc62828, suv:true, driverHair:0xf7e9a8});
-      juke2.position.set(wx+11,wy,wz-6); juke2.rotation.y=0; scene.add(juke2);
-      buildings.push({x:wx+11,z:wz-6,r:2.6});
-      // maszt z niemiecka flaga
-      var mast=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.16,9,8),
-        new THREE.MeshStandardMaterial({color:0xd0d4dc, metalness:0.6, roughness:0.4}));
-      mast.position.set(wx-3.6,wy+4.5,wz-3); scene.add(mast);
-      var flagCv=document.createElement("canvas"); flagCv.width=96; flagCv.height=64;
-      var fc=flagCv.getContext("2d");
-      fc.fillStyle="#111"; fc.fillRect(0,0,96,22);
-      fc.fillStyle="#dd0000"; fc.fillRect(0,22,96,21);
-      fc.fillStyle="#ffce00"; fc.fillRect(0,43,96,21);
-      var flag=new THREE.Mesh(new THREE.PlaneGeometry(3.4,2.2),
-        new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(flagCv), side:THREE.DoubleSide}));
-      flag.position.set(wx-1.8,wy+8,wz-3); scene.add(flag);
-      placeSign("BRWINÓW", 0x1a1a2a, 0xffd23f, "willa Draba - wyzwij go", wx, wy+8.5, wz-16);
-    })();
+      // ---------------- LOMObar, Czestochowa: wjazd przez otwarta brame ----------------
+      (function(){
+        var g = grupa(LOMO.x, LOMO.z), GO = -1, C = zTex(cegla, 4, 2), D = zTex(deski, 3, 1);
+        box(g, 13, 1.6, 12, 0, -1.4, -6, mat(0x6e6c69, 0.95)); box(g, 11.4, 0.06, 11, 0, 0.2, -6, mat(0x4a4644, 0.5));
+        box(g, 12, 5.0, 0.4, 0, 0.2, -11.6, C); box(g, 0.4, 5.0, 11.2, -5.9, 0.2, -6, C); box(g, 0.4, 5.0, 11.2, 5.9, 0.2, -6, C); box(g, 3.2, 5.0, 0.4, -4.4, 0.2, -0.5, C); box(g, 3.2, 5.0, 0.4, 4.4, 0.2, -0.5, C); box(g, 5.7, 1.3, 0.4, 0, 3.9, -0.5, D);
+        [[0,-11.4,12,0.6],[-6,-6,0.6,11],[6,-6,0.6,11],[-4.4,-0.6,3.2,0.6],[4.4,-0.6,3.2,0.6]].forEach(function(q){ sciana(LOMO.x+q[0], LOMO.z+q[1], q[2], q[3]); });
+        box(g, 13, 0.35, 12.4, 0, 5.2, -6, GRAF); box(g, 13.2, 0.22, 2.6, 0, 3.55, 0.9, GRAF);
+        [-5.8, 5.8].forEach(function(x){ box(g, 0.14, 3.6, 0.14, x, 0, 2.0, GRAF); }); box(g, 2.2, 1.7, 0.08, -4.4, 1.0, -0.26, SZKLO); box(g, 2.2, 1.7, 0.08, 4.4, 1.0, -0.26, SZKLO); box(g, 2.5, 0.1, 0.16, -4.4, 0.92, -0.24, D); box(g, 2.5, 0.1, 0.16, 4.4, 0.92, -0.24, D);
+        var neon = obraz(1024, 256, function(c, w, h){ c.fillStyle = "#17121c"; c.fillRect(0, 0, w, h); c.textAlign = "center"; c.textBaseline = "middle"; c.font = "italic 900 150px 'Brush Script MT','Segoe Script','Trebuchet MS',sans-serif"; c.shadowColor = "#ff2e88"; c.shadowBlur = 46; c.fillStyle = "#ff7fb6"; for(var i=0;i<3;i++) c.fillText("LOMObar", w/2, h*0.44); c.shadowBlur = 0; c.fillStyle = "#fff0f7"; c.font = "italic 900 146px 'Brush Script MT','Segoe Script','Trebuchet MS',sans-serif"; c.globalAlpha = 0.75; c.fillText("LOMObar", w/2, h*0.44); c.globalAlpha = 1; c.shadowColor = "#28d7ff"; c.shadowBlur = 22; c.fillStyle = "#9cf0ff"; c.font = "800 40px 'Trebuchet MS',sans-serif"; c.fillText("WJAZD AUTEM  ·  KEBAB  ·  PIWO", w/2, h*0.86); });
+        box(g, 9.4, 2.4, 0.3, 0, 5.75, 0.2, GRAF); tablica(g, 9.2, 2.3, 0, 6.95, 0.37, neon); tablica(g, 9.2, 2.3, 0, 6.95, 0.03, neon, Math.PI);
+        [-3.6, 3.6].forEach(function(x){ box(g, 0.12, 0.6, 0.12, x, 5.4, 0.2, GRAF); });
+        // wnetrze: bar, polka z butelkami, hokery, lampy
+        box(g, 7.0, 1.1, 1.0, 0, 0.2, -9.4, D); box(g, 7.3, 0.1, 1.25, 0, 1.3, -9.4, mat(0x221a16, 0.25)); buildings.push({ x: LOMO.x, z: LOMO.z - 9.4, r: 2.2 });
+        for(var p=0;p<3;p++){ box(g, 7.0, 0.07, 0.4, 0, 1.6 + p*0.75, -11.15, D); for(var b=0;b<17;b++) wal(g, 0.05, 0.075, 0.42, -3.2 + b*0.4, 1.67 + p*0.75, -11.15, mat([0x2f8f4a,0xb8732a,0xd8e2e6,0x7a1f28,0x28518f][(b*3+p)%5], 0.12, 0.2), 8); }
+        for(b=0;b<5;b++){ wal(g, 0.24, 0.24, 0.09, -2.8 + b*1.4, 0.95, -8.3, mat(0xb02a4a, 0.5)); wal(g, 0.04, 0.16, 0.75, -2.8 + b*1.4, 0.2, -8.3, GRAF, 10); wal(g, 0.05, 0.22, 0.28, -2.8 + b*1.4, 3.2, -9.4, mat(0xffd9a0, 0.5, 0, 0xffa040, 0.55), 12); }
+        // cieple swiatlo w srodku: listwy pod sufitem i podswietlona polka
+        var LED = mat(0xffd2a0, 0.6, 0, 0xff9a4a, 0.9), ROZ = mat(0xff8fc0, 0.6, 0, 0xff2e88, 1.0); [-5.6, 5.6].forEach(function(x){ box(g, 0.08, 0.10, 10.4, x, 4.95, -6, LED); }); box(g, 11, 0.10, 0.08, 0, 4.95, -11.3, LED); box(g, 7.0, 0.07, 0.06, 0, 0.95, -8.86, ROZ); box(g, 7.0, 0.05, 0.05, 0, 3.85, -11.2, ROZ);
+        box(g, 11.3, 0.05, 11, 0, 5.12, -6, mat(0x6b5140, 0.9, 0, 0x3a2414, 0.5));
+        // ogrodek piwny z girlanda
+        for(b=0;b<3;b++){ var ox = 9.4*GO, oz = -9 + b*3.7; box(g, 2.0, 0.09, 0.85, ox, 0.74, oz, D); [-0.78, 0.78].forEach(function(e){ box(g, 2.0, 0.07, 0.32, ox, 0.43, oz + e, D); box(g, 0.08, 0.45, 0.28, ox - 0.8, 0, oz + e, GRAF); box(g, 0.08, 0.45, 0.28, ox + 0.8, 0, oz + e, GRAF); }); box(g, 0.1, 0.75, 0.5, ox - 0.75, 0, oz, GRAF); box(g, 0.1, 0.75, 0.5, ox + 0.75, 0, oz, GRAF); wal(g, 0.04, 0.04, 2.6, ox, 0, oz, BIEL, 8); wal(g, 0.06, 1.65, 0.55, ox, 2.35, oz, mat([0xd8304a,0xf4efe4,0xd8304a][b], 0.8), 8); }
+        for(b=0;b<14;b++){ var f = b/13, wis = Math.sin(f*Math.PI)*0.7; wal(g, 0.07, 0.07, 0.12, GO*(6.3 + 5.4*f), 4.3 - wis, -11 + f*0.4, mat(0xffe2a8, 0.4, 0, 0xffb347, 2.2), 8); wal(g, 0.07, 0.07, 0.12, GO*(6.3 + 5.4*f), 4.3 - wis, 0.4 - f*0.4, mat(0xffe2a8, 0.4, 0, 0xffb347, 2.2), 8); }
+        box(g, 0.12, 4.3, 0.12, 11.7*GO, 0, -10.6, GRAF); box(g, 0.12, 4.3, 0.12, 11.7*GO, 0, 0, GRAF);
+        scene.add(zlep(g)); placeSign("LOMObar", 0x2a0a3d, 0xff62a8, "wjedz do garazu i pij", LOMO.x - 8, groundY(LOMO.x, LOMO.z) + 8.2, LOMO.z + 3);
+      })();
 
-    // JEZIORO SZCZYRBSKIE (Strbske Pleso) + SCHRONISKO U FRANKA
-    (function(){
-      var jx=34.2, jz=166.8, jy=26.1;
-      var water=new THREE.Mesh(new THREE.CircleGeometry(5.4,28),
-        new THREE.MeshStandardMaterial({color:0x155a8a, roughness:0.08, metalness:0.3, transparent:true, opacity:0.92}));
-      water.rotation.x=-Math.PI/2; water.position.set(jx,jy+0.1,jz); scene.add(water);
-      // domek Franka
-      var fx=38.6, fz=169.2, fy=groundY(fx,fz);
-      var hut=new THREE.Mesh(new THREE.BoxGeometry(4.4,2.8,3.4),
-        new THREE.MeshStandardMaterial({color:0x8a5a30, roughness:0.9}));
-      hut.position.set(fx,fy+1.4,fz); scene.add(hut);
-      var roofF=new THREE.Mesh(new THREE.ConeGeometry(3.6,2.2,4),
-        new THREE.MeshStandardMaterial({color:0x4a2a14, roughness:0.95}));
-      roofF.rotation.y=Math.PI/4; roofF.position.set(fx,fy+3.9,fz); scene.add(roofF);
-      placeSign("U FRANKA", 0x3a2a0a, 0xffd23f, "kielbaska i kofola", fx, fy+6.4, fz);
-      // kilka swierkow tatrzanskich
-      for(var st=0; st<7; st++){ var sa=Math.random()*6.283, sr=7+Math.random()*5;
-        makeTree(jx+Math.cos(sa)*sr, jz+Math.sin(sa)*sr); }
-    })();
+      // ---------------- Brwinow: willa Draba (marmur, zlote krany, basen, Juke z wypozyczalni) ----------------
+      (function(){
+        var X = WILLA_D.x, Z = WILLA_D.z, g = grupa(X, Z), D = zTex(deski, 2, 1), MARM = new THREE.MeshStandardMaterial({ roughness: 0.25, map: obraz(256, 256, function(c, w, h){ c.fillStyle = "#efece7"; c.fillRect(0, 0, w, h); for(var i=0;i<26;i++){ c.strokeStyle = "rgba(120,112,108," + (0.10 + (i%4)*0.06) + ")"; c.lineWidth = 0.6 + (i%3); c.beginPath(); var x = (i*53)%w, y = 0; c.moveTo(x, y); while(y < h){ x += Math.sin(i*3.1 + y*0.05)*13; y += 18; c.lineTo(x, y); } c.stroke(); } }) });
+        box(g, 25, 2.6, 15, 1.5, -2.4, 0, mat(0xcfcac0, 0.9));                                           // plyta dzialki
+        box(g, 11, 3.3, 8, -3, 0.2, -2.6, BIEL); box(g, 11.6, 0.35, 8.8, -3, 3.5, -2.4, GRAF); box(g, 8.6, 3.0, 7.2, -4.4, 3.85, -2.8, BIEL); box(g, 9.4, 0.32, 8.4, -4.4, 6.85, -2.6, GRAF);
+        box(g, 5.2, 2.6, 0.10, -4.8, 0.55, 1.42, SZKLO); box(g, 6.4, 2.2, 0.10, -4.6, 4.25, 0.82, SZKLO); [-7.4,-4.8,-2.2].forEach(function(x){ box(g, 0.10, 2.6, 0.16, x, 0.55, 1.44, ZLOTO); }); [-7.8,-5.7,-3.6,-1.4].forEach(function(x){ box(g, 0.10, 2.2, 0.16, x, 4.25, 0.84, ZLOTO); });
+        box(g, 1.5, 2.5, 0.12, 0.4, 0.2, 1.43, D); wal(g, 0.06, 0.06, 0.5, 0.9, 1.1, 1.56, ZLOTO, 10); box(g, 2.2, 0.16, 1.8, 0.4, 2.95, 2.2, GRAF); [-0.55, 1.35].forEach(function(x){ wal(g, 0.17, 0.20, 2.75, x, 0.2, 2.9, MARM, 18); wal(g, 0.26, 0.26, 0.14, x, 2.8, 2.9, ZLOTO, 18); });
+        box(g, 2.6, 6.4, 0.18, 1.5, 0.2, -2.0, MARM); box(g, 8.2, 0.95, 0.06, -4.6, 3.9, 1.95, mat(0x9cc2cf, 0.08, 0.6)); box(g, 8.3, 0.08, 0.10, -4.6, 4.85, 1.95, ZLOTO);
+        // garaz z otwarta brama i czerwony Juke
+        var mg = BIEL; box(g, 7, 3.2, 0.4, 9, 0.2, -6.2, mg); box(g, 0.4, 3.2, 7.2, 5.6, 0.2, -2.8, mg); box(g, 0.4, 3.2, 7.2, 12.4, 0.2, -2.8, mg); box(g, 7.6, 0.35, 8.2, 9, 3.4, -2.6, GRAF); box(g, 6.2, 0.22, 1.5, 9, 3.05, 0.0, D); box(g, 6.4, 0.05, 7, 9, 0.2, -2.7, mat(0x55524e, 0.35));
+        var juke2 = buildCar({ typ: "juke", flaga: true, tabl: "WPR DRAB", color: 0xc62828, suv: true, driverHair: 0xf7e9a8 }); juke2.position.set(X + 9, groundY(X, Z) + 0.25, Z - 2.6); scene.add(juke2);
+        // basen, lezaki, zywoplot, ogrodzenie z polerowanej stali
+        box(g, 6.4, 0.16, 4.0, -7.0, 0.14, 4.9, MARM); box(g, 5.6, 0.05, 3.2, -7.0, 0.29, 4.9, mat(0x1fa6c8, 0.05, 0.4, 0x0a5a78, 0.35)); [-2.6,-1.2].forEach(function(x){ box(g, 0.75, 0.18, 1.9, x, 0.42, 5.0, BIEL); box(g, 0.75, 0.7, 0.14, x, 0.5, 4.1, BIEL); });
+        [[-10.8,0,0.25,14.6],[13.8,0,0.25,14.6],[1.5,-7.3,24.6,0.25]].forEach(function(q){ box(g, q[2], 0.5, q[3], q[0], 0.1, q[1], BIEL); for(var i=0;i<4;i++) box(g, Math.max(0.05, q[2] - 0.2), 0.14, Math.max(0.05, q[3] - 0.2), q[0], 0.72 + i*0.24, q[1], GRAF); sciana(X+q[0], Z+q[1], Math.max(0.7, q[2]), Math.max(0.7, q[3])); });
+        [[-3,-2.6,11,8],[9,-6.2,7,0.8],[5.6,-2.8,0.8,7.2],[12.4,-2.8,0.8,7.2],[9,-2.6,1.8,4.0]].forEach(function(q){ sciana(X+q[0], Z+q[1], q[2], q[3]); });
+        // maszt z niemiecka flaga i tablica
+        wal(g, 0.07, 0.10, 9, 3.6, 0.2, 6.0, mat(0xd0d4dc, 0.35, 0.8)); wal(g, 0.14, 0.14, 0.2, 3.6, 9.2, 6.0, ZLOTO); var fl = tablica(g, 3.2, 2.0, 5.25, 8.0, 6.0, obraz(96, 64, function(c){ c.fillStyle = "#111"; c.fillRect(0, 0, 96, 22); c.fillStyle = "#dd0000"; c.fillRect(0, 22, 96, 21); c.fillStyle = "#ffce00"; c.fillRect(0, 43, 96, 21); })); fl.material.side = THREE.DoubleSide;
+        scene.add(zlep(g)); placeSign("BRWINÓW", 0x1a1a2a, 0xffd23f, "willa Draba - wyzwij go", X + 1.6, groundY(X, Z) + 8.5, Z + 8.6);
+      })();
 
+      // ---------------- Lwow: bazar (stragany w rzedzie obok drogi) ----------------
+      (function(){
+        var g = grupa(BAZAR.x, BAZAR.z), D = zTex(deski, 1, 1), P = [0xc8382f,0xf0ead8,0x2f62b0];
+        box(g, 4.6, 0.5, 10.4, 0, -0.42, 0, mat(0x8a8780, 0.95));
+        for(var s=0;s<3;s++){ var z = -3.3 + s*3.3; box(g, 1.2, 0.86, 2.6, 0.5, 0.08, z, D); box(g, 1.35, 0.06, 2.75, 0.5, 0.94, z, D); [[-0.9,-1.3],[-0.9,1.3],[1.6,-1.3],[1.6,1.3]].forEach(function(q){ wal(g, 0.05, 0.05, 2.5, q[0], 0.08, z+q[1], mat(0xb8bcc0, 0.4, 0.7), 8); });
+          for(var p=0;p<7;p++){ var d = box(g, 3.0, 0.05, 0.42, 0.35, 2.52, z - 1.26 + p*0.42, mat(p%2 ? P[1] : P[s === 1 ? 2 : 0], 0.85)); d.rotation.z = 0.16; }
+          for(p=0;p<8;p++) box(g, 0.34, 0.12 + (p%3)*0.07, 0.24, 0.25 + (p%2)*0.45, 1.0, z - 1.0 + (p>>1)*0.62, mat([0xd8dadc,0xb02a2a,0x2a5a9a,0xd8a03a][(p+s)%4], 0.6)); }
+        sciana(BAZAR.x+0.5, BAZAR.z, 1.4, 9.6); scene.add(zlep(g)); placeSign("БАЗАР", 0x3a2a0a, 0xffd23f, "fajki tanio - 200 zł karton", BAZAR.x + 3, groundY(BAZAR.x, BAZAR.z) + 6.4, BAZAR.z - 6);
+        placeSign("SKUP FAJEK", 0x1a2a0a, 0x9fd06b, "Rzeszów płaci 520 zł", SKUP.x, groundY(SKUP.x, SKUP.z) + 6.4, SKUP.z);
+      })();
+
+      // ---------------- Zakopane: Wielka Krokiew (rozbieg z progiem wybicia; JUMPZONE) ----------------
+      (function(){
+        var X = JUMPZONE.x, z0 = JUMPZONE.z1, z1 = z0 + 7.5, y0 = groundY(X, z0), y1 = groundY(X, z1), zs = (z0+z1)/2, ys = (y0+y1)/2, L = Math.hypot(z1-z0, y1-y0), k = -Math.atan2(y1-y0, z1-z0), g = grupa(X, zs), dy = ys - groundY(X, zs), CZ = mat(0xd42e3c, 0.6), DR = zTex(deski, 2, 1);
+        function po(w, h, d, x, y, m){ var o = box(g, w, h, d, x, 0, 0, m); o.position.set(x, dy + y, 0); o.rotation.x = k; return o; }
+        po(6.4, 0.5, L, 0, 0.02, mat(0xe9eef4, 0.35)); for(var i=0;i<6;i++) po(0.07, 0.03, L, -2.5 + i, 0.29, mat(0x6fa8c8, 0.25)); [-3.35, 3.35].forEach(function(x){ po(0.22, 1.0, L, x, 0.55, CZ); po(0.30, 0.10, L, x, 1.08, BIEL); });
+        [-3.6, 3.6].forEach(function(x){ wal(g, 0.16, 0.2, 5.6, x, dy + (y1-ys) - 0.4, L/2 - 0.3, GRAF, 12); }); var nap = obraz(1024, 160, function(c, w, h){ c.fillStyle = "#b81f2c"; c.fillRect(0, 0, w, h); c.fillStyle = "#fff"; c.font = "900 104px 'Arial Narrow',Arial,sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("WIELKA KROKIEW", w/2, h/2 + 6, w - 60); });
+        box(g, 7.6, 1.15, 0.2, 0, dy + (y1-ys) + 4.0, L/2 - 0.3, CZ); tablica(g, 7.4, 1.05, 0, dy + (y1-ys) + 4.57, L/2 - 0.18, nap);
+        [[-4.6,-1],[4.6,-1]].forEach(function(q){ box(g, 1.6, 2.8, 1.8, q[0]*1.05, dy - 0.3, q[1], DR); box(g, 2.0, 0.16, 2.2, q[0]*1.05, dy + 2.5, q[1], GRAF); }); scene.add(zlep(g)); [-4.8, 4.8].forEach(function(x){ buildings.push({ x: X + x, z: zs - 1, r: 1.2 }); });
+        placeSign("WIELKA KROKIEW", 0x1a1a2a, 0xffffff, "rozpędź się w dół!", X + 4.6, y1 + 7, z1 + 4);
+      })();
+
+      function goralski(g, w, h, d, x, y, z, D, dach, da){   // chata z bali: podmurowka, sciany, stromy dach z okapem, szczyt z desek
+        box(g, w + 0.3, 1.3, d + 0.3, x, y - 0.6, z, zTex(cegla, 3, 1)); box(g, w, h, d, x, y + 0.7, z, D); var hd = (d/2 + 0.9)*1.05, sl = Math.hypot(d/2 + 0.9, hd), k = Math.atan2(hd, d/2 + 0.9);
+        [1,-1].forEach(function(s){ var o = box(g, w + 1.6, 0.16, sl, x, 0, 0, da || dach); o.position.set(x, y + 0.7 + h + hd/2 - 0.35, z + s*(d/4 + 0.42)); o.rotation.x = s*k; });
+        var S = new THREE.Shape(); S.moveTo(-d/2, 0); S.lineTo(d/2, 0); S.lineTo(0, hd - 0.8); S.lineTo(-d/2, 0); [1,-1].forEach(function(s){ var o = new THREE.Mesh(new THREE.ShapeGeometry(S), new THREE.MeshStandardMaterial({ color: 0x9a6232, roughness: 0.85, side: THREE.DoubleSide })); o.rotation.y = Math.PI/2; o.position.set(x + s*(w/2 + 0.01), y + 0.7 + h - 0.02, z); o.castShadow = true; o.userData._fasada = 1; g.add(o); }); return y + 0.7 + h + hd; }
+      function okno(g, x, y, z, w, h, sw){ box(g, w + 0.24, h + 0.24, 0.10, x, y - 0.12, z, BIEL); box(g, w, h, 0.13, x, y, z, sw ? mat(0xffdf9e, 0.4, 0, 0xffa940, 0.75) : SZKLO); box(g, 0.06, h, 0.16, x, y, z, BIEL); box(g, w, 0.06, 0.16, x, y + h*0.55, z, BIEL); }
+      function lampki(g, A, B, n, zw){ for(var i=0;i<=n;i++){ var f = i/n, k = [0xffb347,0xff3b4e,0x46d36a,0x4a9cff][i%4]; wal(g, 0.075, 0.075, 0.13, A[0] + (B[0]-A[0])*f, A[1] + (B[1]-A[1])*f - Math.sin(f*Math.PI)*zw, A[2] + (B[2]-A[2])*f, mat(k, 0.4, 0, k, 1.4), 7); } }
+
+      // ---------------- Szczyrbskie Pleso + schronisko u Franka ----------------
+      (function(){
+        var g = grupa(FRANK.x, FRANK.z), D = zTex(deski, 2, 1), jx = -6.6, i;
+        for(i=0;i<26;i++){ var a = i/26*Math.PI*2, r = 4.5 + 0.35*Math.sin(i*2.7), s = 0.34 + 0.2*((i*7)%5)/5, o = new THREE.Mesh(new THREE.IcosahedronGeometry(s, 1), mat([0x8b8a86,0x9b9a94,0x77766f][i%3], 0.95)); o.position.set(jx + Math.cos(a)*r, 0.10, Math.sin(a)*r); o.scale.y = 0.6; o.rotation.y = i; o.castShadow = true; o.userData._fasada = 1; g.add(o); }
+        var w = new THREE.Mesh(new THREE.CircleGeometry(4.55, 40), mat(0x062430, 0.42, 0.0)); w.rotation.x = -Math.PI/2; w.position.set(jx, 0.14, 0); w.receiveShadow = true; g.add(w); box(g, 1.0, 0.09, 2.6, jx + 2.6, 0.34, 2.6, D, 0.6);
+        goralski(g, 5.4, 2.7, 4.2, 0, 0, 0, D, mat(0x4a2c18, 0.9), zTex(gont, 3, 2, 0.9)); okno(g, -1.6, 1.5, 2.14, 1.0, 1.1, 1); okno(g, 1.6, 1.5, 2.14, 1.0, 1.1, 1); box(g, 1.0, 2.0, 0.12, 0, 0.7, 2.13, mat(0x4a2a12, 0.7)); wal(g, 0.35, 0.4, 2.4, 1.7, 4.6, -0.6, zTex(cegla, 1, 1), 4);
+        [3.4].forEach(function(z){ box(g, 2.2, 0.09, 0.8, -1.2, 0.75, z, D); box(g, 2.2, 0.07, 0.3, -1.2, 0.44, z + 0.75, D); box(g, 0.1, 0.75, 0.6, -2.0, 0, z, D); box(g, 0.1, 0.75, 0.6, -0.4, 0, z, D); }); lampki(g, [-3.4, 3.5, 2.6], [3.4, 3.5, 2.6], 16, 0.25);
+        sciana(FRANK.x, FRANK.z, 5.4, 4.2); buildings.push({ x: FRANK.x + jx, z: FRANK.z, r: 4.3 }); scene.add(zlep(g)); placeSign("U FRANKA", 0x3a2a0a, 0xffd23f, "kiełbaska i kofola", FRANK.x + 4.4, groundY(FRANK.x, FRANK.z) + 6.4, FRANK.z + 3.2);
+        placeSign("ŠTRBSKÉ PLESO", 0x0a2a4a, 0xffffff, "1346 m n.p.m.", FRANK.x + jx - 5.4, groundY(FRANK.x, FRANK.z) + 6.4, FRANK.z + 3.6); for(i=0;i<8;i++){ var ka = i/8*6.28 + 0.4; makeTree(FRANK.x + jx + Math.cos(ka)*8.5, FRANK.z + Math.sin(ka)*8 - 3); }
+      })();
+
+      // ---------------- Lusajl: wieze Katara (dwie zakrzywione szable ze szkla, 46 m) ----------------
+      (function(){
+        var X = KATARA.x, Z = KATARA.z, g = grupa(X, Z), fas = obraz(256, 512, function(c, w, h){ for(var r=0;r<32;r++){ c.fillStyle = r%2 ? "#28485c" : "#325a70"; c.fillRect(0, r*16, w, 16); c.fillStyle = "#d8dde0"; c.fillRect(0, r*16, w, 4); for(var k=0;k<16;k++){ c.fillStyle = "rgba(255,255,255," + (0.03 + ((r*5+k*11)%7)*0.02) + ")"; c.fillRect(k*16 + 1, r*16 + 5, 14, 10); c.fillStyle = "rgba(10,20,28,0.6)"; c.fillRect(k*16, r*16 + 4, 1, 12); } } }); fas.wrapS = fas.wrapT = THREE.RepeatWrapping; fas.repeat.set(3, 1.6);
+        var M = new THREE.MeshStandardMaterial({ map: fas, roughness: 0.14, metalness: 0.72 });
+        [1,-1].forEach(function(s){ var N = 44, K = 20, p = [], u = [], ix = []; for(var i=0;i<=N;i++){ var t = i/N, y = 46*t, x = s*(2.0 + 13.5*Math.sin(t*2.35) - 3.2*t*t), w = 0.12 + 3.5*Math.pow(1 - t, 0.62), d = 0.10 + 2.7*Math.pow(1 - t, 0.5); for(var j=0;j<=K;j++){ var a = j/K*Math.PI*2, ca = Math.cos(a), sa = Math.sin(a); p.push(x + Math.sign(ca)*Math.pow(Math.abs(ca), 0.7)*w, y + 0.6, Math.sign(sa)*Math.pow(Math.abs(sa), 0.7)*d); u.push(j/K, t); } } for(i=0;i<N;i++) for(j=0;j<K;j++){ var o = i*(K+1) + j; ix.push(o, o+K+1, o+1, o+1, o+K+1, o+K+2); }
+          var G = new THREE.BufferGeometry(); G.setAttribute("position", new THREE.Float32BufferAttribute(p, 3)); G.setAttribute("uv", new THREE.Float32BufferAttribute(u, 2)); G.setIndex(ix); G.computeVertexNormals(); var m = new THREE.Mesh(G, M); m.castShadow = m.receiveShadow = true; m.userData._fasada = 1; g.add(m); });
+        wal(g, 9.2, 9.6, 0.9, 0, -0.4, 0, mat(0xd9d2c4, 0.7), 48).scale.z = 0.62; wal(g, 7.4, 7.8, 3.0, 0, 0.4, 0, new THREE.MeshStandardMaterial({ map: fas, roughness: 0.15, metalness: 0.7 }), 40).scale.z = 0.58; wal(g, 7.9, 7.9, 0.25, 0, 3.4, 0, BIEL, 40).scale.z = 0.60; box(g, 3.0, 2.2, 0.3, 0, 0.5, 4.6, ZLOTO);
+        sciana(X, Z, 16, 8); scene.add(zlep(g)); placeSign("KATARA TOWERS", 0x5a1030, 0xffffff, "Lusajl · dwie szable Kataru", X + 9, groundY(X, Z) + 8, Z + 6);
+      })();
+
+      // ---------------- Jarmarki bozonarodzeniowe: Krakow i Wroclaw ----------------
+      function jarmark(o){
+        var X = o.x, Z = o.z, g = grupa(X, Z), D = zTex(deski, 1, 1), IG = mat(0x1d4a26, 0.95), DA = [mat(0x8e2a26, 0.8), mat(0x2f5a35, 0.8), mat(0x5a3a22, 0.85)], hx = o.hx, hz = o.hz, i, j;
+        var bruk = obraz(256, 256, function(c, w, h){ c.fillStyle = "#4e4c49"; c.fillRect(0, 0, w, h); for(var r=0;r<16;r++) for(var k=-1;k<16;k++){ var q = 0.8 + ((r*5 + k*7 + 21)%9)/28; c.fillStyle = "rgb(" + (124*q|0) + "," + (120*q|0) + "," + (113*q|0) + ")"; c.fillRect(k*16 + (r%2)*8 + 1, r*16 + 1, 14, 14); } }); bruk.wrapS = bruk.wrapT = THREE.RepeatWrapping;
+        box(g, hx*2, 1.6, hz*2, 0, -1.5, 0, zTex(bruk, hx, hz, 0.9));
+        function budka(x, z, ry, n){ var b = new THREE.Group(); b.position.set(x, 0.1, z); b.rotation.y = ry; g.add(b); function bb(w, h, d, x, y, z, m){ return box(b, w, h, d, x, y, z, m); }
+          bb(2.7, 0.95, 1.9, 0, 0, 0, D); bb(2.7, 1.35, 0.1, 0, 0.95, -0.9, D); [-1.3, 1.3].forEach(function(q){ bb(0.1, 1.35, 1.9, q, 0.95, 0, D); }); bb(2.9, 0.07, 0.5, 0, 0.95, 1.05, D); [1,-1].forEach(function(s){ var r = bb(3.2, 0.12, 1.5, 0, 0, 0, DA[n%3]); r.position.set(0, 2.66, s*0.62); r.rotation.x = s*0.52; });
+          bb(2.4, 0.05, 0.05, 0, 2.22, 0.92, mat(0xffd9a0, 0.5, 0, 0xffa640, 1.5)); for(var q=0;q<11;q++){ var k = [0xffb347,0xff3b4e,0x46d36a,0x4a9cff][q%4]; wal(b, 0.05, 0.05, 0.10, -1.5 + q*0.3, 2.22 + (q%2)*0.05, 1.24, mat(k, 0.4, 0, k, 1.3), 6); }
+          for(q=0;q<9;q++) bb(0.20, 0.14 + (q%3)*0.08, 0.20, -1.1 + q*0.27, 1.02, 0.95 + (q%2)*0.12, mat([0xa8622a,0xd23a34,0xe8d9b8,0x3a7a48,0xd8a83a][(q+n)%5], 0.6));
+          var c = Math.cos(ry), sn = Math.sin(ry); buildings.push({ x: X + x, z: Z + z, r: 1.35 }); }
+        var n = 0; for(i=-(hx-2.6);i<=hx-2.5;i+=3.7){ budka(i, -hz + 1.5, 0, n++); if(Math.abs(i) > 2.6) budka(i, hz - 1.5, Math.PI, n++); }
+        // choinka z bombkami i gwiazda
+        wal(g, 0.22, 0.3, 1.2, 0, 0.1, 0, mat(0x5a3a1e, 0.9), 10); for(i=0;i<7;i++){ var r = 2.5*(1 - i/7.6), y = 0.9 + i*1.05; wal(g, r*0.42, r, 1.5, 0, y, 0, i%2 ? IG : mat(0x24592f, 0.95), 14); for(j=0;j<12;j++){ var a = j/12*6.283 + i*0.5, k = [0xffd23f,0xff3b4e,0xffffff,0x4a9cff][(i+j)%4]; wal(g, 0.085, 0.085, 0.17, Math.cos(a)*r*0.99, y + 0.06, Math.sin(a)*r*0.99, mat(k, 0.3, 0.1, k, 0.9), 8); } }
+        var gw = new THREE.Shape(); for(i=0;i<10;i++){ var ga = i/10*6.283 + 1.571, gr = i%2 ? 0.24 : 0.6; gw[i ? "lineTo" : "moveTo"](Math.cos(ga)*gr, Math.sin(ga)*gr); } var gm = new THREE.Mesh(new THREE.ExtrudeGeometry(gw, { depth: 0.12, bevelEnabled: false }), mat(0xffe07a, 0.3, 0.3, 0xffc030, 1.5)); gm.position.set(0, 9.0, -0.06); gm.userData._fasada = 1; g.add(gm); buildings.push({ x: X, z: Z, r: 1.6 });
+        // brama wejsciowa z napisem
+        [-2.3, 2.3].forEach(function(x){ box(g, 0.28, 3.7, 0.28, x, 0, hz - 0.3, D); buildings.push({ x: X + x, z: Z + hz - 0.3, r: 0.4 }); }); var tb = obraz(1024, 220, function(c, w, h){ c.fillStyle = "#5a1a18"; c.fillRect(0, 0, w, h); c.strokeStyle = "#e0b040"; c.lineWidth = 12; c.strokeRect(10, 10, w-20, h-20); c.fillStyle = "#fff2cf"; c.textAlign = "center"; c.textBaseline = "middle"; c.font = "900 98px Georgia,serif"; c.fillText("JARMARK", w/2, 84); c.font = "700 58px Georgia,serif"; c.fillStyle = "#ffd98a"; c.fillText(o.nap, w/2, 168); });
+        box(g, 5.2, 1.2, 0.2, 0, 3.6, hz - 0.3, D); tablica(g, 5.0, 1.08, 0, 4.2, hz - 0.18, tb); tablica(g, 5.0, 1.08, 0, 4.2, hz - 0.42, tb, Math.PI);
+        [[-hx+0.3,hz-0.3],[hx-0.3,hz-0.3],[-hx+0.3,-hz+0.3],[hx-0.3,-hz+0.3]].forEach(function(q){ box(g, 0.14, 4.6, 0.14, q[0], 0, q[1], GRAF); lampki(g, [q[0], 4.5, q[1]], [0, 7.4, 0], 18, 0.9); });
+        // karuzela
+        if(hx > 8.5){ var kx = hx - 3.0; wal(g, 1.9, 1.9, 0.2, kx, 0.1, 0, mat(0xb02a34, 0.6), 24); wal(g, 0.14, 0.14, 2.9, kx, 0.2, 0, ZLOTO, 12); wal(g, 0.15, 2.2, 0.9, kx, 2.7, 0, mat(0xd8343e, 0.6), 16); for(i=0;i<6;i++){ var ka = i/6*6.283; wal(g, 0.03, 0.03, 2.5, kx + Math.cos(ka)*1.35, 0.3, Math.sin(ka)*1.35, ZLOTO, 6); var kon = box(g, 0.24, 0.34, 0.75, kx + Math.cos(ka)*1.35, 0.9 + (i%2)*0.35, Math.sin(ka)*1.35, mat([0xf0e6d6,0x7a4a2a,0x2e2c2c][i%3], 0.6), -ka); } buildings.push({ x: X + kx, z: Z, r: 2.0 }); }
+        scene.add(zlep(g));
+      }
+      JARMARKI.forEach(jarmark);
+
+      // ---------------- Zawoja: pensjonat na Sylwestra ----------------
+      (function(){
+        var X = ZAWOJA.x, Z = ZAWOJA.z, gz = grupa(X, Z), g = new THREE.Group(), D = zTex(deski, 3, 1.4), i; g.rotation.y = Math.PI/2; gz.add(g);   // front do ulicy (+x)
+        box(g, 13, 2.4, 11.5, 0, -2.3, 0, mat(0x5f5d59, 0.95)); goralski(g, 9.0, 4.9, 6.0, 0, 0.1, -1.6, D, mat(0x3a2415, 0.9), zTex(gont, 5, 3, 0.9)); [-3.2,-1.1,1.1,3.2].forEach(function(x, k){ okno(g, x, 3.7, -4.64, 1.05, 1.15, k === 1); okno(g, x, 1.5, -4.64, 1.05, 1.15, k > 1); }); [-1,1].forEach(function(s){ [-2.8,-0.4].forEach(function(z){ [1.5,3.7].forEach(function(y){ box(g, 0.10, 1.4, 1.3, s*4.51, y - 0.12, z, BIEL); box(g, 0.13, 1.15, 1.05, s*4.51, y, z, y < 2 ? mat(0xffdf9e, 0.4, 0, 0xffa940, 0.75) : SZKLO); }); }); });
+        [-3.2,-1.1,1.1,3.2].forEach(function(x, k){ okno(g, x, 3.7, 1.44, 1.05, 1.15, k !== 2); if(Math.abs(x) > 2) okno(g, x, 1.5, 1.44, 1.05, 1.15, 1); }); box(g, 1.3, 2.2, 0.14, 0, 0.8, 1.43, mat(0x4a2a12, 0.7));
+        box(g, 9.0, 0.14, 1.3, 0, 3.1, 2.0, D); for(i=0;i<=18;i++) box(g, 0.07, 0.85, 0.07, -4.4 + i*0.489, 3.24, 2.6, D); box(g, 9.0, 0.09, 0.12, 0, 4.08, 2.6, D); [-4.3,-1.6,1.6,4.3].forEach(function(x){ box(g, 0.2, 3.0, 0.2, x, 0.1, 2.5, D); });
+        lampki(g, [-4.6, 4.3, 2.7], [4.6, 4.3, 2.7], 26, 0.12); lampki(g, [-5.2, 5.9, 2.3], [5.2, 5.9, 2.3], 26, 0.2); wal(g, 0.4, 0.45, 2.6, 2.6, 7.6, -2.2, zTex(cegla, 1, 1), 4);
+        var tb = obraz(1024, 200, function(c, w, h){ c.fillStyle = "#3a2212"; c.fillRect(0, 0, w, h); c.fillStyle = "#ffdf9a"; c.textAlign = "center"; c.textBaseline = "middle"; c.font = "900 84px Georgia,serif"; c.fillText("POD BABIĄ GÓRĄ", w/2, 70, w-60); c.font = "700 52px Georgia,serif"; c.fillText("ZAWOJA · SYLWESTER 2026/2027", w/2, 152, w-60); }); box(g, 5.2, 1.05, 0.12, 0, 5.35, 1.5, D); tablica(g, 5.0, 0.95, 0, 5.87, 1.58, tb);
+        // ognisko, glosniki, laweczki
+        for(i=0;i<9;i++){ var a = i/9*6.283, k = new THREE.Mesh(new THREE.IcosahedronGeometry(0.2, 1), mat(0x7a7872, 0.95)); k.position.set(4.2 + Math.cos(a)*0.75, 0.2, 4.3 + Math.sin(a)*0.75); k.userData._fasada = 1; g.add(k); } for(i=0;i<4;i++){ var kl = wal(g, 0.09, 0.09, 1.1, 4.2, 0.0, 4.3, mat(0x3a2010, 0.9), 8); kl.rotation.set(1.1, i*0.8, 0); kl.position.y = 0.38; } wal(g, 0.02, 0.34, 0.9, 4.2, 0.35, 4.3, mat(0xff8a20, 0.6, 0, 0xff4a08, 0.9), 9);
+        [-5.4,-3.9].forEach(function(x){ box(g, 0.9, 1.7, 0.7, x, 0.1, 3.9, GRAF); wal(g, 0.32, 0.32, 0.06, x, 0.6, 4.28, mat(0x0c0c0e, 0.6), 18).rotation.x = Math.PI/2; wal(g, 0.18, 0.18, 0.06, x, 1.25, 4.28, mat(0x0c0c0e, 0.6), 16).rotation.x = Math.PI/2; });
+        sciana(X - 1.6, Z, 6.2, 9.2); scene.add(zlep(gz)); placeSign("ZAWOJA", 0x0a3a1a, 0xffffff, "Sylwester 2026/2027", X + 5.6, groundY(X, Z) + 6.4, Z + 8.2);
+      })();
+    })();
+    // ==== KONIEC POLSKA-MIEJSCA ====
+
+    /*POLSKA: pleso w polska/miejsca.js*/
     // LOTNISKO ZYLINA - dlugi plaski pas startowy N-S + wieza kontrolna
     (function(){
       var cx=AIRPORT.x, cz=AIRPORT.z, cy=AIRPORT.y;
@@ -13657,24 +13701,7 @@ var ROADS_CROSS={"S1G":[[-3.0,125.2],[-6.0,143.9],[-7.8,144.2]],"S7G":[[30.5,137
       }
     })();
 
-    // ============ BAZAR WE LWOWIE + SKUP W RZESZOWIE (misja przemytu) ============
-    (function(){
-      var bx2=BAZAR.x, bz2=BAZAR.z, by2=groundY(bx2,bz2);
-      for(var st=0;st<3;st++){
-        var sx4=bx2-4+st*4;
-        var tab=new THREE.Mesh(new THREE.BoxGeometry(3,0.9,1.6), new THREE.MeshStandardMaterial({color:0x6a4a2a, roughness:0.9}));
-        tab.position.set(sx4,by2+0.45,bz2); scene.add(tab);
-        var das=new THREE.Mesh(new THREE.BoxGeometry(3.4,0.12,2.2), new THREE.MeshStandardMaterial({color:st%2?0xd03030:0x3060c0, roughness:0.8}));
-        das.position.set(sx4,by2+2.4,bz2); das.rotation.x=0.14; scene.add(das);
-        var leg1=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.06,2.4,6), new THREE.MeshStandardMaterial({color:0x888888}));
-        leg1.position.set(sx4-1.4,by2+1.2,bz2+0.8); scene.add(leg1);
-        var leg2=leg1.clone(); leg2.position.set(sx4+1.4,by2+1.2,bz2+0.8); scene.add(leg2);
-      }
-      placeSign("БАЗАР", 0x3a2a0a, 0xffd23f, "fajki tanio - 200 zł karton", bx2, by2+6.4, bz2-4);
-      var kx=SKUP.x, kz=SKUP.z, ky=groundY(kx,kz);
-      placeSign("SKUP FAJEK", 0x1a2a0a, 0x9fd06b, "Rzeszów płaci 520 zł", kx, ky+6.4, kz);
-    })();
-
+    /*POLSKA: bazar w polska/miejsca.js*/
     // ============ PRZEJSCIE GRANICZNE PL-UA KORCZOWA (granica UE, celnicy, clo) ============
     (function(){
       var bx=146.3, bz=116.9, by=groundY(bx,bz);
@@ -13779,28 +13806,7 @@ var ROADS_CROSS={"S1G":[[-3.0,125.2],[-6.0,143.9],[-7.8,144.2]],"S7G":[[30.5,137
       DRIFT.barrier={x:cx, z:cz+8};
     })();
 
-    // SKOCZNIA WIELKA KROKIEW (Zakopane) - wjedz z gory na polnoc z predkoscia!
-    (function(){
-      var sx=JUMPZONE.x, szTop=155.2, szEnd=JUMPZONE.z1;
-      var yTop=groundY(sx,szTop), yEnd=groundY(sx,szEnd);
-      var len=Math.hypot(szTop-szEnd, yTop-yEnd);
-      var ramp=new THREE.Mesh(new THREE.PlaneGeometry(6, len),
-        new THREE.MeshStandardMaterial({color:0xe8ecf4, roughness:0.35, metalness:0.1}));
-      var midZ=(szTop+szEnd)/2, midY=(yTop+yEnd)/2+0.25;
-      ramp.position.set(sx, midY, midZ);
-      ramp.rotation.x = -Math.PI/2 + Math.atan2(yTop-yEnd, szTop-szEnd);
-      scene.add(ramp);
-      // bandy
-      var bandMat=new THREE.MeshStandardMaterial({color:0xd42e3c, roughness:0.7});
-      [-3.2,3.2].forEach(function(off){
-        var band=new THREE.Mesh(new THREE.BoxGeometry(0.4,0.9,len), bandMat);
-        band.position.set(sx+off, midY+0.5, midZ);
-        band.rotation.x = Math.atan2(yTop-yEnd, szTop-szEnd);
-        scene.add(band);
-      });
-      placeSign("WIELKA KROKIEW", 0x1a1a2a, 0xffffff, "rozpedz się w dol!", sx, yTop+7, szTop+3);
-    })();
-
+    /*POLSKA: krokiew w polska/miejsca.js*/
     // ZNACZNIK METEO pod Tatrami przy drodze (misja Radka - dostepna autem)
     (function(){
       var mx=METEO.x, mz=METEO.z, my=groundY(mx,mz);
@@ -22016,6 +22022,7 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
     // plyty lotnisk zachodzace na siebie (Paryz, Londyn...) dostaja wspolny poziom: inaczej jedna wisi nad druga
     for(var i1=0;i1<T.lot.length;i1++) for(var i2=0;i2<i1;i2++){ var A1 = T.lot[i1], A2 = T.lot[i2]; if(Math.abs(A1.x-A2.x) < A1.ex+A2.ex+12 && Math.abs(A1.z-A2.z) < A1.ez+A2.ez+12){ var g1 = A1.gr || (A1.gr = [A1]), g2 = A2.gr || (A2.gr = [A2]); if(g1 !== g2){ g2.forEach(function(o){ g1.push(o); o.gr = g1; }); } } }
     /*zabytki*/ [[606.4,3166,8],[697.3,3449.4,8],[572.5,3789.3,9],[488.1,4569.8,9],[282.6,4639.2,8],[265.6,4626.9,9],[312.4,4782.6,11],[411,4286.7,11],[258.3,4188.4,8],[-123.6,4570.5,8],[1037.1,1317.6,8],[991.8,774.1,8],[1082.7,655,8],[-208,-249.5,8],[-87.5,-424.4,8],[2018.5,835.8,10],[1811.3,826.7,10],[-1508.7,-767.3,8],[-132.9,2331.9,8],[476.8,2763.6,8],[511.7,3034.8,8],[431.1,3170.2,8],[397.7,3309.8,8],[253.4,4101,8],[1063.7,4246.9,8],[9878.6,1911.2,8],[-645.9,2648.8,8],[-759,2761.7,8],[-920.1,2673.2,8],[-1312,2237.5,8],[-977.7,1176.7,8],[-798.7,2092.5,8],[-753.6,2319.8,8],[-1287.5,2260.3,8],[-1088.9,2674.1,8],[-1168.9,2612.4,8],[-1194.8,2482.4,8],[-1272.5,2038.8,8],[-642.7,2676.4,8],[-1289.4,2348,8],[-281.2,-477.9,9],[166,-517.4,9],[-1045.7,-117.5,9],[9673.7,3041.4,8],[10482.8,2755.8,8],[-310.4,3058.6,9],[-245.7,2859.5,8],[-452.2,2490.8,10],[-329.4,2874.7,8],[-631.5,2251.3,10],[-207.5,1195.5,8],[-611.7,947.2,9],[10439.7,5183,8],[5715.8,5219.6,8],[5417.9,7742.2,10],[-203.7,3554.1,10],[-119.4,3301.7,11],[-152.3,3393,10],[2589,1399,9],[9797.7,2848.1,9],[10092.3,2511.1,10],[10384.7,2663.6,8],[10583.6,2795.7,9],[9907.2,3849.3,11],[9990.3,5018.8,11],[10432.9,4615.3,10],[10509.5,5119,9],[9235.6,2060.7,10],[9279.7,2227.6,9],[9288,1991.6,8],[9332.4,2277.6,8],[9419,2330,10],[9465.9,2437.8,9],[9578.7,2573.9,9],[9466,1759.6,8],[2003.6,1918.2,9],[2041.6,1265.2,14],[1766.4,1037.7,22],[997.9,1272.7,18],[-21.9,518.3,10.5],[43.5,664,8],[106.9,643.3,8],[-2.2,522.5,8],[2198.4,1445.7,20],[2175.1,1354.3,9],[1320.1,1703.6,20],[637.7,1303.5,17],[-263.4,411.7,14],[-357.5,960.6,13],[-221.4,543.2,16],[-538.6,199.8,20],[-692.7,-12.9,16],[10914.3,4433.6,12],[1914.8,487.7,12],[9236.3,742.2,36],[8063,233,10],[8752,452,24]].forEach(function(q){ dodaj({ x:q[0], z:q[1], ex:q[2], ez:q[2], rs:9, y:NaN, zab:1 }); });
+    /*POLSKA: plyty*/ if(typeof PL_PLYTY !== "undefined") PL_PLYTY.forEach(function(q){ dodaj({ x:q[0], z:q[1], ex:q[2], ez:q[3], rs:q[4], y:NaN, zab:1 }); });
     /*ZAB2: plyty*/ [[[3940.9,698.3,29.2]],[[3157.6,2228.1,20.2]],[[3120.7,3037.8,8.9],[3136.7,3037.8,8.9],[3152.7,3037.8,8.9]],[[3609.8,2810.7,17.6]],[[3292.3,204.8,19.8]],[[1733.8,667.6,25.8]],[[1628.7,347.3,15.5]],[[-343.3,347.3,15.5]],[[-313.8,465.9,12.9]],[[-477.6,441.8,18.9]],[[-107,691,13.3],[-96.3,680.3,8.1],[-88.7,672.7,8.7],[-82.6,666.6,5.6]],[[1481,692.8,16.8]],[[1425.4,787,12.0]],[[1483.6,778.4,20.6]],[[49.3,2806.1,18.1]],[[2300.4,2681.3,8.2]],[[-1468.3,-784.7,11.6]],[[482.5,2757.9,10.8]],[[514.5,3032,9.9]],[[406.2,3318.3,11.6]],[[244.9,4092.5,15.5]],[[1063.7,4254.9,10.8]],[[-771,2761.7,12.9]],[[-938.5,2650.1,9.3],[-927.1,2661.5,9.3]],[[-1281.3,2228.5,11.6]],[[-969.2,1168.2,12.0]],[[-794.7,2092.5,10.8]],[[-1093.4,2654.6,11.6]],[[-1194.8,2454.4,12.0]],[[-1226.3,2382.7,12.0]],[[10402,6771.6,11.2]],[[-641.4,2589,10.8]],[[-686.7,2535.1,9.5]],[[414.6,3147.5,6.5]],[[9878.6,1911.2,6.4]],[[586.5,3788.5,4.6]],[[599.7,3130.6,11.2]],[[691.6,3455.1,10.8]],[[493.8,4564.1,12.9]],[[279.8,4642,7.4]],[[253.6,4626.9,12.9]],[[336.9,4875.4,13.8]],[[408.2,4289.5,12.0]],[[231,4311.5,9.9]],[[-123.6,4570.5,11.2]],[[1073.7,706.2,11.6]],[[1077.2,735.2,10.8]],[[-194.7,-278.6,9.5]],[[-129.5,-411.2,12.5]],[[92.2,-945.7,11.6]],[[2018.5,839.8,9.5]],[[1809,842.5,11.6]],[[2075,614,9.9]],[[1957,633.8,12.0]],[[1075,1315,8.1]],[[2049.7,581.8,9.9]],[[9912.9,3843.6,15.0]],[[9985.8,5106.7,15.0]],[[10034.3,4106.3,13.3]],[[10441.6,4641.9,15.0]],[[10511.7,5095.1,11.6]],[[10398.9,5208.3,10.8]],[[9789.7,2848.1,14.6]],[[9227.1,2052.2,14.6]],[[9404.1,2183.4,14.2]],[[9673.7,3033.4,12.9]],[[9313.3,1894.9,11.6]],[[9705.2,2642.6,10.8]],[[-267.7,-486.6,14.6]],[[136.9,-538.6,13.8]],[[-993.2,-166.8,15.0]],[[-252.5,1221.5,12.9]],[[-457.9,2485.1,13.8]],[[2632.1,1407.9,14.6]],[[2050.1,1273.7,18.5]],[[5713,5216.8,8.2]],[[1766.4,1037.7,19.4]],[[2617.2,1332.3,18.9]],[[2970,2224,16.8]],[[4025.5,878,16.8]],[[4614,3467.1,10.3]],[[892.8,3809.3,14.6]],[[-1638.5,2200.2,13.8]],[[-453.8,3099.6,11.6]],[[9979.2,2029.1,12.9]],[[9703.2,1640.1,15.9]],[[10385.9,2268.8,9.5]],[[10360.4,2229.2,12.5]],[[10242.8,2301.8,12.9]],[[10257,2408,11.6]],[[10294,2012.2,14.6]],[[10244.2,2013.6,13.8]],[[5541.1,4243.1,14.2]],[[-97.4,2364.2,10.8]],[[-714.6,2310.9,10.3]],[[-1130.1,2652.8,8.2]],[[-1267.9,2070.5,11.6]],[[509.7,4038.2,9.5]],[[-1256.2,2235.4,7.7]],[[959.9,640.4,9.7]],[[1191.3,1479.9,12.0]],[[1991.5,2893.4,11.2]],[[1410.4,4232.8,12.5]],[[1330,3425.2,10.8]],[[10296.8,2199.3,11.2]],[[10354,2079.1,12.5]],[[5202.3,3609.5,11.2]],[[6257.7,3955.2,11.6]],[[5667,3064.2,11.6]],[[5605.3,2725.7,10.8]],[[4239.3,2705,11.6]],[[5434.5,3173.2,10.8]],[[5887.5,3648,10.8]],[[-198.3,903.3,18.9]],[[5793.7,4127.3,12.5]],[[5114.3,2603.9,13.3]],[[6094.7,4403.2,10.3]]].forEach(function(K){ var gr = []; K.forEach(function(q){ var o = { x:q[0], z:q[1], ex:q[2], ez:q[2], rs:15, y:NaN, zab:1, gr:gr }; gr.push(o); (T.zabP || (T.zabP = [])).push([q[0], q[1], q[2]/0.86]); dodaj(o); }); });
     if(typeof GIZA_X !== "undefined" && GIZA_X) dodaj({ x:GIZA_X-15, z:GIZA_Z+15, ex:53, ez:34, rs:16, y:NaN, giza:1 });   // rowny plaskowyz pod piramidami
     var REZ = [[-203,292,9],[-206,308,8],[-210,330,13],[-214,347,14],[-165,358,9],[-166,371,12],[-256,253,8],[-272,253,8],[-296,253,13],[-312,253,13]];   // skocznie i Bled
@@ -22032,6 +22039,9 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
         if(zn) prz++; }
       function naPasie(a, x, z){ return x > a.x-a.hx-18 && x < a.x+a.hx+11 && Math.abs(z-a.z) < Math.max(14, a.hz+2)+7; }
       function wolneObok(x, z){ if(T.lot.some(function(a){ return naPasie(a, x, z); })) return false; for(var i=0;T.zabP && i<T.zabP.length;i++) if(Math.hypot(x-T.zabP[i][0], z-T.zabP[i][1]) < T.zabP[i][2]+11) return false; for(i=0;i<ST.length;i++) if(Math.abs(ST[i].x-x) < 22 && Math.abs(ST[i].z-z) < 18) return false; for(var a=-1;a<=1;a++) for(var b=-1;b<=1;b++){ if(tdOdleglosc(x+a*8, z+b*6) < 0.4) return false; if(!naLot(x+a*8, z+b*6, 0) && !suchy(x+a*8, z+b*6)) return false; } return true; }
+      /*STACJA Z JEZDNI*/ // ostatnia szansa (male wyspy): byle suchy grunt kraju poza jezdnia i poza pasem
+      function naJezdni(x, z, m){ for(var a=-1;a<=1;a+=0.5) for(var b=-1;b<=1;b+=0.5) if(tdOdleglosc(x+a*6, z+b*5) < m) return true; return false; }
+      if(naJezdni(x, z, 0)){ var zj = 0; [0.25, 0.1, 0.02, 0.01].some(function(lh){ for(var r3=4;r3<=260 && !zj;r3+=3) for(var k3=0;k3<28;k3++){ var t3 = k3/28*6.2831853 + r3, X3 = x0+Math.cos(t3)*r3, Z3 = z0+Math.sin(t3)*r3; if(!insideCountry(X3, Z3) || reliefRaw(X3, Z3) < lh || naJezdni(X3, Z3, 0.3) || T.lot.some(function(a){ return lh > 0.015 ? naPasie(a, X3, Z3) : (Math.abs(X3-a.x) < a.hx+9 && Math.abs(Z3-a.z) < a.hz+7); }) || ST.some(function(s){ return Math.abs(s.x-X3) < 22 && Math.abs(s.z-Z3) < 18; })) continue; if(lh > 0.015 && ![[7,5],[-7,5],[7,-5],[-7,-5]].every(function(c){ return insideCountry(X3+c[0], Z3+c[1]); })) continue; x = X3; z = Z3; zj = 1; prz++; break; } return zj; }); console.log("[teren] stacja z jezdni", Math.round(x0), Math.round(z0), "->", Math.round(x), Math.round(z), zj); }
       if(tab){ q[0] = x; q[1] = z; } else { q.x = x; q.z = z; }
       var o = { x:x, z:z, ex:10.5, ez:8.5, rs:9, y:NaN }; ST.push(o); dodaj(o); }); });
     if(typeof window !== "undefined") window.__stacje = ST; console.log("[teren] plyty: " + T.lot.length + " lotnisk, " + ST.length + " stacji (przesuniete z jezdni: " + prz + ")");
@@ -22120,6 +22130,11 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
       var d = Math.hypot(rx-s.tx*t, rz-s.tz*t) - TD.trasy[s.id].w; if(d < m) m = d; }
     return m;
   }
+  /*CHODNIKI*/ function tdInnaDroga(id, x, z, tx, tz){
+    if(!TD) return 30; var L = TD.S.get((Math.floor(x/TD_C)+32768)*65536 + Math.floor(z/TD_C) + 32768), m = 30; if(!L) return m;
+    for(var i=0;i<L.length;i++){ var s = L[i]; if(s.id === id) continue; var rx = x-s.ax, rz = z-s.az, t = rx*s.tx + rz*s.tz, u = t < 0 ? 0 : t > s.l ? s.l : t, w = TD.trasy[s.id].w, d = Math.hypot(rx-s.tx*u, rz-s.tz*u);
+      if(d - w >= m) continue; if(Math.abs(s.tx*tx + s.tz*tz) > 0.985 && Math.abs(rx*tz - rz*tx) < w + 2.5 && Math.abs(Math.abs(rx*s.tz - rz*s.tx) - w) < 2.5) continue; m = d - w; }
+    return m; }
   // <<< TEREN-DROGI
   /*BRZEGI<*/
   // najblizszy brzeg jeziora gry w promieniu 18 jedn.: BRZ_D = odleglosc, BRZ_Y = poziom wody
@@ -24388,7 +24403,7 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
     if(srA.auta && srA.auta.length && typeof pjPoFizyce === "function") pjPoFizyce(srA.auta);
     if(!isFinite(FAUTO.p.x + FAUTO.p.y + FAUTO.p.z + FAUTO.v.x + FAUTO.v.y + FAUTO.v.z + FAUTO.w.x + FAUTO.w.y + FAUTO.w.z + FAUTO.q.w + FAUTO.q.x)){ carHead.vel.set(0, 0, 0); carHead.verticalVel = 0; faNaprawPoz(); faStworz(); }
     faOwin();
-    try{ rqPoKlatce(dt, srA); }catch(eRQ){ if(!RQ._blad){ RQ._blad = 1; console.warn("bryly swiata / zniszczenia", eRQ); } }
+    try{ rqPoKlatce(dt, srA); }catch(eRQ){ if(!RQ._blad){ RQ._blad = 1; console.warn("bryly świata / zniszczenia", eRQ); } }
     try{ faSlady(dt); }catch(eSl){}
     if(nitroOn){ nitroFajkiDrain += dt; if(nitroFajkiDrain > 0.9){ nitroFajkiDrain = 0; fajki = Math.max(0, fajki-1); } }
 
@@ -24788,7 +24803,7 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
     var S = FAUTO;
     // rozstawianie przy drogach (co 0,5 s)
     RQ.cd -= dt;
-    if(RQ.cd <= 0){ RQ.cd = 0.5; if(rqIndeks()) try{ rqZbierz(S.p.x, S.p.z); }catch(eZ){ console.warn("bryly swiata", eZ); } }
+    if(RQ.cd <= 0){ RQ.cd = 0.5; if(rqIndeks()) try{ rqZbierz(S.p.x, S.p.z); }catch(eZ){ console.warn("bryly świata", eZ); } }
     // bryly z dala od auta: wlasne kroki; rysowanie poruszonych
     var blisko = S.brylyBlisko || [], dalej = [];
     for(var i=0;i<RQ.bryly.length;i++){ var B = RQ.bryly[i]; if(blisko.indexOf(B) < 0) dalej.push(B); }
@@ -34065,7 +34080,7 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
 
 
   // ===== TELEPORT UI =====
-  var TP_PLACES = [{"g":"Imprezy na plaży 🎉","items":[{"n":"BIOBIONE · parkiet DJ WODA","x":-223.9,"z":376.2},{"n":"MIAMI BEACH · party na plaży","x":9608.6,"z":1553.4},{"n":"PHÚ QUỐC · plaża i pomost","x":3128,"z":2480}]},{"g":"Kosmos / Orbita","items":[{"n":"Międzynarodowa Stacja Kosmiczna (ISS)","iss":true,"x":0,"z":0}]},{"g":"Bieguny i Południe","items":[{"n":"Biegun Południowy","x":-705.4,"z":8424.0},{"n":"Amundsen-Scott","x":7431.7,"z":8427.1},{"n":"McMurdo","x":5438.8,"z":7705.7},{"n":"Concordia","x":3841.3,"z":7542.5},{"n":"Rothera","x":10054.5,"z":7095.3},{"n":"Marambio","x":10478.4,"z":6897.7},{"n":"Stacja Arctowskiego 🇵🇱","x":10394.3,"z":6785.7},{"n":"Belgrano II","x":-1981.9,"z":7707.2},{"n":"Troll","x":-612.0,"z":7359.1},{"n":"Casey","x":3369.1,"z":7018.9},{"n":"Mawson","x":1612.4,"z":7097.3},{"n":"Davis","x":2168.9,"z":7155.2},{"n":"Dumont d'Urville","x":4455.7,"z":7041.6},{"n":"Halley","x":-1671.2,"z":7572.9},{"n":"Neumayer","x":-1010.4,"z":7279.7},{"n":"Villa Las Estrellas","x":10392.2,"z":6776.6},{"n":"Palmer","x":10204.6,"z":6929.4},{"n":"Ushuaia","x":10047.7,"z":6336.6},{"n":"Punta Arenas","x":9950.7,"z":6240.1},{"n":"Río Gallegos","x":10014.3,"z":6149.1},{"n":"Puerto Williams","x":10073.2,"z":6345.1},{"n":"El Calafate","x":9900.6,"z":6071.9},{"n":"Puerto Natales","x":9892.8,"z":6154.2},{"n":"Rio Grande","x":10070.2,"z":6277.3},{"n":"Stanley (Falklandy)","x":10433.1,"z":6152.7},{"n":"Biegun Północny","x":-705.4,"z":-2258.0}]},{"g":"Polska / sąsiedzi","items":[{"n":"Warszawa","x":20,"z":20},{"n":"Zakopane","x":25,"z":145},{"n":"Mińsk","x":310.7,"z":-117.3},{"n":"Lwów","x":180,"z":124},{"n":"Praga","x":-160,"z":125},{"n":"Budapeszt","x":20,"z":295}]},{"g":"Europa W / CH","items":[{"n":"Zurych","x":-390,"z":270},{"n":"Paryż","x":-595,"z":285},{"n":"Berlin","x":-315,"z":45},{"n":"Rzym","x":-245,"z":505},{"n":"Madryt","x":-815,"z":725},{"n":"Londyn","x":-705,"z":35}]},{"g":"Europejskie Mikropaństwa","items":[{"n":"Vaduz · Zamek Książęcy (LI)","x":-369.2,"z":362.3},{"n":"Schaan · Dolina Renu (LI)","x":-354.81,"z":282.78},{"n":"Malbun 1600m · Alpy (LI)","x":-351.19,"z":286.58},{"n":"Valletta · Brama Miejska (MT)","x":-198.3,"z":843.3},{"n":"Mdina · Ciche Miasto (MT)","x":-174.43,"z":952.54},{"n":"Klify Dingli · Ta Dmejrek (MT)","x":-174.88,"z":954.94},{"n":"Lotnisko Malta Luqa MLA ✈ (MT)","x":-171.66,"z":954.26},{"n":"Wyspa Gozo · Victoria Cytadela (MT)","x":-180.44,"z":943.16},{"n":"Monte Carlo · Kasyno i Tor F1 🏎 (MC)","x":-493.9,"z":403.1},{"n":"Port Hercule · Jachty (MC)","x":-431.85,"z":486.50},{"n":"Monaco-Ville · Pałac Grimaldich (MC)","x":-431.76,"z":486.70},{"n":"San Marino · Monte Titano 739m 🏰 (SM)","x":-291.8,"z":465.9},{"n":"Serravalle · Superstrada (SM)","x":-245.24,"z":472.60},{"n":"Watykan · Plac św. Piotra ⛪ (VA)","x":-120.7,"z":670},{"n":"Watykan · Bazylika św. Piotra (VA)","x":-120.7,"z":670},{"n":"Watykan · Ogrody i Heliport (VA)","x":-246.46,"z":595.23}]},
+  var TP_PLACES = [{"g":"Grupa Ważne Informacje 🎄","items":[{"n":"LOMObar · Częstochowa","x":14,"z":95},{"n":"Jarmark · Kraków","x":50,"z":139},{"n":"Jarmark · Wrocław","x":-83,"z":76},{"n":"Sylwester · Zawoja","x":26,"z":131.5},{"n":"Willa Draba · Brwinów","x":50,"z":23}]},{"g":"Imprezy na plaży 🎉","items":[{"n":"BIOBIONE · parkiet DJ WODA","x":-223.9,"z":376.2},{"n":"MIAMI BEACH · party na plaży","x":9608.6,"z":1553.4},{"n":"PHÚ QUỐC · plaża i pomost","x":3128,"z":2480}]},{"g":"Kosmos / Orbita","items":[{"n":"Międzynarodowa Stacja Kosmiczna (ISS)","iss":true,"x":0,"z":0}]},{"g":"Bieguny i Południe","items":[{"n":"Biegun Południowy","x":-705.4,"z":8424.0},{"n":"Amundsen-Scott","x":7431.7,"z":8427.1},{"n":"McMurdo","x":5438.8,"z":7705.7},{"n":"Concordia","x":3841.3,"z":7542.5},{"n":"Rothera","x":10054.5,"z":7095.3},{"n":"Marambio","x":10478.4,"z":6897.7},{"n":"Stacja Arctowskiego 🇵🇱","x":10394.3,"z":6785.7},{"n":"Belgrano II","x":-1981.9,"z":7707.2},{"n":"Troll","x":-612.0,"z":7359.1},{"n":"Casey","x":3369.1,"z":7018.9},{"n":"Mawson","x":1612.4,"z":7097.3},{"n":"Davis","x":2168.9,"z":7155.2},{"n":"Dumont d'Urville","x":4455.7,"z":7041.6},{"n":"Halley","x":-1671.2,"z":7572.9},{"n":"Neumayer","x":-1010.4,"z":7279.7},{"n":"Villa Las Estrellas","x":10392.2,"z":6776.6},{"n":"Palmer","x":10204.6,"z":6929.4},{"n":"Ushuaia","x":10047.7,"z":6336.6},{"n":"Punta Arenas","x":9950.7,"z":6240.1},{"n":"Río Gallegos","x":10014.3,"z":6149.1},{"n":"Puerto Williams","x":10073.2,"z":6345.1},{"n":"El Calafate","x":9900.6,"z":6071.9},{"n":"Puerto Natales","x":9892.8,"z":6154.2},{"n":"Rio Grande","x":10070.2,"z":6277.3},{"n":"Stanley (Falklandy)","x":10433.1,"z":6152.7},{"n":"Biegun Północny","x":-705.4,"z":-2258.0}]},{"g":"Polska / sąsiedzi","items":[{"n":"Warszawa","x":20,"z":20},{"n":"Zakopane","x":25,"z":145},{"n":"Mińsk","x":310.7,"z":-117.3},{"n":"Lwów","x":180,"z":124},{"n":"Praga","x":-160,"z":125},{"n":"Budapeszt","x":20,"z":295}]},{"g":"Europa W / CH","items":[{"n":"Zurych","x":-390,"z":270},{"n":"Paryż","x":-595,"z":285},{"n":"Berlin","x":-315,"z":45},{"n":"Rzym","x":-245,"z":505},{"n":"Madryt","x":-815,"z":725},{"n":"Londyn","x":-705,"z":35}]},{"g":"Europejskie Mikropaństwa","items":[{"n":"Vaduz · Zamek Książęcy (LI)","x":-369.2,"z":362.3},{"n":"Schaan · Dolina Renu (LI)","x":-354.81,"z":282.78},{"n":"Malbun 1600m · Alpy (LI)","x":-351.19,"z":286.58},{"n":"Valletta · Brama Miejska (MT)","x":-198.3,"z":843.3},{"n":"Mdina · Ciche Miasto (MT)","x":-174.43,"z":952.54},{"n":"Klify Dingli · Ta Dmejrek (MT)","x":-174.88,"z":954.94},{"n":"Lotnisko Malta Luqa MLA ✈ (MT)","x":-171.66,"z":954.26},{"n":"Wyspa Gozo · Victoria Cytadela (MT)","x":-180.44,"z":943.16},{"n":"Monte Carlo · Kasyno i Tor F1 🏎 (MC)","x":-493.9,"z":403.1},{"n":"Port Hercule · Jachty (MC)","x":-431.85,"z":486.50},{"n":"Monaco-Ville · Pałac Grimaldich (MC)","x":-431.76,"z":486.70},{"n":"San Marino · Monte Titano 739m 🏰 (SM)","x":-291.8,"z":465.9},{"n":"Serravalle · Superstrada (SM)","x":-245.24,"z":472.60},{"n":"Watykan · Plac św. Piotra ⛪ (VA)","x":-120.7,"z":670},{"n":"Watykan · Bazylika św. Piotra (VA)","x":-120.7,"z":670},{"n":"Watykan · Ogrody i Heliport (VA)","x":-246.46,"z":595.23}]},
 {"g":"Azja Środkowa","items":[{"n":"Doha · Corniche & Katara Towers 🏙 (QA)","x":1194.29,"z":1581.99},
 {"n":"Lotnisko Doha Hamad DOH ✈ (QA)","x":1197.13,"z":1582.71},
 {"n":"Manama · World Trade Center 🏎 (BH)","x":1159.45,"z":1526.00},
@@ -34296,7 +34311,7 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
               camera.updateProjectionMatrix();
 
               if(it.kosmosPkt === "slonce"){ if(typeof toast==="function") toast("☀️ Słońce: 1,39 mln km średnicy · ciągnie 25 jedn./s² — bez ciągu spadniesz", "good"); if(typeof say==="function") say("radek", "Fotosfera 5772 kelwinów. Seba, nie podlatuj bliżej.", true); }
-              else if(it.kosmosPkt === "helios"){ if(typeof toast==="function") toast("☀️ Stacja HELIOS przed tobą · Słońce 39° · przyciąganie 30 m/s² — trzymaj ciąg", "good"); if(typeof say==="function") say("radek", "Stacja Helios pod nami. Podlec wolno pod czterysta jednostek, to zadokujemy. I nie gas silnika, Slonce ciagnie trzy razy mocniej niz Ziemia.", true); }
+              else if(it.kosmosPkt === "helios"){ if(typeof toast==="function") toast("☀️ Stacja HELIOS przed tobą · Słońce 39° · przyciąganie 30 m/s² — trzymaj ciąg", "good"); if(typeof say==="function") say("radek", "Stacja Helios pod nami. Podlec wolno pod czterysta jednostek, to zadokujemy. I nie gas silnika, Slonce ciagnie trzy razy mocniej niż Ziemia.", true); }
               else if(it.kosmosPkt === "merkury"){ if(typeof toast==="function") toast("🌑 Merkury · 4879 km średnicy · rok trwa 88 dni, doba słoneczna 176", "good"); if(typeof say==="function") say("radek", "Merkury. Najmniejsza planeta, ale z jadrem zelaza na trzy czwarte promienia. I ten wielki basen Caloris po uderzeniu.", true); }
               else if(it.kosmosPkt === "uran"){ if(typeof toast==="function") toast("🔵 Uran · 51 118 km średnicy · oś przechylona o 97,8° · 13 pierścieni", "good"); if(typeof say==="function") say("radek", "Uran lezy na boku. Pierscienie stoja prawie pionowo do orbity — i sa czarne jak wegiel.", true); }
               else if(it.kosmosPkt === "pluton"){ if(typeof toast==="function") toast("⚫ Pluton · 2377 km średnicy · Charon 1212 km — para krążąca wokół wspólnego środka", "good"); if(typeof say==="function") say("radek", "Pluton i Charon. Srodek masy jest miedzy nimi, nad powierzchnia Plutona. Prawie podwojna planeta.", true); }
@@ -41766,7 +41781,7 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
     var kopia = [S.p, S.v, S.w, S.q].map(function(v){ return Object.assign({}, v); });
     // przy wielkiej predkosci krok dzielony, zeby teren byl probkowany co najwyzej co 2,5 m
     var nk = Math.max(1, Math.min(6, Math.ceil(Math.sqrt(vt2)*dt/2.5))); for(i=0;i<nk;i++) FizAuto.klatka(S, dt/nk, wej, { wys:ksWys, lamMu:function(){ return 1; }, budynki:bud, wysM:function(){ return 60000; }, punktowo:true });
-    if(![S.p.x,S.p.y,S.p.z,S.v.x,S.v.y,S.v.z,S.w.x,S.w.y,S.w.z,S.q.w].every(isFinite)){ S.p = kopia[0]; S.v = FizAuto.V(0,0,0); S.w = FizAuto.V(0,0,0); S.q = kopia[3]; if(!KF.nan){ KF.nan = 1; console.warn("Ksiezyc: krok fizyki auta cofniety"); } }
+    if(![S.p.x,S.p.y,S.p.z,S.v.x,S.v.y,S.v.z,S.w.x,S.w.y,S.w.z,S.q.w].every(isFinite)){ S.p = kopia[0]; S.v = FizAuto.V(0,0,0); S.w = FizAuto.V(0,0,0); S.q = kopia[3]; if(!KF.nan){ KF.nan = 1; console.warn("Księżyc: krok fizyki auta cofniety"); } }
     ksPrzekotwicz();
     var Ow = ksSw(FizAuto.poczatekModelu(S)), qB = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(KF.X, KF.Y, KF.Z)).multiply(new THREE.Quaternion(S.q.x, S.q.y, S.q.z, S.q.w)), U = KF.Y, na = FizAuto.naZiemi(S) > 0;
     p.set(Ow.x+U.x*MOON_SURF_CLEAR, Ow.y+U.y*MOON_SURF_CLEAR, Ow.z+U.z*MOON_SURF_CLEAR);
@@ -46125,9 +46140,14 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
     if(PZ.sw === 0 && onFoot && jak === "kula") vcKrew(seba.pos.x, seba.pos.y + 1.3, seba.pos.z, 0, 0, 2);
     if(VC.hp <= 0){ VC.hp = 0; vcKoniec("WASTED"); }
   }
+  // napisy konca w stylu grupy (typ WASTED / BUSTED zostaje tylko wewnatrz kodu); kolejny tekst nie powtarza poprzedniego
+  var VC_NAPISY = {
+    WASTED: [["PO PROSTU MIEDŹNO", "Seba leży. Radek zbiera go z asfaltu."], ["SEBA, WSTAWAJ!", "Bus sam się nie kupi."], ["SYF, MORDO", "Szef grupy ogłasza przerwę techniczną."], ["I PO SYLWESTRZE", "Seba nie dojechał."], ["CIŚNIENIE SPADŁO DO ZERA", "Meteopasja: front chłodny na asfalcie."], ["DRAB SIĘ CIESZY", "Oddał głos z willi w Brwinowie."], ["KEBAB ZA MOCNY", "Pół metra to jednak dużo."], ["ILLLEEE?! ZERO HP", "Radek liczył do trzech."], ["WAŻNA INFORMACJA", "Seba chwilowo niedostępny."], ["BEZ NERWÓW, SZEFIE", "Seba tylko sprawdza nawierzchnię."]],
+    BUSTED: [["MANDAT DLA SEBY", "Piąty w tym tygodniu."], ["ZGARNĘLI ZIOMA", "Radek robi zrzutkę na kaucję."], ["DRAB ZADZWONIŁ PO PSY", "Chamski i wywyższający się, jak zawsze."], ["BAN OD ADMINA", "Szef grupy udaje, że Seby nie zna."], ["KTO WPŁACA KAUCJĘ?!", "Cała grupa nagle offline."], ["PRIUSA ODHOLOWALI", "Taxi stoi, licznik bije."], ["DO WYJAŚNIENIA", "Seba tłumaczy się z fajek."], ["KONIEC WYCIECZKI", "Dalej tylko radiowozem."]] }, vcNapisOst = {};
+  function vcNapisKon(typ){ var L = VC_NAPISY[typ] || VC_NAPISY.WASTED, i; do i = Math.floor(Math.random()*L.length); while(i === vcNapisOst[typ]); vcNapisOst[typ] = i; return L[i]; }
   function vcKoniec(typ){
     if(VC.koniec) return; VC.koniec = { t: 0, typ: typ }; footFire = false; VC.lmb = false; PZ.aim = false; VC.kuca = false; if(typ === "WASTED" && onFoot && PZ.sw === 0) vcKrewPlama(seba.pos.x, seba.pos.z, 1.5);
-    vcTon(220, 55, 1.4, 0.35, "sawtooth"); vcTon(165, 41, 1.6, 0.30, "sawtooth", 0.1); var el = document.getElementById("vcNapis"); if(el){ el.textContent = typ; el.className = typ === "WASTED" ? "on" : "on bus"; }
+    vcTon(220, 55, 1.4, 0.35, "sawtooth"); vcTon(165, 41, 1.6, 0.30, "sawtooth", 0.1); var el = document.getElementById("vcNapis"); if(el){ var nk = vcNapisKon(typ); el.innerHTML = ""; [["b", nk[0]], ["small", nk[1]]].forEach(function(q){ var e = document.createElement(q[0]); e.textContent = q[1]; el.appendChild(e); }); el.className = typ === "WASTED" ? "on" : "on bus"; }
   }
   function vcOdrodz(){
     var typ = VC.koniec.typ; VC.koniec = null; VC.hp = 100; VC.pan = 0; VC.gw = 0; VC.zar = 0; VC.areszt = 0; VC.czer = 0; hajs = Math.max(0, hajs - 100); if(nervy < 25) nervy = 25; VB.forEach(function(w){ if(!w.wr) w.mag = w.MAG; }); PZ.reload = 0;
@@ -46235,7 +46255,7 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
     var H = VC.hud; if(!H){ var st = document.createElement("style"); st.textContent = "#pzAmmo{display:none!important}body:not(.dotyk) #fireBtn{display:none!important}" +
         "#vcHud{position:fixed;right:calc(env(safe-area-inset-right,0) + 14px);top:calc(env(safe-area-inset-top,0) + 166px);z-index:25;display:none;text-align:right;font:italic 900 23px/1 Impact,'Arial Narrow',Arial,sans-serif;letter-spacing:.04em;user-select:none;cursor:default;pointer-events:none}body.dotyk #vcHud{pointer-events:auto}" +
         "#vcHud div{text-shadow:2px 2px 0 #000,-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000}#vcIk{width:112px;height:56px;display:block;margin:0 0 2px auto}#vcAm{color:#ffb3dd;font-size:19px;margin-bottom:6px}#vcAm small{font-size:14px;opacity:.85}#vcHp{color:#ff5fae}#vcPan{color:#7fe3ff;margin-right:10px}#vcGw{margin-top:6px;font:400 25px/1 Arial,sans-serif;letter-spacing:1px}#vcGw b{color:#ffd23f;font-weight:400}#vcGw i{color:rgba(20,20,30,.55);font-style:normal}#vcGw.mig b{animation:vcMig .3s steps(2) infinite}@keyframes vcMig{50%{opacity:.15}}" +
-        "#vcNapis{position:fixed;left:0;right:0;top:38%;z-index:40;text-align:center;font:italic 900 min(17vw,150px)/1 Impact,'Arial Narrow',Arial,sans-serif;color:#ff5fae;text-shadow:5px 5px 0 #000,-2px -2px 0 #000;opacity:0;pointer-events:none;transform:scale(1.5);transition:opacity .5s,transform .8s}#vcNapis.on{opacity:1;transform:none}#vcNapis.bus{color:#5fb8ff}" +
+        "#vcNapis{position:fixed;left:0;right:0;top:38%;z-index:40;text-align:center;padding:0 4vw;font:italic 900 min(10.5vw,112px)/1.02 Impact,'Arial Narrow',Arial,sans-serif;color:#ff5fae;text-shadow:5px 5px 0 #000,-2px -2px 0 #000;opacity:0;pointer-events:none;transform:scale(1.5);transition:opacity .5s,transform .8s}#vcNapis.on{opacity:1;transform:none}#vcNapis.bus{color:#5fb8ff}#vcNapis b{display:block;font-weight:900}#vcNapis small{display:block;margin-top:.35em;font:700 min(4.2vw,27px)/1.2 system-ui,Arial,sans-serif;color:#fff;text-shadow:2px 2px 0 #000,0 0 12px rgba(0,0,0,.7)}" +
         "#vcRana{position:fixed;inset:0;z-index:19;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,rgba(160,0,0,0) 45%,rgba(170,0,0,.62) 100%)}#vcSzary{position:fixed;inset:0;z-index:18;pointer-events:none;opacity:0;background:#0a0410;transition:opacity 1.2s}" +
         "#vcLun{position:fixed;inset:0;z-index:28;pointer-events:none;display:none;background:radial-gradient(circle at center,transparent 0,transparent min(38vh,38vw),rgba(0,0,0,.72) min(39vh,39vw),#000 min(41vh,41vw))}#vcLun:before,#vcLun:after{content:'';position:absolute;background:#000}#vcLun:before{left:50%;top:0;bottom:0;width:1.5px;margin-left:-.75px}#vcLun:after{top:50%;left:0;right:0;height:1.5px;margin-top:-.75px}#vcLun b{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px;border-radius:50%;background:#ff2a1a;box-shadow:0 0 5px #f00}#vcLun span{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);color:#ff8;font:bold 14px Arial}" +
         "#vcTraf{position:fixed;left:50%;top:50%;z-index:31;width:26px;height:26px;margin:-13px;pointer-events:none;opacity:0;background:linear-gradient(45deg,transparent 47%,#fff 47% 53%,transparent 53%),linear-gradient(-45deg,transparent 47%,#fff 47% 53%,transparent 53%);-webkit-mask:radial-gradient(circle,transparent 5px,#000 6px);mask:radial-gradient(circle,transparent 5px,#000 6px)}#vcTraf.g{filter:sepia(1) saturate(20) hue-rotate(-50deg)}"; document.head.appendChild(st);
@@ -48056,9 +48076,9 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
   ];
   // ---- kraje: r = Radek, s = Seba, d = dialogi
   var GADKA_KRAJ = {
-    PL:{ r:["W Miedźnie znowu syf, dobrze że jedziemy.","Mazury, tysiąc jezior. Tam się łowi, nie pływa.","Bałtyk zimny jak serce Draba.","Lublin, tam grupa ma bazę. Ważne informacje stamtąd płyną.","Częstochowa. Tu Stocha widziałem na własne oczy.","Wrocław, mosty i krasnale. Krasnale jak Drab: małe i wredne.","Gdańsk pachnie morzem i smażoną rybą. Jedziemy.","Poznań. Tu robią rogale. Nie takie jak w Miedźnie.","Wisła stąd ładnie wygląda, co nie, Seba?","Tatry na horyzoncie. Tam bym chatę postawił.","Wiatr południowy, halny idzie. Głowa boli.","Jedziemy do Zakopca, ale nie po to, żeby kupować ciupagi.","Jadziem do Krakowa, ale tylko na kebsa, nie na kulturę.","Antycyklon nad Polską, trzy dni słońca. Pakuj klapki.","Meteopasja melduje: bezchmurnie nad Kozłówką.","Pizzeria Luna znowu smrodzi na całe osiedle.","Skoki w niedzielę. Stoch poleci w kosmos."],
-          s:["Tankowanie na Orlenie i lecimy dalej w Polskę.","Mordo, w Polsce znam każdą dziurę na pamięć.","Lusterko w Murzasichlu urwałem. Ale to było lata temu.","Na zakopiance zawsze korek. Zawsze, mordo.","Żabka na każdym rogu. Hot dog i jedziemy.","A4 w piątek to piekło, ale ja się przeciskam.","Kraków, Kozłówka, Bolt. Mój trójkąt bermudzki.","Ja w tym Priusie przejechałem pół Polski. I Brwinów."],
-          d:[[["radek","Jedziemy na Słowację w ten weekend?"],["seba","Jak Franek postawi kiełbaskę, to jedziemy."]],[["seba","Mordo, Drab mieszka w Brwinowie."],["radek","Omijamy Brwinów szerokim łukiem. Notuję trasę."]]] },
+    PL:{ r:["Sylwester w Zawoi. Kto nie jedzie, ten trąba.","Jarmarki ruszyły. Pierniki, grzaniec i ani jednego Draba.","Kto robi sałatkę na Sylwestra? Bo ja rządzę.","W Zawoi będzie minus pięć i bezwietrznie. Fajerwerki polecą prosto.","W Miedźnie znowu syf, dobrze że jedziemy.","Mazury, tysiąc jezior. Tam się łowi, nie pływa.","Bałtyk zimny jak serce Draba.","Lublin, tam grupa ma bazę. Ważne informacje stamtąd płyną.","Częstochowa. Tu Stocha widziałem na własne oczy.","Wrocław, mosty i krasnale. Krasnale jak Drab: małe i wredne.","Gdańsk pachnie morzem i smażoną rybą. Jedziemy.","Poznań. Tu robią rogale. Nie takie jak w Miedźnie.","Wisła stąd ładnie wygląda, co nie, Seba?","Tatry na horyzoncie. Tam bym chatę postawił.","Wiatr południowy, halny idzie. Głowa boli.","Jedziemy do Zakopca, ale nie po to, żeby kupować ciupagi.","Jadziem do Krakowa, ale tylko na kebsa, nie na kulturę.","Antycyklon nad Polską, trzy dni słońca. Pakuj klapki.","Meteopasja melduje: bezchmurnie nad Kozłówką.","Pizzeria Luna znowu smrodzi na całe osiedle.","Skoki w niedzielę. Stoch poleci w kosmos."],
+          s:["Na Sylwestra wiozę całą grupę. Bagażnik już zajęty przez głośnik.","Pod Babią Górą zasięg słaby, ale basy niosą się świetnie.","Na jarmarku parking droższy niż grzaniec, mordo.","Tankowanie na Orlenie i lecimy dalej w Polskę.","Mordo, w Polsce znam każdą dziurę na pamięć.","Lusterko w Murzasichlu urwałem. Ale to było lata temu.","Na zakopiance zawsze korek. Zawsze, mordo.","Żabka na każdym rogu. Hot dog i jedziemy.","A4 w piątek to piekło, ale ja się przeciskam.","Kraków, Kozłówka, Bolt. Mój trójkąt bermudzki.","Ja w tym Priusie przejechałem pół Polski. I Brwinów."],
+          d:[[["radek","Zawoja czy Zakopane na Sylwestra?"],["seba","Tam gdzie parking za darmo."]],[["seba","Radek, kto jedzie na Sylwestra?"],["radek","Wszyscy ważni. Czyli my dwaj i Dawid."]],[["radek","Na jarmarku kupię bombkę w kształcie busa."],["seba","To będzie twój pierwszy bus, mordo."]],[["radek","Jedziemy na Słowację w ten weekend?"],["seba","Jak Franek postawi kiełbaskę, to jedziemy."]],[["seba","Mordo, Drab mieszka w Brwinowie."],["radek","Omijamy Brwinów szerokim łukiem. Notuję trasę."]]] },
     SK:{ r:["Słowacja, mordo! Pamiętasz ten wyjazd? Legendarny.","Szczyrbskie Pleso. U Franka najlepsza kiełbaska w Karpatach.","Żylina ma lotnisko. Ty umiesz latać, Seba?","Bratysława to stolica, ale klimat jest w Tatrach.","Na Słowacji nawet ciśnienie jest jakieś lepsze.","D1 to ich A4, tylko przez góry. Piękna trasa."],
           s:["Na Słowacji fajki tańsze. Tankujemy po dwie paczki.","Przez Zwardoń na Skalité, potem D3. Znam trasę na pamięć.","Kofola, mordo. Lepsza niż cola, przysięgam.","Halušky z bryndzą. Jakbym jadł chmurę z serem."] },
     CZ:{ r:["Czechy. Piwo tańsze niż woda i nikt się nie dziwi.","Praga ma sto wież. Ja liczę chmury nad nimi.","Śnieżka po drugiej stronie wygląda tak samo. Tylko mówią śmieszniej."], s:["Knedlik do wszystkiego, mordo. Nawet do knedlika.","Czeski kierowca jedzie, jakby miał czas. Zazdroszczę."] },
@@ -48243,8 +48263,8 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
              s:["Mordo, stacja na balonach nad gazem. Kto to wymyślił, ten Drab.","Nie podchodź do krawędzi. Tam nie ma podłogi, tylko chmury do jądra.","Fajka pali się normalnie. Tlen mamy z Kozłówki.","Prius waży tu dwie i pół tony więcej. Czuję to w zawieszeniu.","Mordo, Jowisz jest tak wielki, że Ziemia by tu wpadła jak kamyk.","CPN nad Czerwoną Plamą. Bolt tu nie dojeżdża.","Jak spadniemy z pokładu, to lecimy do końca świata. Dosłownie."] },
     wenus:{ r:["Wenus. Dziewięćdziesiąt dwa bary. Jak kilometr pod oceanem.","Czterysta sześćdziesiąt stopni. Ołów by się tu stopił.","Chmury z kwasu siarkowego, od czterdziestu ośmiu do siedemdziesięciu kilometrów.","Pada tu kwas, ale nie dolatuje do ziemi. Paruje po drodze.","Doba dłuższa niż rok. I kręci się w drugą stronę niż Ziemia.","Górna atmosfera obiega planetę w cztery dni. Superrotacja, Seba.","Venera trzynaście przetrwała tu sto dwadzieścia siedem minut. Rekord."],
              s:["Mordo, tu jest goręcej niż w piekarniku u babci.","Pomarańczowo jak w solarium na Kozłówce.","Fajkę odpaliłem od powietrza, serio.","Prius w szklarni. Klima nie wyrabia.","Wenus, bogini miłości. A tu kwas i czterysta stopni. Jak z Drabem.","Mordo, niebo jest koloru Fanty."] },
-    slonce:{ r:["Dwa promienie nad fotosfera. Siedem megawatow na metr, piec tysiecy razy wiecej niz w Krakowie w lipcu.","Plamy na tarczy sa z dzisiejszego zdjecia sondy SDO. Ciemne, bo maja tylko cztery tysiace stopni zamiast szesciu.","Jestesmy w koronie. Tu gaz ma ponad milion stopni, a i tak by cie nie ugotowal, bo jest strasznie rzadki.","Swiatlo stad leci do Ziemi osiem minut, o cztery sekundy krocej niz z powierzchni Slonca."],
-      s:["Mordo, okulary przeciwsloneczne to tu za malo. Trzeba filtr ze zlota.","Slonce na pol nieba. W Brwinowie by nie uwierzyli.","Fajke odpalam od Slonca przez lupe. Dwa miliony kilometrow, a i tak bym sie poparzyl.","Ta tarcza pod nami to jak parasol na plazy w Bibione, tylko na siedem megawatow."] },
+    slonce:{ r:["Dwa promienie nad fotosfera. Siedem megawatow na metr, piec tysięcy razy więcej niż w Krakowie w lipcu.","Plamy na tarczy sa z dzisiejszego zdjecia sondy SDO. Ciemne, bo maja tylko cztery tysiące stopni zamiast szesciu.","Jesteśmy w koronie. Tu gaz ma ponad milion stopni, a i tak by cię nie ugotowal, bo jest strasznie rzadki.","Światło stad leci do Ziemi osiem minut, o cztery sekundy krocej niż z powierzchni Slonca."],
+      s:["Mordo, okulary przeciwsloneczne to tu za malo. Trzeba filtr ze zlota.","Slonce na pół nieba. W Brwinowie by nie uwierzyli.","Fajke odpalam od Slonca przez lupe. Dwa miliony kilometrow, a i tak bym się poparzyl.","Ta tarcza pod nami to jak parasol na plaży w Bibione, tylko na siedem megawatow."] },
     merkury:{ r:["Merkury. W południe 430 stopni, w nocy minus 180. Największa roznica temperatur w Ukladzie Slonecznym.","Caloris: basen po uderzeniu wielki jak pół Europy. Po drugiej stronie planety ziemia od tego pekla.","Jeden dzien sloneczny trwa tu dwa lata merkurianskie. Rezonans trzy do dwóch.","Slonce prawie trzy razy wieksze niż w Krakowie, a niebo czarne. Bez powietrza nie ma niebieskiego.","W kraterach przy biegunie lezy lod. Kilometr od pieca, a wieczny cien."],
       s:["Mordo, opony się nie stopia? Bo asfalt by tu splynal.","Rok ma tu osiemdziesiat osiem dni. Urodziny cztery razy do roku!","Niebo czarne, a jest południe. Jak w Brwinowie po zamknieciu Zabki.","Najblizej Slonca, a w kraterach lod. Tak jak w lodowce u Draba."] },
     uran:{ r:["Uran lezy na boku. Os obrotu przechylona o 98 stopni — pewnie coś wielkiego w niego kiedys walnelo.","Na biegunie Urana dzien trwa 42 lata, a potem 42 lata noc.","Minus 197 stopni. Najzimniejsza atmosfera w Ukladzie Slonecznym, zimniejsza niż Neptuna.","Niebieski od metanu. Metan zjada czerwone światło.","Pierscienie Urana sa czarne jak wegiel. Odkryli je w 1977, zanim ktoś je zobaczyl — gwiazda mrugnela.","Herschel odkryl go w 1781 z ogrodka w Bath. Pierwsza planeta znaleziona przez teleskop.","Voyager 2 był tu raz, w 1986. Od tamtej pory nikt."],
@@ -59207,7 +59227,7 @@ var MARS_DATA = {
     if(Math.abs(spd) > 9) return;
     for(var i=0;i<HEL_SHOPS.length;i++){
       var s = HEL_SHOPS[i]; if(Math.hypot(x - s.x, z - s.z) > s.r || cd[s.k] > 0) continue;
-      if(s.k === "cpn" && hajs >= 300){ hajs -= 300; fajki += 20; cd.cpn = 6; if(typeof toast === "function") toast("CPN przy Słońcu: 20 fajek za 300 zł ⛽ (zapalniczka zbędna)", "kebab"); if(typeof say === "function") say("seba", "Odpalam od Slonca przez lupe. Dwa miliony kilometrow, a i tak bym sie poparzyl.", true); }
+      if(s.k === "cpn" && hajs >= 300){ hajs -= 300; fajki += 20; cd.cpn = 6; if(typeof toast === "function") toast("CPN przy Słońcu: 20 fajek za 300 zł ⛽ (zapalniczka zbędna)", "kebab"); if(typeof say === "function") say("seba", "Odpalam od Slonca przez lupe. Dwa miliony kilometrow, a i tak bym się poparzyl.", true); }
       else if(s.k === "bar" && hajs >= 150 && nervy < 100){ hajs -= 150; nervy = Math.min(100, nervy + 35); cd.bar = 8; if(typeof toast === "function") toast("WÓDKA z lodem z Ziemi (chłodziarka pracuje na 7 MW): +35 nerwy 🥃", "kebab"); }
       else if(s.k === "gar" && hajs >= 250 && HEL.tune <= 0){ hajs -= 250; HEL.tune = 300; cd.gar = 10; if(typeof toast === "function") toast("Garaż: opony z ceramiki, nitro wolniej pali fajki przez 5 min 🔧", "kebab"); }
     }
@@ -59407,7 +59427,7 @@ var MARS_DATA = {
     helStworz(HEL.SPAWN.x, HEL.SPAWN.z, 0, 0); HEL.camPos = null;
     if(typeof carObj !== "undefined" && carObj) carObj.visible = true;
     if(typeof toast === "function") toast(skad === "dok" ? "DOKOWANIE · Stacja HELIOS ☀️ · płyty grawitacyjne 9,81 m/s²" : "TP → Stacja HELIOS ☀️ · 1 391 400 km nad fotosferą · Słońce zajmuje 39° nieba", "good");
-    if(typeof say === "function") say("radek", "Stacja Helios. Dwa promienie Slonca nad fotosfera, siedem megawatow na metr kwadratowy. Bez tarczy termicznej odparowalibysmy w sekunde. Plamy na tarczy sa prawdziwe, z dzisiejszego zdjecia sondy SDO.", true);
+    if(typeof say === "function") say("radek", "Stacja Helios. Dwa promienie Slonca nad fotosfera, siedem megawatow na metr kwadratowy. Bez tarczy termicznej odparowalibysmy w sekundę. Plamy na tarczy sa prawdziwe, z dzisiejszego zdjecia sondy SDO.", true);
   }
   function helEnter(){ helWejdz("tp"); }
   function helLeave(){
@@ -61674,23 +61694,24 @@ var MARS_DATA = {
       { t: { value: null }, tD: { value: null }, uKier: { value: new THREE.Vector2() }, uP: { value: new THREE.Vector4() }, uR: { value: new THREE.Vector2() } });
     M_WYNIK = pas([
       "uniform sampler2D t; uniform sampler2D b0; uniform sampler2D b1; uniform sampler2D b2; uniform sampler2D b3; uniform sampler2D b4;",
-      "uniform sampler2D tAO; uniform float uAO; uniform float uBloom; uniform float uNoc; uniform float uCzas; uniform vec2 uRozm; varying vec2 vUv;",
+      "uniform sampler2D tAO; uniform float uAO; uniform float uBloom; uniform float uNoc; uniform float uZiem; uniform float uCzas; uniform vec2 uRozm; varying vec2 vUv;",
       "float szum(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)) + uCzas)*43758.5453); }",
       "void main(){",
       "  vec3 c = texture2D(t, vUv).rgb;",
       "  if(uAO > 0.0){ float ao = texture2D(tAO, vUv).r, lm = dot(c, vec3(0.2126, 0.7152, 0.0722)); ao = mix(1.0, ao, uAO*(1.0 - 0.55*smoothstep(0.7, 1.0, lm))); c *= mix(vec3(ao), vec3(1.0), (1.0 - ao)*0.25*c); }",
       "  vec3 bl = texture2D(b0, vUv).rgb*0.32 + texture2D(b1, vUv).rgb*0.26 + texture2D(b2, vUv).rgb*0.2 + texture2D(b3, vUv).rgb*0.14 + texture2D(b4, vUv).rgb*0.08;",
       "  c += bl*uBloom*(1.0 + 0.8*uNoc);",
-      "  // korekcja kolorow (przestrzen ekranu): krzywa S, nasycenie, ciepłe swiatla / chlodne cienie",
+      "  // korekcja kolorow (przestrzen ekranu): krzywa S, nasycenie, ciepłe światła / chlodne cienie",
       "  float l = dot(c, vec3(0.2126, 0.7152, 0.0722));",
-      "  c = mix(vec3(l), c, 1.10);",
-      "  c = mix(c, c*c*(3.0 - 2.0*c), 0.22);",
+      "  float syt = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b)); c = mix(vec3(l), c, 1.08 + uZiem*0.24*(1.0 - smoothstep(0.18, 0.60, syt)));",      // zywiej tam, gdzie barwa jest wyplowiala
+      "  c = mix(c, c*c*(3.0 - 2.0*c), 0.22 + 0.10*uZiem);",
       "  c += vec3(0.020, 0.008, -0.012)*smoothstep(0.45, 1.0, l) + vec3(-0.010, 0.004, 0.018)*(1.0 - smoothstep(0.0, 0.35, l));",
+      "  float nieb = smoothstep(0.02, 0.16, c.b - c.r); c *= mix(vec3(1.0), mix(vec3(1.075, 1.018, 0.925), vec3(0.95, 1.030, 1.015), nieb), uZiem*(1.0 - 0.75*uNoc)*smoothstep(0.10, 0.45, l));",      // zlote swiatlo, turkusowe niebo
       "  vec2 q = vUv - 0.5; q.x *= uRozm.x/uRozm.y; c *= 1.0 - 0.26*smoothstep(0.35, 0.95, length(q));",
       "  c += (szum(vUv*uRozm) - 0.5)/255.0;",
       "  gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0); }"].join("\n"),
       { t: { value: null }, b0: { value: null }, b1: { value: null }, b2: { value: null }, b3: { value: null }, b4: { value: null },
-        tAO: { value: null }, uAO: { value: 0 }, uBloom: { value: 0.45 }, uNoc: { value: 0 }, uCzas: { value: 0 }, uRozm: { value: new THREE.Vector2(1, 1) } });
+        tAO: { value: null }, uAO: { value: 0 }, uBloom: { value: 0.45 }, uNoc: { value: 0 }, uZiem: { value: 1 }, uCzas: { value: 0 }, uRozm: { value: new THREE.Vector2(1, 1) } });
   }
   var sRT, sRender;
   function pasRys(m, cel){ KW.material = m; sRT.call(renderer, cel); renderer.clear(true, false, false); sRender.call(renderer, KS, KM); }
@@ -61720,7 +61741,7 @@ var MARS_DATA = {
       var U = M_WYNIK.uniforms;
       U.t.value = G.rt.texture; U.b0.value = BL[0].a.texture; U.b1.value = BL[1].a.texture; U.b2.value = BL[2].a.texture; U.b3.value = BL[3].a.texture; U.b4.value = BL[4].a.texture;
       U.tAO.value = AO.a.texture; U.uAO.value = AO.jest ? 0.92 : 0; AO.jest = false;
-      U.uNoc.value = G.noc; U.uCzas.value = (G.t += 0.37) % 100; U.uRozm.value.set(G.w, G.h);
+      U.uNoc.value = G.noc; U.uZiem.value = G.planeta ? 0 : 1; U.uCzas.value = (G.t += 0.37) % 100; U.uRozm.value.set(G.w, G.h);
       pasRys(M_WYNIK, null);
     } finally { renderer.autoClear = ac; renderer.toneMapping = tm; renderer.shadowMap.autoUpdate = sh; }
   }
@@ -61815,6 +61836,7 @@ var MARS_DATA = {
       if(chce !== G.envNa || (!chce && EV !== G.envP)){ G.envNa = chce; G.envP = EV; for(var k=0;k<ODB.length;k++){ var bylo = !!ODB[k].envMap; ODB[k].envMap = EV; if(bylo !== !!EV) ODB[k].needsUpdate = true; } }
       UNK.value = G.noc;
       for(var i=0;i<FAS_MAT.length;i++) FAS_MAT[i].userData.uNoc.value = G.noc;
+      miaChodniki();
       niebo();
     }catch(e){}
   }
@@ -61839,35 +61861,41 @@ var MARS_DATA = {
     "  vec3 sc = mix(vec3(0.62, 0.56, 0.46), vec3(0.46, 0.53, 0.58), fract(los*7.3)), k; if(t == a.y) k = rd.y > 0.0 ? vec3(0.78) : vec3(0.30, 0.21, 0.14); else if(t == a.z){ k = sc; k *= mix(1.0, 0.45, step(h.y, 0.95)*step(0.3, fract(h.x*0.45 + los*3.0))); k = mix(k, vec3(0.25, 0.32, 0.42), step(abs(h.y - 1.65), 0.28)*step(abs(fract(h.x*0.5 + los) - 0.5), 0.16)); } else k = sc*0.8;",
     "  return k*(1.0 - 0.16*h.z); }",
     "void fasada(inout vec3 kol){",
+    "  float sS = uStyl < 3.5 ? uStyl : uStyl < 4.5 ? 0.0 : uStyl < 5.5 ? 3.0 : 1.0, czy = step(3.5, uStyl);",
     "  gOkno = 0.0; gFr = 0.0; gWn = vec3(0.0); gSz = 0.88; vec2 zi = floor(vZiarno*0.13) + floor(vZiarno.yx*0.05); float H = vWym.y, L = abs(vON.x) > 0.5 ? vWym.z : vWym.x, px = abs(vON.x) > 0.5 ? -vOP.z*sign(vON.x) : vOP.x*sign(vON.z), g = vOP.y;",
     "  float b0 = gHash(zi + 1.7), b1 = gHash(zi + 5.1), b2 = gHash(zi + 9.4), aa = max(fwidth(px), fwidth(g))*1.2 + 1e-4, dal = smoothstep(0.35, 1.4, aa);",
     "  float pie, bay, ow, oh, od, start = 0.0, sklep = 0.0; vec3 rama = vec3(0.78);",
-    "  if(uStyl < 0.5){ pie = 2.8; bay = 3.2; ow = 1.7; oh = 1.42; od = 0.86; }",
-    "  else if(uStyl < 1.5){ pie = 3.35; bay = 2.5; ow = 1.12; oh = 1.95; od = 0.75; start = 4.2; if(g < start){ sklep = 1.0; pie = 4.2; bay = 4.6; ow = 3.5; oh = 2.65; od = 0.45; rama = mix(vec3(0.10, 0.12, 0.13), vec3(0.20, 0.10, 0.06), b1); } }",
-    "  else if(uStyl < 2.5){ pie = 3.6; bay = 1.5; ow = 1.42; oh = 2.75; od = 0.80; rama = vec3(0.16, 0.18, 0.20); }",
+    "  if(sS < 0.5){ pie = 2.8; bay = 3.2; ow = 1.7; oh = 1.42; od = 0.86; }",
+    "  else if(sS < 1.5){ pie = 3.35; bay = 2.5; ow = 1.12; oh = 1.95; od = 0.75; start = 4.2; if(g < start){ sklep = 1.0; pie = 4.2; bay = 4.6; ow = 3.5; oh = 2.65; od = 0.45; rama = mix(vec3(0.10, 0.12, 0.13), vec3(0.20, 0.10, 0.06), b1); } }",
+    "  else if(sS < 2.5){ pie = 3.6; bay = 1.5; ow = 1.42; oh = 2.75; od = 0.80; rama = vec3(0.16, 0.18, 0.20); }",
     "  else { pie = 2.9; bay = 2.9; ow = 1.35; oh = 1.35; od = 0.95; rama = b0 < 0.45 ? vec3(0.26, 0.14, 0.07) : vec3(0.80); }",
+    "  if(czy > 0.5){ if(sS < 0.5){ ow = 1.9; oh = 2.05; od = 0.32; rama = vec3(0.045, 0.050, 0.056); } else if(sS > 2.5){ bay = 3.3; ow = b1 < 0.5 ? 2.2 : 1.7; oh = 1.75; od = 0.62; rama = b0 < 0.75 ? vec3(0.045, 0.050, 0.056) : vec3(0.20, 0.11, 0.05); } else rama = sklep > 0.5 ? vec3(0.05, 0.055, 0.06) : vec3(0.86); }",
     "  float y = g - (sklep > 0.5 ? 0.0 : start), nr = floor(y/pie), v = y - nr*pie, nb = max(1.0, floor((L - 0.7)/bay)), x0 = px + nb*bay*0.5, ib = floor(x0/bay), u = x0 - (ib + 0.5)*bay, lo = gHash(vec2(ib + b0*37.0, nr + b1*51.0) + zi);",
-    "  float gora = (sklep > 0.5 ? start : H - (uStyl > 2.5 ? 0.0 : 0.75)), jest = step(0.0, ib)*step(ib + 0.5, nb)*step(0.0, y)*step((nr + 1.0)*pie, gora - (sklep > 0.5 ? 0.0 : start) + (sklep > 0.5 ? 0.1 : pie*0.12));",
-    "  float zac = gN(vec2(px*0.35, g*0.12) + zi)*0.6 + gN(vec2(px*2.1, g*1.3))*0.4; vec3 bk = kol; kol = kol*kol*0.56 + 0.015; kol *= 0.86 + 0.24*zac + 0.05*(gN(vec2(px, g)*14.0) - 0.5)*(1.0 - dal);",
-    "  kol *= mix(1.0, 0.72, smoothstep(1.0, 0.0, g)*0.8); kol *= 1.0 - 0.22*smoothstep(0.55, 0.9, gN(vec2(px*1.6, 3.0) + zi))*smoothstep(H - 5.0, H, g);",                           // brud przy ziemi, zacieki pod dachem
-    "  if(uStyl < 0.5){ float pas = step(0.5, b2)*step(abs(mod(ib, 3.0) - 1.0), 0.5); vec3 ak = b0 < 0.33 ? vec3(0.62, 0.30, 0.13) : b0 < 0.66 ? vec3(0.20, 0.36, 0.46) : vec3(0.52, 0.50, 0.20); kol = mix(kol, ak*(0.8 + 0.3*zac), max(pas, step(nr, 0.5)*step(b1, 0.5)*step(0.0, ib)*step(ib, nb))*0.75);",
+    "  float gora = (sklep > 0.5 ? start : H - (sS > 2.5 ? 0.0 : 0.75)), jest = step(0.0, ib)*step(ib + 0.5, nb)*step(0.0, y)*step((nr + 1.0)*pie, gora - (sklep > 0.5 ? 0.0 : start) + (sklep > 0.5 ? 0.1 : pie*0.12));",
+    "  float zac = gN(vec2(px*0.35, g*0.12) + zi)*0.6 + gN(vec2(px*2.1, g*1.3))*0.4; vec3 bk = kol; kol = kol*kol*0.56 + 0.015; kol *= 0.86 + 0.24*zac + 0.05*(gN(vec2(px, g)*14.0) - 0.5)*(1.0 - dal); if(czy > 0.5) kol = pow(bk, vec3(2.2))*0.80*(0.96 + 0.05*zac);",
+    "  float dsk = floor(px*7.5); vec3 drw = mix(vec3(0.36, 0.185, 0.075), vec3(0.50, 0.285, 0.125), gHash(vec2(dsk, 3.0)))*(0.88 + 0.24*gN(vec2(px*30.0, g*1.6)))*(1.0 - 0.55*pr(abs(fract(px*7.5) - 0.5)*-0.133 + 0.058, aa)*(1.0 - dal));",
+    "  kol *= mix(1.0, mix(0.72, 0.93, czy), smoothstep(1.0, 0.0, g)*0.8); kol *= 1.0 - 0.22*(1.0 - czy)*smoothstep(0.55, 0.9, gN(vec2(px*1.6, 3.0) + zi))*smoothstep(H - 5.0, H, g);",                           // brud przy ziemi, zacieki pod dachem
+    "  if(sS < 0.5 && czy > 0.5){ vec3 ak = b0 < 0.55 ? drw : vec3(0.085, 0.092, 0.10); float bal = step(abs(mod(ib, 3.0) - 1.0), 0.5)*step(0.5, nr); if(bal*jest > 0.5){ ow = 2.4; oh = 2.15; od = 0.10; } else kol = mix(kol, ak, pr(max(abs(u - ow*0.5 - 0.32) - 0.29, abs(v - od - oh*0.5) - oh*0.5), aa)*jest);",
+    "    kol = mix(kol, vec3(0.085, 0.092, 0.10), step(b2, 0.6)*step(abs(ib - floor(nb*(0.25 + 0.5*b1))), 0.5)*0.96); kol = mix(kol, vec3(0.095, 0.100, 0.108)*(0.9 + 0.2*gHash(floor(vec2(px/1.2, g/0.6)))), pr(g - 2.8, aa)); kol = mix(kol, vec3(0.60, 0.60, 0.58), pr(abs(g - 2.86) - 0.07, aa)); kol *= 1.0 - 0.16*pr(abs(v) - 0.02, aa)*(1.0 - dal); }",
+    "  else if(sS < 0.5){ float pas = step(0.5, b2)*step(abs(mod(ib, 3.0) - 1.0), 0.5); vec3 ak = b0 < 0.33 ? vec3(0.62, 0.30, 0.13) : b0 < 0.66 ? vec3(0.20, 0.36, 0.46) : vec3(0.52, 0.50, 0.20); kol = mix(kol, ak*(0.8 + 0.3*zac), max(pas, step(nr, 0.5)*step(b1, 0.5)*step(0.0, ib)*step(ib, nb))*0.75);",
     "    float sp = max(pr(abs(v - 0.0) - 0.014, aa), max(pr(abs(v - pie) - 0.014, aa), pr(abs(abs(u) - bay*0.5) - 0.014, aa))); kol *= 1.0 - 0.45*sp*(1.0 - dal); if(abs(mod(ib, 3.0) - 1.0) < 0.5 && jest > 0.5 && nr > 0.5){ ow = 2.4; oh = 2.1; od = 0.12; } }",
-    "  else if(uStyl < 1.5){ if(sklep < 0.5){ float gz = max(pr(abs(v - 0.10) - 0.10, aa), step(H - 0.75, g)*0.8); kol = mix(kol, min(kol*1.35 + 0.05, vec3(0.85)), gz); kol *= 1.0 - 0.35*pr(abs(v + 0.04) - 0.05, aa)*(1.0 - dal); float ob = pr(max(abs(u) - ow*0.5 - 0.17, abs(v - od - oh*0.5 - 0.06) - oh*0.5 - 0.20), aa)*jest; kol = mix(kol, min(kol*1.4 + 0.06, vec3(0.88)), ob); }",
+    "  else if(sS < 1.5){ if(sklep < 0.5){ float gz = max(pr(abs(v - 0.10) - 0.10, aa), step(H - 0.75, g)*0.8); kol = mix(kol, min(kol*1.35 + 0.05, vec3(0.85)), gz); kol *= 1.0 - 0.35*pr(abs(v + 0.04) - 0.05, aa)*(1.0 - dal); float ob = pr(max(abs(u) - ow*0.5 - 0.17, abs(v - od - oh*0.5 - 0.06) - oh*0.5 - 0.20), aa)*jest; kol = mix(kol, min(kol*1.4 + 0.06, vec3(0.88)), ob); }",
     "    else { float bo = pr(abs(fract(g/0.55) - 0.5)*-0.55 + 0.255, aa); kol = mix(kol*0.80, kol*0.45, bo*(1.0 - dal)); float sz = pr(max(abs(u) - 1.95, abs(v - 3.52) - 0.30), aa)*jest; vec3 zn = 0.10 + 0.55*vec3(gHash(vec2(ib, 1.0) + zi), gHash(vec2(ib, 2.0) + zi), gHash(vec2(ib, 3.0) + zi)); float li = pr(max(abs(u) - 1.35*(0.5 + 0.5*lo), abs(v - 3.52) - 0.13), aa)*step(0.32, gHash(floor(vec2(u*7.0, 1.0)) + lo)); kol = mix(kol, mix(zn, vec3(0.86, 0.84, 0.78), li), sz); gWn += mix(zn, vec3(1.0, 0.95, 0.8), li)*sz*uNoc*0.8; } }",
-    "  else if(uStyl < 2.5){ kol = mix(vec3(0.20, 0.23, 0.26), bk*0.35, 0.4); gSz = 0.35; }",
+    "  else if(sS < 2.5){ kol = mix(vec3(0.20, 0.23, 0.26), bk*0.35, 0.4); gSz = 0.35; }",
+    "  else if(czy > 0.5){ float pd = floor(b2*nb*0.999); if(b0 < 0.62) kol = mix(kol, b1 < 0.65 ? drw : vec3(0.085, 0.092, 0.10), step(abs(ib - pd), 0.5)*step(abs(u), bay*0.5)); kol = mix(kol, vec3(0.12, 0.125, 0.13), pr(g - 0.36, aa)); if(ib == floor(nb*0.5) && nr < 0.5){ ow = 1.15; oh = 2.15; od = 0.06; rama = b2 < 0.5 ? vec3(0.055, 0.060, 0.066) : vec3(0.26, 0.13, 0.055); } else if(nr < 0.5 && mod(ib, 2.0) < 0.5){ ow = 2.5; oh = 2.2; od = 0.16; } }",
     "  else { kol = mix(kol, vec3(0.20, 0.18, 0.16)*(0.7 + 0.5*gHash(floor(vec2(px*2.2 + floor(g*4.0)*0.5, g*4.0)))), pr(g - 0.45, aa)); if(ib == floor(nb*0.5) && nr < 0.5){ ow = 1.05; oh = 2.05; od = 0.06; rama = vec3(0.22, 0.10, 0.05); } }",
     "  vec2 d = vec2(abs(u) - ow*0.5, abs(v - od - oh*0.5) - oh*0.5); float sd = max(d.x, d.y), w = pr(sd, aa)*jest;",
     "  kol *= 1.0 - 0.40*pr(max(abs(u) - ow*0.5 - 0.04, abs(v - od + 0.13) - 0.07), aa)*jest*(1.0 - dal);",                      // cien pod parapetem
-    "  kol = mix(kol, vec3(0.70, 0.69, 0.66), pr(max(abs(u) - ow*0.5 - 0.07, abs(v - od + 0.03) - 0.035), aa)*jest*step(uStyl, 1.5)*(1.0 - sklep));",
-    "  if(w > 0.0){ float rw = uStyl > 1.5 && uStyl < 2.5 ? 0.035 : 0.065, sl = uStyl > 1.5 && uStyl < 2.5 ? 9.0 : (sklep > 0.5 ? abs(abs(u) - ow*0.18) : abs(u)); float fr = max(pr(-sd - rw, aa), pr(sl - rw*0.55, aa)); if(uStyl > 0.5 && uStyl < 1.5 && sklep < 0.5) fr = max(fr, pr(abs(v - od - oh*0.68) - 0.03, aa));",
+    "  kol = mix(kol, vec3(0.70, 0.69, 0.66), pr(max(abs(u) - ow*0.5 - 0.07, abs(v - od + 0.03) - 0.035), aa)*jest*step(sS, 1.5)*(1.0 - sklep));",
+    "  if(w > 0.0){ float rw = sS > 1.5 && sS < 2.5 ? 0.035 : 0.065, sl = sS > 1.5 && sS < 2.5 ? 9.0 : (sklep > 0.5 ? abs(abs(u) - ow*0.18) : abs(u)); float fr = max(pr(-sd - rw, aa), pr(sl - rw*0.55, aa)); if(sS > 0.5 && sS < 1.5 && sklep < 0.5) fr = max(fr, pr(abs(v - od - oh*0.68) - 0.03, aa));",
     "    vec3 V = normalize(vViewPosition), T = normalize(vTs), U = normalize(vUs), N = normalize(vNormal); vec3 rd = vec3(-dot(V, T), -dot(V, U), max(dot(V, N), 0.04)); gFr = pow(1.0 - clamp(rd.z, 0.0, 1.0), 4.0);",
     "    vec3 wn = pokoj(vec2(u + bay*0.5, v), vec2(bay, pie), rd, lo); float cie = smoothstep(0.0, 0.35, -d.y)*0.6 + 0.4;",
     "    float zs = ow*0.5 - abs(u), sze = (0.10 + 0.24*fract(lo*13.7))*ow, zas = pr(zs - sze, 0.02 + aa)*step(0.25, fract(lo*5.9))*(1.0 - sklep), rol = pr((od + oh - v) - oh*0.75*fract(lo*23.1)*step(0.62, fract(lo*17.3)), aa)*(1.0 - sklep);",
-    "    vec3 tk = mix(vec3(0.66, 0.62, 0.55), vec3(0.50, 0.38, 0.30), fract(lo*31.0))*(0.75 + 0.25*sin(u*46.0)*(1.0 - dal)); wn = mix(wn, tk, zas*step(uStyl + 0.1, 1.9) + zas*step(2.9, uStyl)); wn = mix(wn, vec3(0.62, 0.60, 0.55)*(0.85 + 0.15*step(0.5, fract(v*18.0))), rol*step(uStyl, 1.6)*0.9);",
+    "    vec3 tk = mix(vec3(0.66, 0.62, 0.55), vec3(0.50, 0.38, 0.30), fract(lo*31.0))*(0.75 + 0.25*sin(u*46.0)*(1.0 - dal)); wn = mix(wn, tk, zas*step(sS + 0.1, 1.9) + zas*step(2.9, sS)); wn = mix(wn, vec3(0.62, 0.60, 0.55)*(0.85 + 0.15*step(0.5, fract(v*18.0))), rol*step(sS, 1.6)*0.9);",
     "    if(sklep > 0.5) wn = mix(wn, 0.2 + 0.6*vec3(gHash(floor(vec2(u*3.0, v*2.5)) + lo), gHash(floor(vec2(u*3.0, v*2.5)) + lo + 3.0), gHash(floor(vec2(u*3.0, v*2.5)) + lo + 7.0)), 0.45*step(v, 1.9));",
-    "    float pali = step(sklep > 0.5 ? 0.15 : 0.55, fract(lo*9.7)); vec3 cl = mix(vec3(1.0, 0.70, 0.38), vec3(0.85, 0.90, 1.0), step(0.78, fract(lo*41.0)) + step(1.5, uStyl)*step(uStyl, 2.5)*0.6);",
-    "    gWn = wn*cie*mix(0.20, 0.03, uNoc) + wn*cl*pali*uNoc*1.7; gOkno = w*(1.0 - fr); gWn *= gOkno; kol = mix(kol, rama*(0.65 + 0.35*cie), w*fr); if(uStyl > 2.5 && od < 0.1){ gOkno *= pr(abs(v - 1.55) - 0.30, aa); gWn *= gOkno; kol = mix(kol, rama, w*(1.0 - gOkno)); }",
-    "    kol = mix(kol, mix(vec3(uStyl > 1.5 && uStyl < 2.5 ? 0.30 : 0.13), vec3(0.95), gFr)*mix(vec3(1.0), bk, step(1.5, uStyl)*step(uStyl, 2.5)*0.55), gOkno); }",
+    "    float pali = step(sklep > 0.5 ? 0.15 : 0.55, fract(lo*9.7)); vec3 cl = mix(vec3(1.0, 0.70, 0.38), vec3(0.85, 0.90, 1.0), step(0.78, fract(lo*41.0)) + step(1.5, sS)*step(sS, 2.5)*0.6);",
+    "    gWn = wn*cie*mix(0.20, 0.03, uNoc) + wn*cl*pali*uNoc*1.7; gOkno = w*(1.0 - fr); gWn *= gOkno; kol = mix(kol, rama*(0.65 + 0.35*cie), w*fr); if(sS > 2.5 && od < 0.1){ gOkno *= pr(abs(v - 1.55) - 0.30, aa); gWn *= gOkno; kol = mix(kol, rama, w*(1.0 - gOkno)); }",
+    "    kol = mix(kol, mix(vec3(sS > 1.5 && sS < 2.5 ? 0.30 : 0.13), vec3(0.95), gFr)*mix(vec3(1.0), bk, step(1.5, sS)*step(sS, 2.5)*0.55), gOkno); }",
     "}"].join("\n");
   var USUN_DACH = "  { float n1 = gN(vOP.xz*0.6), n2 = gN(vOP.xz*7.0); vec2 kr = vWym.xz*0.5 - abs(vOP.xz); float br = min(kr.x, kr.y); diffuseColor.rgb = mix(vec3(0.105, 0.102, 0.10)*(0.7 + 0.5*n1 + 0.2*n2), vec3(0.30, 0.29, 0.28), 1.0 - smoothstep(0.30, 0.36, br)); diffuseColor.rgb *= 1.0 - 0.35*smoothstep(0.7, 0.36, br)*step(0.36, br); gOkno = 0.0; gFr = 0.0; gWn = vec3(0.0); gSz = 0.95; }";
   function fasMaterial(orig, sWym){
@@ -61945,13 +61973,13 @@ var MARS_DATA = {
   // aDr = (odleglosc od osi [m], droga wzdluz trasy [m], oznakowanie 0..1, pol szerokosci [m]).
   // Kruszywo i laty ze wspolrzednych swiata, koleiny i oznakowanie poziome (P-1 przerywana 4 m / 8 m, P-7 krawedziowe)
   // z aDr, poza krawedzia jezdni zwirowe pobocze; w deszczu nizsza szorstkosc i kaluze w koleinach.
-  var ASF = [], MOKRO = { value: 0 };
+  var ASF = [], MOKRO = { value: 0 }, UMIA = { value: [] }; for(var iu=0;iu<8;iu++) UMIA.value.push(new THREE.Vector4(0, 0, 0, 0));
   function asfalt(m){
     m.extensions = { derivatives: true };
     m.onBeforeCompile = function(sh){
-      sh.uniforms.uMokro = MOKRO;
-      sh.vertexShader = "attribute vec4 aDr; varying vec3 vWP; varying vec4 vDr;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vWP = (modelMatrix*vec4(position, 1.0)).xyz; vDr = aDr;");
-      sh.fragmentShader = "uniform float uMokro; varying vec3 vWP; varying vec4 vDr; float aGr; float aFarba; float aZwir; float aWoda;\n" +
+      sh.uniforms.uMokro = MOKRO; sh.uniforms.uMia = UMIA;
+      sh.vertexShader = "attribute vec4 aDr; attribute float aOb; varying float vOb; varying vec3 vWP; varying vec4 vDr;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vWP = (modelMatrix*vec4(position, 1.0)).xyz; vDr = aDr; vOb = aOb;");
+      sh.fragmentShader = "uniform float uMokro; uniform vec4 uMia[8]; varying float vOb; varying vec3 vWP; varying vec4 vDr; float aGr; float aFarba; float aZwir; float aWoda;\n" +
         "float aH(vec3 p){ p = fract(p*0.3183099 + 0.1); p *= 17.0; return fract(p.x*p.y*p.z*(p.x + p.y + p.z)); }\n" +
         "float aN(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.0 - 2.0*f); return mix(mix(mix(aH(i), aH(i+vec3(1,0,0)), f.x), mix(aH(i+vec3(0,1,0)), aH(i+vec3(1,1,0)), f.x), f.y), mix(mix(aH(i+vec3(0,0,1)), aH(i+vec3(1,0,1)), f.x), mix(aH(i+vec3(0,1,1)), aH(i+vec3(1,1,1)), f.x), f.y), f.z); }\n" +
         "float aPas(float x, float pol, float aa){ return clamp((pol - abs(x))/aa + 0.5, 0.0, 1.0)*min(1.0, 2.0*pol/aa); }\n" +
@@ -61968,6 +61996,9 @@ var MARS_DATA = {
           "  float aax = max(fwidth(vDr.x), 0.004), aay = max(fwidth(vDr.y), 0.004), dl = mod(vDr.y, 12.0) - 2.0;",
           "  aFarba = max(aPas(vDr.x, 0.075, aax)*aPas(dl, 2.0, aay), aPas(ax - kr, 0.09, aax));",
           "  aFarba *= vDr.z*(1.0 - aZwir)*(0.60 + 0.40*smoothstep(0.25, 0.55, aN(vWP*3.1)*0.6 + aGr*0.4));",
+          "  float mia = 0.0; for(int q=0;q<8;q++) mia = max(mia, step(1.0, uMia[q].w)*(1.0 - step(uMia[q].w, distance(vWP, uMia[q].xyz))));",
+          "  float kraw = 4.62, chod = mia*step(6.0, hw)*clamp((ax - kraw)/max(fwidth(ax), 0.004) + 0.5, 0.0, 1.0); chod *= clamp((vOb + hw - kraw)/max(fwidth(vOb), 0.004) + 0.5, 0.0, 1.0);",                          // chodnik 1,9 m za kraweznikiem
+          "  if(chod > 0.0){ vec2 kp = vec2(vDr.y/0.20, (ax - kraw)/0.10); kp.x += 0.5*mod(floor(kp.y), 2.0); vec2 kf = abs(fract(kp) - 0.5); float ks = max(smoothstep(0.42, 0.48, kf.x), smoothstep(0.38, 0.47, kf.y))*drob, kb = aH(vec3(floor(kp), 1.0)); vec3 kc = mix(vec3(0.36, 0.355, 0.34), vec3(0.45, 0.44, 0.415), kb)*(0.94 + 0.12*aGr); kc = mix(kc, vec3(0.42, 0.20, 0.155)*(0.85 + 0.3*kb), step(abs(ax - 6.05), 0.16)); kc *= 1.0 - 0.38*ks; float kw = 1.0 - step(0.20, ax - kraw); kc = mix(kc, vec3(0.52, 0.51, 0.49)*(1.0 - 0.45*smoothstep(0.47, 0.495, abs(fract(vDr.y) - 0.5))*drob), kw); kc *= 1.0 - 0.45*(1.0 - smoothstep(0.0, 0.05, ax - kraw)); asf = mix(asf, kc, chod); aZwir *= 1.0 - chod*0.75; }",
           "  diffuseColor.rgb = mix(mix(asf, vec3(0.72, 0.72, 0.69), aFarba), zw, aZwir);",
           "  aWoda = uMokro*(1.0 - aZwir)*smoothstep(0.42, 0.62, aN(vWP*0.22 + 3.0) + 0.16*koleina);",
           "  diffuseColor.rgb *= 1.0 - 0.45*uMokro - 0.2*aWoda;"].join("\n"))
@@ -61980,6 +62011,11 @@ var MARS_DATA = {
     m.needsUpdate = true; ASF.push(m);
     odbijaj(m, 0.35);
   }
+  // osiem najblizszych miast (polozenie w swiecie i promien zabudowy) dla chodnikow
+  var CHT = 0, GW = null;
+  function miaChodniki(){ var t = performance.now(); if(t - CHT < 1200) return; CHT = t; if(!window.carHead || !window.__ALLC) return; if(!GW) GW = ev("typeof geoWrap==='function'?geoWrap:null"); if(!GW || !MIA.groundY) return; var P = window.carHead.pos, L = [];
+    if(!G.planeta) window.__ALLC.forEach(function(c){ if(!c.p) return; var d = Math.hypot(c.p[0]-P.x, c.p[1]-P.z); if(d < 700) L.push([d, c]); }); L.sort(function(a, b){ return a[0]-b[0]; });
+    for(var i=0;i<8;i++){ var v = UMIA.value[i], q = L[i]; if(!q){ v.w = 0; continue; } var c = q[1].p, w = GW(c[0], MIA.groundY(c[0], c[1]), c[1]); v.set(w.x, w.y, w.z, q[1].s === 2 ? 100 : 64); } }
   var _ws = new THREE.Vector3();
   function materialy(){
     try{
@@ -62030,7 +62066,7 @@ var MARS_DATA = {
     MIA.idx = ev("typeof rqIndeks==='function'?rqIndeks():null");
     if(!MIA.groundY || !MIA.idx || !window.__ALLC) return false;
     MIA.kostka = new THREE.BoxGeometry(1, 1, 1); MIA.kostka.translate(0, 0.5, 0);
-    MIA.baza = [0, 1, 2, 3].map(function(st){ var b = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.86, metalness: 0.0 }); var f = fasMaterial(b, st); f.userData.inst = true; return f; });
+    MIA.baza = [0, 1, 2, 3, 4, 5, 6].map(function(st){ var b = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.86, metalness: 0.0 }); var f = fasMaterial(b, st); f.userData.inst = true; return f; });
     var g = new THREE.BufferGeometry(), v = [-0.5,0,-0.5, 0.5,0,-0.5, 0.5,1,0, -0.5,1,0,  0.5,0,0.5, -0.5,0,0.5, -0.5,1,0, 0.5,1,0,  -0.5,0,0.5, -0.5,0,-0.5, -0.5,1,0,  0.5,0,-0.5, 0.5,0,0.5, 0.5,1,0,
       -0.5,-0.05,-0.5, 0.5,-0.05,-0.5, 0.5,-0.05,0.5, -0.5,-0.05,0.5];
     [[-0.5,-0.5,0.5,-0.5],[0.5,-0.5,0.5,0.5],[0.5,0.5,-0.5,0.5],[-0.5,0.5,-0.5,-0.5]].forEach(function(e){ v.push(e[0],-0.05,e[1], e[2],-0.05,e[3], e[2],0,e[3], e[0],0,e[1]); });
@@ -62042,6 +62078,21 @@ var MARS_DATA = {
       sh.fragmentShader = "varying vec3 vRP; varying vec3 vRN; float rH(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)))*43758.5453); }\n" + sh.fragmentShader.replace("#include <color_fragment>", ["#include <color_fragment>",
         " if(vRP.y < -0.001 || vRN.y < -0.5) diffuseColor.rgb = vec3(0.19, 0.115, 0.065)*(0.8 + 0.4*rH(floor(vec2(vRP.x*6.0, vRP.z*6.0)))); else if(abs(vRN.x) > 0.9 && vRN.y < 0.02) diffuseColor.rgb = vec3(0.60, 0.55, 0.46); else { float r = vRP.y/0.21, k = (abs(vRN.x) > abs(vRN.z) ? vRP.z : vRP.x)/0.24 + 0.5*mod(floor(r), 2.0), z = 1.0 - smoothstep(0.02, 0.12, fwidth(vRP.x)); float cn = smoothstep(0.0, 0.35, fract(r)), wal = 0.72 + 0.28*sin(fract(k)*3.1416); { vec3 dk = diffuseColor.rgb*diffuseColor.rgb; dk = mix(vec3(dot(dk, vec3(0.33))), dk, 0.72); diffuseColor.rgb = dk*1.25*mix(0.80, (0.45 + 0.55*cn)*wal*(0.80 + 0.35*rH(floor(vec2(k, r)))), z); } }"].join("\n")); };
     MIA.dachMat.customProgramCacheKey = function(){ return "dachowka"; };
+    MIA.dachPL = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.62, metalness: 0.0 }); MIA.dachPL.extensions = { derivatives: true };
+    MIA.dachPL.onBeforeCompile = function(sh){
+      sh.vertexShader = "varying vec3 vRP; varying vec3 vRN; varying vec2 vRZ;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n#ifdef USE_INSTANCING\n vRP = position*vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz)); vRZ = instanceMatrix[3].xz;\n#else\n vRP = position; vRZ = vec2(0.0);\n#endif\n vRN = normal;");
+      sh.fragmentShader = "varying vec3 vRP; varying vec3 vRN; varying vec2 vRZ; float rH(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)))*43758.5453); }\n" + sh.fragmentShader.replace("#include <color_fragment>", ["#include <color_fragment>",
+        " { vec3 dk = pow(diffuseColor.rgb, vec3(2.2)); float bl = step(max(dk.r, dk.b*1.4), 0.13), fw = fwidth(vRP.x) + fwidth(vRP.z);",
+        "  if(vRP.y < -0.001 || vRN.y < -0.5) diffuseColor.rgb = mix(vec3(0.62, 0.61, 0.58), dk*1.3, bl);",
+        "  else if(abs(vRN.x) > 0.9 && vRN.y < 0.02){ float q = vRP.z*7.5, s = 1.0 - 0.5*(1.0 - smoothstep(0.02, 0.10 + fw*4.0, abs(fract(q) - 0.5)*-1.0 + 0.5))*(1.0 - smoothstep(0.03, 0.12, fw)); vec3 dr = mix(vec3(0.36, 0.185, 0.075), vec3(0.50, 0.285, 0.125), rH(vec2(floor(q), 3.0)))*s; diffuseColor.rgb = mix(vec3(0.74, 0.725, 0.69), dr, step(0.5, rH(floor(vRZ*3.0)))); }",
+        "  else if(bl > 0.5){ float x = abs(vRN.x) > abs(vRN.z) ? vRP.z : vRP.x, e = abs(fract(x/0.48) - 0.5)*0.48, z = 1.0 - smoothstep(0.03, 0.16, fwidth(x)); diffuseColor.rgb = dk*(1.0 + (0.9*(1.0 - smoothstep(0.012, 0.024 + fwidth(x), e)) - 0.45*(1.0 - smoothstep(0.02, 0.06 + fwidth(x), abs(e - 0.045))))*z)*(0.93 + 0.12*rH(vec2(floor(x/0.48), 1.0))); }",
+        "  else { float rr = vRP.y/0.21, k = vRP.x/0.24, z = 1.0 - smoothstep(0.02, 0.12, fwidth(vRP.x)); float cn = smoothstep(0.0, 0.35, fract(rr)), wal = 0.72 + 0.28*sin(fract(k)*3.1416); diffuseColor.rgb = dk*1.15*mix(0.88, (0.55 + 0.45*cn)*wal*(0.92 + 0.16*rH(floor(vec2(k, rr)))), z); } }"].join("\n")); };
+    MIA.dachPL.customProgramCacheKey = function(){ return "dachPL"; };
+    // tuja: stozek z postrzepiona powierzchnia, jasniejsza u gory
+    (function(){ var W = 7, V = [], K = [], I = [], a, b; function rn(i, j){ var s = Math.sin(i*41.3 + j*17.9)*9173.13; return s - Math.floor(s); }
+      for(b=0;b<=W;b++) for(a=0;a<9;a++){ var h = b/W, r0 = 0.5*Math.pow(1 - h, 0.62)*(h < 0.08 ? 0.72 : 1)*(0.80 + 0.36*rn(a, b)), f = (a + (b%2)*0.5)/9*6.2832, j = (0.55 + 0.75*h)*(0.75 + 0.45*rn(a+5, b)); V.push(Math.cos(f)*r0, h + (rn(a, b+9)-0.5)*0.08, Math.sin(f)*r0); K.push(0.052*j, 0.150*j, 0.038*j); }
+      for(b=0;b<W;b++) for(a=0;a<9;a++){ var a1 = (a+1)%9, p = b*9, q = p+9; if(b%2){ I.push(p+a, q+a1, p+a1, p+a, q+a, q+a1); } else { I.push(p+a, q+a, p+a1, p+a1, q+a, q+a1); } }
+      var g3 = new THREE.BufferGeometry(); g3.setAttribute("position", new THREE.Float32BufferAttribute(V, 3)); g3.setAttribute("color", new THREE.Float32BufferAttribute(K, 3)); g3.setIndex(I); g3.computeVertexNormals(); MIA.tujaGeo = g3; MIA.tujaMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, side: THREE.DoubleSide }); ZNANE.add(MIA.tujaMat); })();
     // dach czterospadowy z wygietym okapem (Azja) i lekka blacha falista (Afryka, Oceania)
     (function(){ var g2 = new THREE.BufferGeometry(), v2 = [], g0 = 0.17, K = [[0.5,0],[0.34,0.30],[0,1]]; function P(i, sx, sz){ var a = i === 2 ? g0 : i ? 0.5*0.68+g0*0.32 : 0.5, b = K[i][0]; return [sx*a, K[i][1]+(i ? 0 : 0.0), sz*b]; }
       function Q(a, b, c, d){ v2.push.apply(v2, a.concat(b, c, a, c, d)); } for(var i=0;i<2;i++){ [1,-1].forEach(function(e){ Q(P(i, -e, e), P(i, e, e), P(i+1, e, e), P(i+1, -e, e)); Q(P(i, e, e), P(i, e, -e), P(i+1, e, -e), P(i+1, e, e)); }); }
@@ -62058,6 +62109,7 @@ var MARS_DATA = {
   var ZAK = null;
   function zakaz(x, z, r, wys){
     if(!ZAK){ var A = ev("AIRPORTS") || [], Z = window.__znaki || []; if(!A.length) return false; ZAK = { A: A, Z: new Map() }; Z.forEach(function(q){ var k = Math.floor(q[4]/32) + "," + Math.floor(q[5]/32), L = ZAK.Z.get(k); if(!L) ZAK.Z.set(k, L = []); L.push([q[4], q[5]]); }); (window.__stacje || []).forEach(function(q){ for(var a=-1;a<=1;a++) for(var b=-1;b<=1;b++){ var x = q.x+a*8, z = q.z+b*6, k = Math.floor(x/32) + "," + Math.floor(z/32), L = ZAK.Z.get(k); if(!L) ZAK.Z.set(k, L = []); L.push([x, z]); } }); }
+    var RZ = window.__rezerwa || []; for(var ri=0;ri<RZ.length;ri++) if(Math.abs(x - RZ[ri][0]) < RZ[ri][2] + r + 0.6 && Math.abs(z - RZ[ri][1]) < RZ[ri][3] + r + 0.6) return true;
     for(var i=0;i<ZAK.A.length;i++){ var a = ZAK.A[i], dx = Math.abs(x - a.x), dz = Math.abs(z - a.z); if(dx > 260 || dz > 260) continue;
       if(dx < a.hx + 16 + r && dz < a.hz + 16 + r) return true;
       var wz = a.hx >= a.hz, l = wz ? dx - a.hx : dz - a.hz, b = wz ? dz - a.hz : dx - a.hx; if(l > 0 && l < 160 && b < 10 + r + l*0.12 && (wys || 0) > l*0.06) return true; }      // sciezka podejscia
@@ -62065,7 +62117,7 @@ var MARS_DATA = {
     return false;
   }
   G.zakaz = zakaz; G.region = region;
-  G.plyta = function(x, z, m){ if(!ZAK) zakaz(x, z, 0, 0); if(!ZAK) return false; for(var i=0;i<ZAK.A.length;i++){ var a = ZAK.A[i], p = (a.pad != null ? a.pad : 13) + m; if(Math.abs(x - a.x) < a.hx + p && Math.abs(z - a.z) < a.hz + p) return true; } var S = window.__stacje || []; for(i=0;i<S.length;i++) if(Math.abs(x - S[i].x) < 9.5 + m && Math.abs(z - S[i].z) < 7.5 + m) return true; return false; };
+  G.plyta = function(x, z, m){ if(!ZAK) zakaz(x, z, 0, 0); if(!ZAK) return false; for(var i=0;i<ZAK.A.length;i++){ var a = ZAK.A[i], p = (a.pad != null ? a.pad : 13) + m; if(Math.abs(x - a.x) < a.hx + p && Math.abs(z - a.z) < a.hz + p) return true; } var RZ = window.__rezerwa || []; for(i=0;i<RZ.length;i++) if(RZ[i][4] && Math.abs(x - RZ[i][0]) < RZ[i][2] + m && Math.abs(z - RZ[i][1]) < RZ[i][3] + m) return true; var S = window.__stacje || []; for(i=0;i<S.length;i++) if(Math.abs(x - S[i].x) < 9.5 + m && Math.abs(z - S[i].z) < 7.5 + m) return true; return false; };
   function losowe(a, b){ var t = Math.sin(a*91.7 + b*47.3)*43758.5453; return function(){ t = Math.sin(t*1.3 + 0.7)*43758.5453; return t - Math.floor(t); }; }
   function najblizszaDroga(x, z){
     var K = 48, ix = Math.floor(x/K), iz = Math.floor(z/K), best = 1e9, ux = 1, uz = 0;
@@ -62098,8 +62150,10 @@ var MARS_DATA = {
     S: { sc: [0xf4eedc,0xc89a68,0xe8d8b0,0x9ac0b0,0xe0b088,0xf0e8d8], da: [0xa85030,0xb86038,0x7a4030,0x4a7a70], k: "h", hd: 3.0, hs: [3.6,3.6,6.5], kam: [0xf0e0b8,0xa8ccc0,0xe8c0a0,0xf2ecdc] },
     U: { sc: [0xf4f4f0,0xc8d4dc,0xe8e0c8,0xa8b8a8,0xd8c8b8,0x8a9aa8,0xf0e8d0], da: [0x4a4a4e,0x5c5450,0x3e464e,0x6a4a40], k: "d", hd: 2.6, hs: [3.6,6.5,3.6], ko: 1, kam: [0x9a5040,0xa86048,0xc8b8a0,0x8a4838] },
     L: { sc: [0xf0b840,0xe07858,0x58a8b0,0xf4ecd8,0x88b868,0xd86888,0xe8d0a0,0x6888c0], da: [0xb0603c,0xa0563a,0xc07850], k: "l", hd: 1.6, hs: [3.6,3.6,6.5], kam: [0xf0c060,0xe09070,0x80b8b8,0xf0e4c8,0xd88898] } };
+  REG.PL = { sc: [0xfbfaf6,0xf7f2e8,0xfbfaf6,0xf9f3e6,0xf1eee7,0xfaf0dc], da: [0x3a3e44,0x34383d,0x42464c], dc: [0xb26a4c,0xa65c42,0xb87a58], k: "d", hd: 3.6, hs: [6.5,6.5,3.6], blok: 1, kam: [0xf8e2b8,0xf5c8b2,0xbfe0d3,0xfbf4e2,0xf4d08c,0xc6d9ee,0xefaf9c] };
+  var PAL_PL0 = [0xfbfaf6,0xf4f1ea,0xfbfaf6,0xe6e4de,0xf3e8d4];
   function miastoBuduj(C, key){
-    var p = C.p, duze = C.s === 2, R = duze ? 48 : 24, los = losowe(p[0], p[1]), gY = MIA.groundY, reg = region(p[0], p[1]), RG = REG[reg];
+    var p = C.p, duze = C.s === 2, R = duze ? 48 : 24, los = losowe(p[0], p[1]), gY = MIA.groundY, reg = region(p[0], p[1]), PL = !!(ev("typeof insidePoland==='function'?insidePoland:null") || function(){ return false; })(p[0], p[1]); if(PL) reg = "PL"; var RG = REG[reg];
     var kol = (ev("typeof buildings!=='undefined'?buildings:[]") || []).filter(function(b){ return !b._g && Math.abs(b.x-p[0]) < 140 && Math.abs(b.z-p[1]) < 140; }), stoi = [], typy = { 0: [], 1: [], 2: [], d: [] };
     var lotn = ((ev("TD") || {}).lot || []).filter(function(a){ return Math.abs(a.x-p[0]) < a.ex+130 && Math.abs(a.z-p[1]) < a.ez+130; });
     // miasta blisko siebie dziela teren: budynek nalezy do blizszego srodka (nic nie zalezy od kolejnosci wczytania)
@@ -62120,7 +62174,7 @@ var MARS_DATA = {
     for(var k=0; k<proby && stoi.length < cel; k++){
       var rr = R*Math.sqrt(los()), th = los()*6.2832, x = p[0] + Math.cos(th)*rr, z = p[1] + Math.sin(th)*rr, f = rr/R, typ, w, d, h;
       var u = los();
-      if(duze && f < 0.3){ typ = 2; w = 16 + u*10; d = 16 + los()*10; h = 35 + los()*60; }
+      if(duze && f < (PL ? 0.4 : 0.3)){ typ = 2; w = 16 + u*10; d = 16 + los()*10; h = 35 + los()*60; }
       else if(f < (duze ? 0.7 : 0.5)){ if(los() < (RG.blok ? 0.45 : 0.08)){ typ = 0; w = 36 + u*24; d = 11 + los()*2; h = los() < 0.5 ? 15 : 33; } else { typ = 1; w = 14 + u*8; d = 10 + los()*4; h = 14 + los()*7; } }
       else continue;
       var rb = 0.5*Math.sqrt(w*w + d*d), nd = najblizszaDroga(x, z);
@@ -62133,10 +62187,10 @@ var MARS_DATA = {
     kand.sort(function(a, b){ return a[5]-b[5]; });
     for(k=0;k<kand.length && stoi.length < ile;k++){ var q0 = kand[k], a0 = rqLos(q0[0]+q0[4], q0[1]), a1 = rqLos(q0[0], q0[1]+q0[4]*2), a2 = rqLos(q0[0]*2+q0[4], q0[1]); if(a2 < 0.35*q0[5]/R2) continue;
       var W = 8.6 + a0*4.0, G2 = 7.4 + a1*2.4, H0 = RG.hs[Math.floor(a2*RG.hs.length*0.999)], rb2 = 0.5*Math.sqrt(W*W + G2*G2), of = 7.3 + rb2*0.86 + a0*2.2, X = q0[0] - q0[3]*q0[4]*of, Z = q0[1] + q0[2]*q0[4]*of;
-      if(wolno(X, Z, rb2, H0, najblizszaDroga(X, Z), 0.86)) postawB(X, Z, W, G2, H0, rb2, null, "d", Math.atan2(-q0[3], q0[2])); }
+      if(wolno(X, Z, rb2, H0, najblizszaDroga(X, Z), 0.86)) { postawB(X, Z, W, G2, H0, rb2, null, "d", Math.atan2(-q0[3], q0[2])); stoi[stoi.length-1].fr = -q0[4]; } }
     if(!stoi.length) return { meshe: [], kol: 0 };
     (window.__domy = window.__domy || {})[key] = stoi;                      // VC: dokladny obrys i wysokosc domow (pieszo, pociski, kamera)
-    var y0 = gY(p[0], p[1]), meshe = [], m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sk = new THREE.Vector3(), po = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), kolor = new THREE.Color();
+    var y0 = gY(p[0], p[1]), meshe = [], m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sk = new THREE.Vector3(), po = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), OX = new THREE.Vector3(1, 0, 0), qx = new THREE.Quaternion(), kolor = new THREE.Color();
     function dodaj(lista, geo, mat, wysokosc, paleta, dach){
       if(!lista.length) return;
       var im = new THREE.InstancedMesh(geo, mat, lista.length);
@@ -62154,35 +62208,61 @@ var MARS_DATA = {
       scene.add(im); meshe.push(im);
     }
     dodaj(typy[2], MIA.kostka, MIA.baza[2], 0, PALETY[2]);
-    dodaj(typy[1], MIA.kostka, MIA.baza[1], 0, RG.kam || PALETY[1]);
-    dodaj(typy[0], MIA.kostka, MIA.baza[0], 0, PALETY[0]);
-    dodaj(typy.d, MIA.kostka, MIA.baza[3], 0, RG.sc);
+    dodaj(typy[1], MIA.kostka, MIA.baza[PL ? 6 : 1], 0, RG.kam || PALETY[1]);
+    dodaj(typy[0], MIA.kostka, MIA.baza[PL ? 4 : 0], 0, PL ? PAL_PL0 : PALETY[0]);
+    dodaj(typy.d, MIA.kostka, MIA.baza[PL ? 5 : 3], 0, RG.sc);
     // bryly dodatkowe: balkony blokow, gzymsy kamienic, kominy, maszynownie wind, klimatyzatory
     var kl = [];
-    function klocek(b, lx, y, lz, w, h, d, kol){ var c = Math.cos(b.yaw), q = Math.sin(b.yaw); kl.push([b.x + lx*c + lz*q - p[0], b.y - y0 + y, b.z - lx*q + lz*c - p[1], w, h, d, kol, b.yaw]); }
-    typy[0].forEach(function(b){ var n = Math.max(1, Math.floor((b.w - 0.7)/3.2)), pi = Math.floor((b.h - 0.75)/2.8), kb = [0xb9b4aa, 0x9c5a35, 0x5f7f8c, 0x8c8a58][Math.floor(rqLos(b.x+1, b.z)*4)];
-      for(var i=1;i<n;i+=3) for(var f=1;f<pi;f++) for(var s=-1;s<=1;s+=2){ var lx = -n*1.6 + (i + 0.5)*3.2; klocek(b, lx, f*2.8 - 0.06, s*(b.d/2 + 0.55), 2.9, 0.14, 1.1, 0x8f8b84); klocek(b, lx, f*2.8 + 0.12, s*(b.d/2 + 1.06), 2.9, 0.86, 0.05, kb); klocek(b, lx - 1.42, f*2.8 + 0.12, s*(b.d/2 + 0.55), 0.05, 0.86, 1.05, kb); klocek(b, lx + 1.42, f*2.8 + 0.12, s*(b.d/2 + 0.55), 0.05, 0.86, 1.05, kb); }
-      for(i=0;i<Math.max(1, Math.floor(b.w/20));i++) klocek(b, -b.w/2 + 9 + i*20, b.h, 0, 4.2, 2.6, 4.6, 0x9d9890); });
+    function klocek(b, lx, y, lz, w, h, d, kol, poch){ var c = Math.cos(b.yaw), q = Math.sin(b.yaw); kl.push([b.x + lx*c + lz*q - p[0], b.y - y0 + y, b.z - lx*q + lz*c - p[1], w, h, d, kol, b.yaw, poch || 0]); }
+    typy[0].forEach(function(b){ var n = Math.max(1, Math.floor((b.w - 0.7)/3.2)), pi = Math.floor((b.h - 0.75)/2.8), kb = PL ? [0xa9c6d2, 0x8fb2c2, 0x3a3f45][Math.floor(rqLos(b.x+1, b.z)*3)] : [0xb9b4aa, 0x9c5a35, 0x5f7f8c, 0x8c8a58][Math.floor(rqLos(b.x+1, b.z)*4)];
+      for(var i=1;i<n;i+=3) for(var f=1;f<pi;f++) for(var s=-1;s<=1;s+=2){ var lx = -n*1.6 + (i + 0.5)*3.2; klocek(b, lx, f*2.8 - 0.06, s*(b.d/2 + 0.55), 2.9, 0.14, 1.1, PL ? 0xf2efe8 : 0x8f8b84); klocek(b, lx, f*2.8 + 0.12, s*(b.d/2 + 1.06), 2.9, 0.86, 0.05, kb); klocek(b, lx - 1.42, f*2.8 + 0.12, s*(b.d/2 + 0.55), 0.05, 0.86, 1.05, kb); klocek(b, lx + 1.42, f*2.8 + 0.12, s*(b.d/2 + 0.55), 0.05, 0.86, 1.05, kb); }
+      for(i=0;i<Math.max(1, Math.floor(b.w/20));i++) klocek(b, -b.w/2 + 9 + i*20, b.h, 0, 4.2, 2.6, 4.6, PL ? 0x3f444a : 0x9d9890); if(PL) for(i=0;i<Math.floor(b.w/3)-1;i++) if(i%7 !== 3) klocek(b, -b.w/2 + 3 + i*3, b.h + 0.5, 3.2, 2.7, 0.06, 1.7, 0x16203a, 0.35); });
     typy[1].forEach(function(b){ klocek(b, 0, b.h - 0.52, 0, b.w + 0.7, 0.46, b.d + 0.7, 0xd9d0bd); klocek(b, 0, 4.0, 0, b.w + 0.3, 0.22, b.d + 0.3, 0xcfc5b0); for(var i=0;i<3;i++) klocek(b, -b.w*0.32 + i*b.w*0.32, b.h, (rqLos(b.x+i, b.z)-0.5)*b.d*0.5, 0.9, 1.7, 0.55, 0x8a4a34); });
     typy[2].forEach(function(b){ klocek(b, 0, b.h, 0, b.w*0.55, 3.2, b.d*0.5, 0x8f969c); for(var i=0;i<4;i++) klocek(b, (i%2-0.5)*b.w*0.72, b.h, (i>1?0.5:-0.5)*b.d*0.7, 2.2, 1.5, 1.6, 0xb7bbbd); klocek(b, 0, b.h, b.d*0.5 - 0.15, b.w, 1.1, 0.3, 0x59626a); klocek(b, 0, b.h, -b.d*0.5 + 0.15, b.w, 1.1, 0.3, 0x59626a); });
-    var plas = RG.k === "p" ? typy.d : RG.k === "l" ? typy.d.filter(function(b){ return rqLos(b.x, b.z+3) < 0.5; }) : [], spad = typy.d.filter(function(b){ return plas.indexOf(b) < 0; });
+    if(PL) typy.d.forEach(function(b){ var v = rqLos(b.x+11, b.z+3); b.rodz = v < 0.40 ? 0 : v < 0.68 ? 1 : 2; });      // 0 nowoczesna stodola (grafitowy dach), 1 kostka z plaskim dachem, 2 dom pod czerwona dachowka
+    var plas = PL ? typy.d.filter(function(b){ return b.rodz === 1; }) : RG.k === "p" ? typy.d : RG.k === "l" ? typy.d.filter(function(b){ return rqLos(b.x, b.z+3) < 0.5; }) : [], spad = typy.d.filter(function(b){ return plas.indexOf(b) < 0; });
     if(RG.ko) spad.forEach(function(b){ klocek(b, b.w*0.22, b.h + RG.hd*0.25, b.d*0.14, 0.62, RG.hd*0.97, 0.62, 0x7d4433); klocek(b, b.w*0.22, b.h + RG.hd*1.22, b.d*0.14, 0.76, 0.12, 0.76, 0x55504a); });
-    plas.forEach(function(b){ var ks = RG.sc[Math.floor(rqLos(b.x, b.z)*RG.sc.length)], v = rqLos(b.x+2, b.z), v2 = rqLos(b.x, b.z+2); [-1,1].forEach(function(e){ klocek(b, 0, b.h, e*(b.d/2 - 0.11), b.w, 0.75, 0.24, ks); klocek(b, e*(b.w/2 - 0.11), b.h, 0, 0.24, 0.75, b.d, ks); });
+    if(PL) domyPL(typy.d, klocek, p, y0, key, meshe); else plas.forEach(function(b){ var ks = RG.sc[Math.floor(rqLos(b.x, b.z)*RG.sc.length)], v = rqLos(b.x+2, b.z), v2 = rqLos(b.x, b.z+2); [-1,1].forEach(function(e){ klocek(b, 0, b.h, e*(b.d/2 - 0.11), b.w, 0.75, 0.24, ks); klocek(b, e*(b.w/2 - 0.11), b.h, 0, 0.24, 0.75, b.d, ks); });
       klocek(b, b.w*0.26, b.h, -b.d*0.20, 2.5, 2.3, 2.6, ks); klocek(b, b.w*0.26, b.h + 2.3, -b.d*0.20, 2.8, 0.16, 2.9, 0xb0a48c); klocek(b, -b.w*0.28, b.h + 0.55, -b.d*0.24, 1.1, 1.25, 1.1, v < 0.5 ? 0x1c1c1e : 0xdedcd4); klocek(b, -b.w*0.28, b.h, -b.d*0.24, 0.9, 0.55, 0.9, 0x6a6660);   // zejscie z dachu, zbiornik na wode
       if(v2 < 0.6) for(var i=0;i<4;i++) klocek(b, -b.w*0.05 + i*0.9 - 1.6, b.h + 0.3, b.d*0.24, 0.62, 0.85, 0.05, [0xe8e4da,0xb84a3a,0x3a6a9a,0xd8b04a][i]); });   // pranie
-    typy.d.forEach(function(b){ b.dach = plas.indexOf(b) < 0 ? RG.hd : 0; });
-    typy.d.forEach(function(b){ var v = rqLos(b.x+5, b.z), kc = [0x6a4a30,0x8a8a88,0xe8e4da,0x3a4a40][Math.floor(rqLos(b.x, b.z+7)*4)]; [-1,1].forEach(function(e){ klocek(b, 0, 2.45, e*(b.d/2 + 0.55), 2.2, 0.12, 1.1, kc); klocek(b, 0, 0, e*(b.d/2 + 0.5), 2.0, 0.18, 1.0, 0x9a968c); });   // daszek i prog nad wejsciem z obu stron
+    typy.d.forEach(function(b){ b.dach = plas.indexOf(b) < 0 ? (b.rodz === 2 ? 2.9 : RG.hd) : 0; });
+    if(!PL) typy.d.forEach(function(b){ var v = rqLos(b.x+5, b.z), kc = [0x6a4a30,0x8a8a88,0xe8e4da,0x3a4a40][Math.floor(rqLos(b.x, b.z+7)*4)]; [-1,1].forEach(function(e){ klocek(b, 0, 2.45, e*(b.d/2 + 0.55), 2.2, 0.12, 1.1, kc); klocek(b, 0, 0, e*(b.d/2 + 0.5), 2.0, 0.18, 1.0, 0x9a968c); });   // daszek i prog nad wejsciem z obu stron
       if(v < 0.5){ var s0 = v < 0.25 ? 1 : -1, wy = b.d/2 + 3.2; [-1,1].forEach(function(e){ klocek(b, e*(b.w/2 + 0.4), 0, s0*(b.d/2 + 1.6), 0.10, 1.05, 3.2, kc); klocek(b, e*(b.w*0.30 + 0.45), 0, s0*wy, b.w*0.40, 1.05, 0.10, kc); }); } });   // ogrodek
     if(reg === "F" || reg === "A" || reg === "S") typy.d.forEach(function(b){ if(rqLos(b.x+9, b.z) < 0.4){ klocek(b, b.w*0.1, 2.55, b.d/2 + 1.2, b.w*0.72, 0.09, 2.3, [0xa8a8a4,0xb8623c,0x5a7a9a][Math.floor(rqLos(b.x, b.z+9)*3)]); [-1,1].forEach(function(e){ klocek(b, b.w*0.1 + e*b.w*0.34, 0, b.d/2 + 2.2, 0.12, 2.6, 0.12, 0x5a4028); }); } });   // weranda
-    if(kl.length){ var ik = new THREE.InstancedMesh(MIA.kostka, MIA.klocek, kl.length); kl.forEach(function(k, i){ q.setFromAxisAngle(Y, k[7]); po.set(k[0], k[1], k[2]); sk.set(k[3], k[4], k[5]); m4.compose(po, q, sk); ik.setMatrixAt(i, m4); kolor.setHex(k[6]).convertSRGBToLinear(); ik.setColorAt(i, kolor); });
+    if(kl.length){ var ik = new THREE.InstancedMesh(MIA.kostka, MIA.klocek, kl.length); kl.forEach(function(k, i){ q.setFromAxisAngle(Y, k[7]); if(k[8]) q.multiply(qx.setFromAxisAngle(OX, k[8])); po.set(k[0], k[1], k[2]); sk.set(k[3], k[4], k[5]); m4.compose(po, q, sk); ik.setMatrixAt(i, m4); kolor.setHex(k[6]).convertSRGBToLinear(); ik.setColorAt(i, kolor); });
       ik.castShadow = ik.receiveShadow = true; ik.frustumCulled = false; ik.position.set(p[0], y0, p[1]); ik.userData._miasto = key; ik.userData._detal = 1; if(MIA.geoAR) MIA.geoAR(ik); scene.add(ik); meshe.push(ik); }
-    dodaj(spad, RG.k === "h" ? MIA.dachGeo4 : MIA.dachGeo, RG.k === "b" ? MIA.blachaMat : MIA.dachMat, 0, RG.da, [RG.hd, RG.k === "h" ? 2.0 : 0.8]);
+    if(PL){ dodaj(spad.filter(function(b){ return b.rodz === 0; }), MIA.dachGeo, MIA.dachPL, 0, RG.da, [RG.hd, 0.36]); dodaj(spad.filter(function(b){ return b.rodz === 2; }), MIA.dachGeo, MIA.dachPL, 0, RG.dc, [2.9, 1.1]); }
+    else dodaj(spad, RG.k === "h" ? MIA.dachGeo4 : MIA.dachGeo, RG.k === "b" ? MIA.blachaMat : MIA.dachMat, 0, RG.da, [RG.hd, RG.k === "h" ? 2.0 : 0.8]);
     // sciany kolizyjne: szereg kol wzdluz dluzszego boku (jak rbProst)
     var nowe = [];
     stoi.forEach(function(b){ var dl = Math.max(b.w, b.d), kr = Math.min(b.w, b.d)/2, n = Math.max(1, Math.ceil(dl/(kr*1.4))), ax = b.w >= b.d, cy = Math.cos(b.yaw), sy = Math.sin(b.yaw);
       for(var i=0;i<=n;i++){ var t = (i/n - 0.5)*(dl - 2*kr), lx = ax ? t : 0, lz = ax ? 0 : t; nowe.push({ x: b.x + lx*cy + lz*sy, z: b.z - lx*sy + lz*cy, r: kr, _g: key }); } });
     window.__gKol = nowe; ev("buildings.push.apply(buildings, window.__gKol)"); window.__gKol = null;
     return { meshe: meshe, kol: nowe.length, n: stoi.length };
+  }
+  // Polski dom: daszek, brama garazowa, fotowoltaika, attyka i wykusz kostki, plotek i zywoplot z tui
+  function domyPL(L, klocek, p, y0, key, meshe){
+    var gY = MIA.groundY, T = [], GR = 0x3a3f45;
+    L.forEach(function(b){ var v = rqLos(b.x+5, b.z), v2 = rqLos(b.x, b.z+2), v3 = rqLos(b.x+2, b.z+6), fr = b.fr || 1, c = Math.cos(b.yaw), s = Math.sin(b.yaw), i, dach = b.rodz === 2 ? 2.9 : 3.6, ob = b.rodz === 2 ? 1.1 : 0.36, wood = v3 < 0.5 ? 0xa8682f : GR;
+      klocek(b, 0, 2.42, fr*(b.d/2 + 0.6), 2.3, 0.14, 1.2, GR); klocek(b, 1.05, 0, fr*(b.d/2 + 1.1), 0.10, 2.42, 0.10, GR); klocek(b, 0, -0.3, fr*(b.d/2 + 0.65), 2.6, 0.45, 1.3, 0xb9b5ac); klocek(b, 0, -0.3, -fr*(b.d/2 + 1.1), b.w*0.7, 0.42, 2.2, 0x9a8468);      // daszek na slupku, prog, taras z desek
+      if(v < 0.6) klocek(b, b.w*0.5 - 1.95, 0, fr*(b.d/2 + 0.03), 2.9, 2.35, 0.10, v3 < 0.3 ? 0xa8682f : v3 < 0.75 ? GR : 0xe9e6df);
+      if(b.rodz === 1){ [-1,1].forEach(function(e){ klocek(b, 0, b.h, e*(b.d/2 - 0.10), b.w + 0.10, 0.55, 0.30, GR); klocek(b, e*(b.w/2 - 0.10), b.h, 0, 0.30, 0.55, b.d + 0.10, GR); });
+        if(b.h > 5){ klocek(b, -b.w*0.22, 3.0, fr*(b.d/2 + 0.45), b.w*0.42, 3.0, 0.9, wood); klocek(b, -b.w*0.22, 3.75, fr*(b.d/2 + 0.89), b.w*0.32, 1.55, 0.06, 0x1a2730); }
+        if(v2 < 0.7) for(i=0;i<4;i++) klocek(b, -b.w*0.3 + i*1.75, b.h + 0.45, 0, 1.6, 0.06, 1.1, 0x16203a, 0.45); }
+      else { var pol = (b.d + ob)/2, kat = Math.atan2(dach, pol), dl = Math.hypot(dach, pol), pd = Math.cos(b.yaw) > 0 ? 1 : -1, n = Math.floor((b.w - 2.2)/1.12);
+        if(v2 < 0.55) for(var w=0;w<2;w++) for(i=0;i<n;i++){ var q = (w + 0.5)*1.78 + 0.45; if(q + 0.9 > dl) continue; klocek(b, (i - (n-1)/2)*1.12, b.h + dach - Math.sin(kat)*q + 0.07, pd*(Math.cos(kat)*q + 0.04), 1.06, 0.05, 1.70, 0x16203a, pd*kat); }
+        klocek(b, b.w*0.24, b.h + dach*0.35, -pd*b.d*0.13, 0.7, dach*0.95, 0.7, b.rodz === 2 ? 0x9a4a34 : 0x4a4f55); klocek(b, b.w*0.24, b.h + dach*1.30, -pd*b.d*0.13, 0.86, 0.10, 0.86, 0x2c3034);
+        [-1,1].forEach(function(e){ klocek(b, 0, b.h - 0.16, e*(pol + 0.05), b.w + ob, 0.14, 0.14, GR); klocek(b, b.w/2 - 0.12, 0, e*(b.d/2 + 0.07), 0.10, b.h, 0.10, GR); }); }                   // rynny i rury spustowe
+      // plotek od ulicy: niski murek i poziome sztachety, przerwa na wejscie
+      if(v2 > 0.25) [-1,1].forEach(function(e){ var fz = fr*(b.d/2 + 1.75), lx = e*(b.w*0.5*0.62 + 0.7), dw = b.w*0.40; klocek(b, lx, -0.4, fz, dw, 0.75, 0.22, 0xd9d5cb); for(i=0;i<3;i++) klocek(b, lx, 0.44 + i*0.24, fz, dw, 0.15, 0.05, v3 < 0.4 ? 0xa8682f : GR); });
+      // tuje: tyl i boki dzialki
+      function rzad(ax, az, bx, bz){ var n = Math.max(2, Math.round(Math.hypot(bx-ax, bz-az)/0.95)), wx = function(u, w){ return [b.x + u*c + w*s, b.z - u*s + w*c]; }, A = wx(ax, az), B = wx(bx, bz), M = [(A[0]+B[0])/2, (A[1]+B[1])/2]; if(najblizszaDroga(M[0], M[1]).d < 7.6 || najblizszaDroga(A[0], A[1]).d < 7.2 || najblizszaDroga(B[0], B[1]).d < 7.2) return;
+        for(var k=0;k<L.length;k++) if(L[k] !== b && Math.hypot(L[k].x-M[0], L[k].z-M[1]) < L[k].rb*0.95) return; var ya = gY(A[0], A[1]), yb = gY(B[0], B[1]); if(ya < 0.5 || yb < 0.5) return;
+        for(k=0;k<=n;k++){ var f = k/n, X = A[0] + (B[0]-A[0])*f, Z = A[1] + (B[1]-A[1])*f; T.push([X - p[0], ya + (yb-ya)*f - y0 - 0.15, Z - p[1], 1.9 + 0.7*rqLos(X, Z), 1.10 + 0.3*rqLos(Z, X), rqLos(X, Z+1)*6.28]); } }
+      var tz = -fr*(b.d/2 + 3.6), tx = b.w/2 + 1.5; if(v > 0.2) rzad(-tx, tz, tx, tz); if(v3 > 0.35) rzad(-tx, tz + fr*1.0, -tx, fr*(b.d/2 - 0.6)); if(v3 < 0.7) rzad(tx, tz + fr*1.0, tx, fr*(b.d/2 - 0.6)); });
+    if(T.length){ var im = new THREE.InstancedMesh(MIA.tujaGeo, MIA.tujaMat, T.length), m = new THREE.Matrix4(), q4 = new THREE.Quaternion(), po = new THREE.Vector3(), sk = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
+      T.forEach(function(t, i){ q4.setFromAxisAngle(Y, t[5]); po.set(t[0], t[1], t[2]); sk.set(t[4], t[3], t[4]); m.compose(po, q4, sk); im.setMatrixAt(i, m); });
+      im.castShadow = im.receiveShadow = true; im.frustumCulled = false; im.position.set(p[0], y0, p[1]); im.userData._miasto = key; im.userData._detal = 1; if(MIA.geoAR) MIA.geoAR(im); scene.add(im); meshe.push(im); }
   }
   function rqLos(x, z){ var t = Math.sin(x*12.9898 + z*78.233)*43758.5453; return t - Math.floor(t); }
   function miasta(){
@@ -62791,9 +62871,11 @@ var MARS_DATA = {
     "  float su = max(0.0, 1.0 - tr - pu); return vec4(tr, su, pu, sn); }",
     "float prH(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7)))*43758.5453); }",
     "float prN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0 - 2.0*f); return mix(mix(prH(i), prH(i + vec2(1,0)), f.x), mix(prH(i + vec2(0,1)), prH(i + vec2(1,1)), f.x), f.y); }",
+    "float prPL(vec2 p){ return 1.0 - smoothstep(168.0, 205.0, length(p*vec2(1.0, 1.04))); }",                                  // Polska: soczysta, rowna trawa
     "vec3 prTrawa(vec2 p, vec3 c, vec4 k){ float m = prN(p*0.043)*0.6 + prN(p*0.17)*0.4;",
     "  vec3 zi = mix(vec3(0.105, 0.165, 0.040), vec3(0.165, 0.190, 0.060), m), su = mix(vec3(0.235, 0.200, 0.095), vec3(0.290, 0.250, 0.135), m);",
-    "  vec3 o = mix(zi, su, clamp(k.y + 0.35*smoothstep(0.62, 0.85, prN(p*0.021 + 7.0)), 0.0, 1.0)); float l = (c.r + c.g + c.b)/3.0; return o*mix(1.0, clamp(l/0.075, 0.6, 1.5), 0.45); }"
+    "  float pl = prPL(p); zi = mix(zi, mix(vec3(0.105, 0.178, 0.045), vec3(0.160, 0.218, 0.068), m), pl);",
+    "  vec3 o = mix(zi, su, clamp(k.y + 0.35*smoothstep(0.62, 0.85, prN(p*0.021 + 7.0)), 0.0, 1.0)*(1.0 - 0.88*pl)); float l = (c.r + c.g + c.b)/3.0; return o*mix(1.0, clamp(l/0.075, 0.6, 1.5), 0.45); }"
   ].join("\n");
   var UG = null;
   function grunt(m){
@@ -62814,7 +62896,7 @@ var MARS_DATA = {
         "      float bz = 1.0 - smoothstep(12.0, 70.0, od);",
         "      vec4 t = mix(texture2D(prT, p2*0.081), texture2D(prT, p*0.37), 0.35 + 0.45*bz), z = mix(texture2D(prZ, p2*0.063), texture2D(prZ, p*0.29), 0.35 + 0.45*bz), s = mix(texture2D(prS, p2*0.021), texture2D(prS, p*0.11), 0.5);",
         "      float sk = 1.0 - smoothstep(0.80, 0.90, vStok + (s.a - 0.5)*0.10);",
-        "      float go = k.z + (1.0 - k.z)*smoothstep(0.66, 0.80, prN(p*0.11)*0.65 + prN(p*0.45)*0.35 + (z.a - t.a)*0.16);",                          // goly grunt miedzy kepami
+        "      float go = k.z + (1.0 - k.z)*smoothstep(0.66, 0.80, prN(p*0.11)*0.65 + prN(p*0.45)*0.35 + (z.a - t.a)*0.16); go = mix(go, go*0.10, prPL(p)*(1.0 - 0.6*smoothstep(0.25, 0.40, (c0.r + c0.g + c0.b)/3.0)));",                          // goly grunt miedzy kepami
         "      vec3 zi = mix(vec3(0.150, 0.112, 0.072), mix(vec3(0.37, 0.285, 0.175), c0*1.15, 0.55), k.z);",
         "      vec3 o = mix(prTrawa(p, c0, k)*(t.rgb*t.rgb)*vec3(5.6, 4.6, 7.6), zi*(z.rgb*z.rgb)*4.9, go); prHh = mix(t.a, z.a, go);",
         "      o = mix(o, mix(vec3(0.25, 0.24, 0.225), c0*1.3, 0.35)*(s.rgb*s.rgb)*3.9, sk); prHh = mix(prHh, s.a*3.0, sk);",
@@ -63386,8 +63468,8 @@ var MARS_DATA = {
     var cv = document.createElement("canvas"); cv.width = 256; cv.height = 128; var c = cv.getContext("2d"); c.fillStyle = "#000"; c.fillRect(0, 0, 256, 128); c.fillStyle = "#fff"; c.font = "900 118px 'Arial Narrow',Arial,sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("09", 64, 70, 104); c.fillText("27", 192, 70, 104);
     var tN = new THREE.CanvasTexture(cv); tN.anisotropy = 8;
     mG = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, metalness: 0, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }); mG.extensions = { derivatives: true };
-    mG.onBeforeCompile = function(sh){ sh.uniforms.tNum = { value: tN }; sh.vertexShader = "attribute vec4 aL; attribute vec2 aH; varying vec4 vL; varying vec2 vH;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vL = aL; vH = aH;");
-      sh.fragmentShader = ["uniform sampler2D tNum; varying vec4 vL; varying vec2 vH; float gR; float lH(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x*p.y); } float lN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0 - 2.0*f); return mix(mix(lH(i), lH(i+vec2(1,0)), f.x), mix(lH(i+vec2(0,1)), lH(i+vec2(1,1)), f.x), f.y); }",
+    mG.onBeforeCompile = function(sh){ sh.uniforms.tNum = { value: tN }; sh.vertexShader = "attribute vec4 aL; attribute vec2 aH; attribute vec4 aK; varying vec4 vL; varying vec2 vH; varying vec4 vK;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vL = aL; vH = aH; vK = aK;");
+      sh.fragmentShader = ["uniform sampler2D tNum; varying vec4 vL; varying vec2 vH; varying vec4 vK; float gR; float lH(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x*p.y); } float lN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0 - 2.0*f); return mix(mix(lH(i), lH(i+vec2(1,0)), f.x), mix(lH(i+vec2(0,1)), lH(i+vec2(1,1)), f.x), f.y); }",
         "float ln(float d, float w, float a){ return clamp((w - abs(d))/a + 0.5, 0.0, 1.0); }",
         "vec3 lotGrunt(){ vec2 p = vL.xy; float hx = vH.x, hw = vH.y, a = max(max(fwidth(p.x), fwidth(p.y)), 1e-4), dl = 1.0 - smoothstep(0.03, 0.25, a), ax = abs(p.x), n = lN(p*0.35), n2 = lN(p*2.3), z = lN(p*38.0); vec3 k; gR = 0.92;",
         "  if(vL.z > 0.5){ k = vec3(0.066, 0.067, 0.070)*(0.82 + 0.30*n + 0.18*n2)*mix(1.0, 0.72 + 0.56*z, dl); gR = 0.86;",                                          // pas: asfalt
@@ -63398,7 +63480,7 @@ var MARS_DATA = {
         "    b = max(b, ln(ax - hx + 0.45, 0.16, a)*step(abs(p.y), hw - 0.3)); b = max(b, ln(ax - hx + 12.5, 1.5, a)*ln(abs(p.y) - 1.9, 0.5, a));",
         "    vec2 q = vec2(p.y*sign(p.x), (hx - 5.0 - ax)); q.x *= 1.0; if(abs(q.x) < 1.7 && q.y > 0.0 && q.y < 2.9){ vec2 uv = vec2(q.x/3.4 + 0.5, 1.0 - q.y/2.9); uv = vec2(uv.x*0.5 + (p.x > 0.0 ? 0.5 : 0.0), 1.0 - uv.y); b = max(b, texture2D(tNum, vec2(p.x > 0.0 ? 1.5 - uv.x : 0.5 - uv.x, uv.y)).r); }",
         "    b *= 0.62 + 0.38*smoothstep(0.25, 0.6, lN(p*3.1)*0.6 + z*0.4); k = mix(k, vec3(0.62), b*(1.0 - 0.55*clamp(gu, 0.0, 1.0))); gR = mix(gR, 0.6, b); }",
-        "  else { float pz = p.y - hw, be = max(step(1.0, pz)*step(p.x, -hx + 15.0), 0.0); be = max(be, ln(p.y - hw - 3.0, 1.7, a)*step(ax, hx)); be = max(be, ln(ax - hx + 4.0, 1.7, a)*step(hw - 0.2, p.y)*step(p.y, hw + 3.0)); be = max(be, ln(p.x + hx - 9.5, 3.4, a)*step(p.y, -hw + 0.2)*step(-hw - 6.4, p.y));",
+        "  else { vec2 o = p; p = vec2((p.x - vK.x)*vK.y - hx, p.y*vK.y); vec2 hh = vec2((o.x - vK.z)*vK.w, o.y*vK.w); float pz = p.y - hw, be = step(1.0, pz)*step(abs(p.x + hx), 13.0)*step(0.5, abs(vK.y)); be = max(be, ln(p.y - hw - 3.0, 1.7, a)*step(ax, hx)); be = max(be, ln(ax - hx + 4.0, 1.7, a)*step(hw - 0.2, p.y)*step(p.y, hw + 3.0)); be = max(be, ln(hh.x, 3.4, a)*step(hh.y, -hw + 0.2)*step(-hw - 6.4, hh.y));",
         "    vec3 tr = mix(vec3(0.060, 0.105, 0.028), vec3(0.135, 0.130, 0.052), smoothstep(0.35, 0.75, n*0.7 + n2*0.3))*(0.75 + 0.5*lN(p*9.0))*mix(1.0, 0.65 + 0.7*z, dl); tr *= 0.93 + 0.14*step(0.5, fract(p.y/3.0));",                                   // koszona trawa w pasy
         "    vec2 s = fract(p/3.75)*3.75; float f = max(ln(min(s.x, 3.75 - s.x), 0.018, a), ln(min(s.y, 3.75 - s.y), 0.018, a)), pl = lH(floor(p/3.75)); vec3 bt = vec3(0.27, 0.265, 0.25)*(0.86 + 0.16*pl + 0.16*n2)*mix(1.0, 0.86 + 0.28*z, dl); bt *= 1.0 - 0.55*f*dl; bt *= 1.0 - 0.35*smoothstep(0.62, 0.80, lN(p*0.9 + 7.0));",
         "    float zo = ln(p.y - hw - 3.0, 0.075, a)*step(ax, hx - 3.9); zo = max(zo, ln(ax - hx + 4.0, 0.075, a)*step(hw + 0.4, p.y)*step(p.y, hw + 3.05)); zo = max(zo, ln(fract((p.x + hx + 6.0)/6.0)*6.0 - 3.0, 0.065, a)*step(p.x, -hx + 12.0)*step(hw + 3.0, p.y)*step(p.y, hw + 5.6)); zo = max(zo, ln(p.y - hw - 1.15, 0.07, a)*ln(ax - hx + 4.0, 1.6, a)*step(0.4, fract(p.x*1.6)));",
@@ -63406,16 +63488,39 @@ var MARS_DATA = {
         "  return k; }"].join("\n") + "\n" + sh.fragmentShader.replace("#include <color_fragment>", "diffuseColor.rgb = lotGrunt();").replace("#include <roughnessmap_fragment>", "float roughnessFactor = gR;"); };
     mG.customProgramCacheKey = function(){ return "lotGrunt"; };
   }
-  L.buduj = function(sc, a, cy){
-    material(); var hx = a.hx, hw = a.hz - 1, pad = a.pad != null ? a.pad : 13, X = hx + pad, Z = a.hz + pad, p = [], l = [], h = [], ix = [], nn = [];
-    function pl(x0, x1, z0, z1, y, rodz, dol, sk){ function q(A){ var o = p.length/3; A.forEach(function(v){ p.push(v[0], v[1], v[2]); l.push(v[0], v[2], rodz, 0); h.push(hx, hw); }); ix.push(o, o+1, o+2, o, o+2, o+3); }
+  // Budynki nie staja na jezdni: terminal, wieza i hangar osobno szukaja wolnego miejsca przy pasie (kazdy takze po
+  // drugiej stronie, obrocony frontem do pasa), a gdy drogi zajmuja cala plyte - obok lotniska.
+  // [srodek x wzgledem -hx, polowa szerokosci, z od, z do, kola kolizji [x, z, r]]
+  var CZ = { T: [0, 8.9, 2.2, 14.6, [[-3.6,10,3.7],[3.6,10,3.7]]], W: [2, 2.5, -11.6, -6.4, [[0,-9,1.9]]], H: [9.5, 4.2, -13.6, -7.4, [[0,-10.5,3.4]]] }, czesci = null;
+  function podziel(g){ var P = g.attributes.position, I = g.index, n = I ? I.count : P.count, G = { T: [], W: [], H: [] }, k, w = {};
+    for(var i=0;i<n;i+=3){ var a = I ? I.getX(i) : i, b = I ? I.getX(i+1) : i+1, c = I ? I.getX(i+2) : i+2, z = (P.getZ(a)+P.getZ(b)+P.getZ(c))/3, x = (P.getX(a)+P.getX(b)+P.getX(c))/3; k = z > 0 ? "T" : x < 5.2 ? "W" : "H"; G[k].push(a, b, c); }
+    for(k in G){ var h = w[k] = new THREE.BufferGeometry(), ma = new Map(), ko = []; G[k] = G[k].map(function(v){ if(!ma.has(v)){ ma.set(v, ko.length); ko.push(v); } return ma.get(v); });
+      for(var at in g.attributes){ var A = g.attributes[at], s = A.itemSize, T = new A.array.constructor(ko.length*s); for(i=0;i<ko.length;i++) for(var q=0;q<s;q++) T[i*s+q] = A.array[ko[i]*s+q]; if(at === "position") for(i=0;i<ko.length;i++) T[i*3] -= CZ[k][0]; h.setAttribute(at, new THREE.BufferAttribute(T, s, A.normalized)); } h.setIndex(G[k]); h.computeBoundingSphere(); }
+    return w; }
+  function miejsce(k, a, D, Q, zaj){ var c = CZ[k], hx = a.hx, best = null, bm = -99;
+    function luz(X, Z, f, z0, z1){ var m = 99; for(var i=0;i<5;i++) for(var j=0;j<4;j++){ m = Math.min(m, D(X+(i/2-1)*c[1]*f, Z+(z0+(z1-z0)*j/3)*f)); if(m <= 0) return m; } return m; }
+    function wolne(x, f){ var s = f*(c[2] > 0 ? 1 : -1); return zaj.every(function(q){ return q.s !== s || Math.abs(q.x-x) > q.w+c[1]+0.6; }); }   // s = strona pasa
+    var x0 = -hx+c[0], L0 = []; [1,-1].forEach(function(f){ for(var x=-hx-3;x<=hx+3;x+=1) L0.push([Math.abs(x*f-x0)+(f < 0 ? 6 : 0), x, f]); }); L0.push([-1, x0, 1]); L0.sort(function(p, q){ return p[0]-q[0]; });
+    for(var i=0;i<L0.length;i++){ var x = L0[i][1], f = L0[i][2]; if(!wolne(x, f)) continue; var m = luz(a.x+x, a.z, f, c[2], c[3]); if(m > 0.6){ return { x: x, z: 0, f: f }; } if(m > bm){ bm = m; best = { x: x, z: 0, f: f }; } }
+    // obok lotniska, na wlasnym poziomie gruntu
+    var S = window.__stacje || [], g = c[3]-c[2]; for(var dz=2;dz<=70;dz+=4) for(i=0;i<L0.length;i+=2){ x = L0[i][1]*1.6; f = L0[i][2]; if(!wolne(x, f)) continue; var Z = dz*f*(c[2] > 0 ? 1 : -1), zs = a.z+Z+(c[2]+c[3])/2*f; if(luz(a.x+x, a.z+Z, f, c[2], c[3]) <= 0.6) continue;
+      if(S.some(function(s){ return Math.abs(s.x-a.x-x) < 12+c[1] && Math.abs(s.z-zs) < 10+g/2; })) continue; if(!Q.lad(a.x+x, zs)) continue; var h = [Q.y(a.x+x, zs), Q.y(a.x+x-c[1], zs-g/2), Q.y(a.x+x+c[1], zs+g/2), Q.y(a.x+x-c[1], zs+g/2), Q.y(a.x+x+c[1], zs-g/2)]; if(Math.max.apply(0, h)-Math.min.apply(0, h) > 1.4) continue;
+      return { x: x, z: Z, f: f, y: Math.max.apply(0, h) }; }
+    L.zle.push([k, Math.round(a.x), Math.round(a.z), +bm.toFixed(1)]); return bm > -1 ? best : null; }
+  L.zle = [];
+  L.buduj = function(sc, a, cy, D, Q){
+    material(); var W0 = {}, zaj = []; D = D || function(){ return 99; }; Q = Q || { y: function(){ return cy; }, lad: function(){ return true; } };
+    ["T","H","W"].forEach(function(k){ var m = W0[k] = miejsce(k, a, D, Q, zaj); if(m) zaj.push({ x: m.x, w: CZ[k][1], s: m.f*(k === "T" ? 1 : -1) }); }); var kT = W0.T && !W0.T.z ? W0.T : { x: 0, f: 0 }, kH = W0.H && !W0.H.z ? W0.H : { x: 9999, f: 1 }; var hx = a.hx, hw = a.hz - 1, pad = a.pad != null ? a.pad : 13, X = hx + pad, Z = a.hz + pad, p = [], l = [], h = [], ix = [], nn = [], kk = [];
+    function pl(x0, x1, z0, z1, y, rodz, dol, sk){ function q(A){ var o = p.length/3; A.forEach(function(v){ p.push(v[0], v[1], v[2]); l.push(v[0], v[2], rodz, 0); h.push(hx, hw); kk.push(kT.x, kT.f, kH.x, kH.f); }); ix.push(o, o+1, o+2, o, o+2, o+3); }
       var N = 8; for(var i=0;i<N;i++){ var u = x0+(x1-x0)*i/N, w = x0+(x1-x0)*(i+1)/N; q([[u,y,z1],[w,y,z1],[w,y,z0],[u,y,z0]]); for(var t=0;t<4;t++) nn.push(0,1,0); }
       [[[x0,z1],[x1,z1],0,1],[[x1,z0],[x0,z0],0,-1],[[x1,z1],[x1,z0],1,0],[[x0,z0],[x0,z1],-1,0]].forEach(function(e){ var ox = function(v){ return v + Math.sign(v)*sk; }; q([[ox(e[0][0]),y-dol,ox(e[0][1])],[ox(e[1][0]),y-dol,ox(e[1][1])],[e[1][0],y,e[1][1]],[e[0][0],y,e[0][1]]]); for(var t=0;t<4;t++) nn.push(e[2]*0.55,0.83,e[3]*0.55); }); }
     pl(-X, X, -Z, Z, 0.06, 0, 9, 13); pl(-hx, hx, -hw, hw, 0.22, 1, 0.3, 0);
-    var g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(p, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(nn, 3)); g.setAttribute("aL", new THREE.Float32BufferAttribute(l, 4)); g.setAttribute("aH", new THREE.Float32BufferAttribute(h, 2)); g.setIndex(ix);
+    var g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(p, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(nn, 3)); g.setAttribute("aL", new THREE.Float32BufferAttribute(l, 4)); g.setAttribute("aH", new THREE.Float32BufferAttribute(h, 2)); g.setAttribute("aK", new THREE.Float32BufferAttribute(kk, 4)); g.setIndex(ix);
     var m = new THREE.Mesh(g, mG); m.receiveShadow = true; m.position.set(a.x, cy, a.z); sc.add(m);
-    var w = budynki(), b = new THREE.Mesh(w.geometry, w.material); b.name = "lotBud"; b.userData._fasada = 1; b.castShadow = b.receiveShadow = true; b.position.set(a.x - hx, cy, a.z); sc.add(b);
-    var s = new THREE.Mesh(swiatlaPasa(hx, hw), mB); s.position.set(a.x, cy, a.z); sc.add(s); L.n++;
+    var w = budynki(), kol = []; if(!czesci) czesci = podziel(w.geometry);
+    ["T","W","H"].forEach(function(k){ var m = W0[k]; if(!m) return; var b = new THREE.Mesh(czesci[k], w.material); b.name = "lotBud"; b.userData._fasada = 1; b.castShadow = b.receiveShadow = true; b.position.set(a.x+m.x, m.y != null ? m.y+0.12 : cy, a.z+m.z); if(m.f < 0) b.rotation.y = Math.PI; sc.add(b);
+      CZ[k][4].forEach(function(q){ kol.push({ x: a.x+m.x+q[0]*m.f, z: a.z+m.z+q[1]*m.f, r: q[2], _lot: 1 }); }); });
+    var s = new THREE.Mesh(swiatlaPasa(hx, hw), mB); s.position.set(a.x, cy, a.z); sc.add(s); L.n++; return kol;
   };
   setInterval(function(){ if(L.matS && window.__grafika) L.matS.value = window.__grafika.noc; }, 500);
 })();
@@ -66590,6 +66695,87 @@ S.plat(16, 30, function(u, v){ var a = (v-0.5)*4.1+PI, h = u*4.9, R = h < 1.45 ?
   czekaj();
 })();
 // ==== KONIEC ZABYTKI2 ====
+</script>
+<script>
+// ==== MODUL GRUPA START ====
+// Wydarzenia grupy: SYLWESTER w Zawoi i JARMARKI. Zaproszenie w formie karty z grupy (klawisz Y albo klikniecie),
+// kolejne przystanki ze slupem swiatla, strzalka i odlegloscia, a w Zawoi odliczanie i fajerwerki o polnocy.
+(function(){
+  "use strict";
+  var TH = window.THREE, ev = function(k){ try{ return window.__ev(k); }catch(e){ return null; } }, G = window.__grupa = { akt: null, i: 0, zrob: {}, zapr: 0, fw: null }, el = null, slup = null, last = 0, zapT = 45, ktore = 0;
+  var MIS = [
+    { id: "SYL", n: "SYLWESTER W ZAWOI", kr: "2026/2027 · Zawoja pod Babią Górą", zap: ["Radek SZEF", "Seba, pakuj wóz. Sylwester sam się nie zrobi."], nagr: 5000, kol: "#ff5fae", P: [
+      { x: 16, z: 91, r: 13, t: "Zbiórka pod LOMObarem", d: [["radek", "Wszyscy są? To znaczy ty, ja i termometr?"], ["seba", "Dawid dojdzie. Jak dojdzie."], ["radek", "Dobra. Najpierw zakupy, potem góry."]] },
+      { x: 50.5, z: 137.5, r: 13, t: "Kraków: zakupy na jarmarku", d: [["seba", "Biorę oscypki, zimne ognie i trzy paczki fajek."], ["radek", "A sałatka jarzynowa? Bez sałatki nie ma Sylwestra."], ["seba", "Sałatka jedzie z przodu. Ty z tyłu."]] },
+      { x: 25.5, z: 131.5, r: 13, t: "Zawoja: melduj się w pensjonacie", d: [["radek", "Ciśnienie spada, humor rośnie. Jesteśmy, mordo!"], ["seba", "Ognisko płonie, głośniki podpięte. Za chwilę północ!"]], fin: "polnoc" }] },
+    { id: "JAR", n: "JARMARKI 2026", kr: "LOMObar, Kraków, Wrocław · wróć do 19:30", zap: ["Radek SZEF", "Jarmarki! Ale najpierw LOMObar, to jest święta kolejność."], nagr: 3500, kol: "#ffc24a", limit: 210, P: [
+      { x: 16, z: 91, r: 13, t: "Najpierw LOMObar", d: [["radek", "Jeden kebab na drogę. Pół metra, żeby nie zgłodnieć."], ["seba", "O 19:30 masz być w domu. Zegar tyka, Radek!"]], start: 1 },
+      { x: 50.5, z: 137.5, r: 13, t: "Jarmark w Krakowie", d: [["seba", "Grzaniec bezalkoholowy, bo ja prowadzę."], ["radek", "Piernik twardszy niż serce Draba. Biorę dwa."]] },
+      { x: -83.5, z: 74, r: 13, t: "Jarmark we Wrocławiu", d: [["radek", "Karuzela, bombki, krasnale. Jest klimat."], ["seba", "Krasnal ma lepszą czapkę ode mnie. Jedziemy, bo czas!"]] },
+      { x: 16, z: 91, r: 13, t: "Odwieź Radka przed 19:30", d: [["radek", "Zdążyliśmy! Mapa pogody na jutro uratowana."], ["seba", "Najlepszy szofer grupy, mordo."]], fin: "jarmark" }] }];
+  G.MIS = MIS;
+  function styl(){ var s = document.createElement("style"); s.textContent =
+    "#grKarta{position:fixed;left:50%;top:64px;transform:translate(-50%,-14px);z-index:26;min-width:min(360px,86vw);max-width:min(460px,92vw);padding:11px 15px 12px;border-radius:14px;background:rgba(18,12,30,.90);border:1.5px solid var(--k,#ff5fae);box-shadow:0 8px 30px rgba(0,0,0,.45);color:#fff;font:500 14px/1.35 system-ui,Arial,sans-serif;opacity:0;pointer-events:none;transition:opacity .35s,transform .35s;cursor:pointer;user-select:none}#grKarta.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}" +
+    "#grKarta .g{font:800 10px/1 system-ui;letter-spacing:.14em;color:var(--k);margin-bottom:6px}#grKarta .t{font:italic 900 19px/1.1 Impact,'Arial Narrow',Arial,sans-serif;letter-spacing:.03em}#grKarta .o{opacity:.8;font-size:12.5px;margin:2px 0 7px}#grKarta .b{display:flex;gap:8px;margin-top:9px}#grKarta button{flex:1;border:0;border-radius:9px;padding:8px 6px;font:800 13px system-ui;cursor:pointer;background:var(--k);color:#1a0a1e}#grKarta button.n{background:rgba(255,255,255,.14);color:#fff;flex:.55}" +
+    "#grCel{position:fixed;left:50%;top:62px;transform:translateX(-50%);z-index:24;display:none;align-items:center;gap:10px;padding:6px 14px 6px 8px;border-radius:22px;background:rgba(18,12,30,.80);border:1px solid var(--k,#ff5fae);color:#fff;font:700 13px system-ui,Arial,sans-serif;pointer-events:none;white-space:nowrap;max-width:92vw}#grCel.on{display:flex}#grCel i{display:inline-block;width:0;height:0;border:7px solid transparent;border-bottom:15px solid var(--k);border-top:0;margin:0 4px}#grCel b{color:var(--k)}" +
+    "#grLicz{position:fixed;inset:0;z-index:39;display:none;align-items:center;justify-content:center;text-align:center;pointer-events:none;font:italic 900 min(30vw,260px)/1 Impact,'Arial Narrow',Arial,sans-serif;color:#fff;text-shadow:6px 6px 0 #ff2e88,0 0 40px rgba(255,46,136,.8)}#grLicz.on{display:flex}#grLicz.m{font-size:min(9vw,92px)}";
+    document.head.appendChild(s); el = {}; ["grKarta", "grCel", "grLicz"].forEach(function(id){ var d = document.createElement("div"); d.id = id; document.body.appendChild(d); el[id] = d; });
+    el.grKarta.addEventListener("click", function(e){ if(e.target.className === "n") odrzuc(); else start(MIS[ktore]); }); }
+  function esc(s){ return String(s).replace(/[&<>]/g, function(c){ return { "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]; }); }
+  function gra(){ return ev("state") === "play" && !ev("VC.koniec") && ev("typeof moonSceneOn!=='undefined'&&moonSceneOn") !== true && !(window.__grafika && window.__grafika.planeta) && !ev("typeof STS!=='undefined'&&STS.active"); }
+  function toast(t, k){ window.__grT = [t, k]; ev("toast(window.__grT[0], window.__grT[1])"); }
+  function mow(L){ L.forEach(function(q, i){ setTimeout(function(){ window.__grS = q; ev("say(window.__grS[0], window.__grS[1], true)"); }, 300 + i*3300); }); }
+  function karta(m){ el.grKarta.style.setProperty("--k", m.kol); el.grKarta.innerHTML = '<div class="g">WAŻNE INFORMACJE · NOWE WYDARZENIE</div><div class="t">' + esc(m.n) + '</div><div class="o">' + esc(m.kr) + '</div><div><b>' + esc(m.zap[0]) + ":</b> " + esc(m.zap[1]) + '</div><div class="b"><button class="t2">JADĘ' + (document.body.classList.contains("dotyk") ? "" : " [Y]") + '</button><button class="n">Później</button></div>'; el.grKarta.classList.add("on"); G.zapr = 14; }
+  function odrzuc(){ el.grKarta.classList.remove("on"); G.zapr = 0; zapT = 240; ktore = (ktore + 1) % MIS.length; }
+  function zapros(k){ if(k != null) ktore = k; for(var i=0;i<MIS.length && G.zrob[MIS[ktore].id] && k == null;i++) ktore = (ktore + 1) % MIS.length; karta(MIS[ktore]); }
+  G.zapros = zapros;
+  function start(m){ el.grKarta.classList.remove("on"); G.zapr = 0; G.akt = m; G.i = 0; G.czas = 0; G.zegar = 0; toast(m.n + " · " + m.P[0].t, "hajs"); ev("beep(740,.18,'sine',.16)"); postaw(); }
+  G.start = function(id){ start(MIS.filter(function(m){ return m.id === id; })[0]); };
+  function koniec(){ G.akt = null; el.grCel.classList.remove("on"); if(slup) slup.visible = false; zapT = 200; ktore = (ktore + 1) % MIS.length; }
+  // slup swiatla nad celem
+  function postaw(){ var p = G.akt.P[G.i], sc = ev("scene"), y = ev("groundY")(p.x, p.z); if(slup){ sc.remove(slup); slup = null; }
+    var c = document.createElement("canvas"); c.width = 4; c.height = 128; var x = c.getContext("2d"), g = x.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, "rgba(255,255,255,0)"); g.addColorStop(1, "rgba(255,255,255,.62)"); x.fillStyle = g; x.fillRect(0, 0, 4, 128);
+    slup = new TH.Group(); slup.position.set(p.x, y, p.z); var m = new TH.Mesh(new TH.CylinderGeometry(3.6, 3.6, 26, 40, 1, true), new TH.MeshBasicMaterial({ color: G.akt.kol, map: new TH.CanvasTexture(c), transparent: true, side: TH.DoubleSide, depthWrite: false, blending: TH.AdditiveBlending })); m.position.y = 13; m.userData._fasada = 1; slup.add(m);
+    var o = new TH.Mesh(new TH.TorusGeometry(3.6, 0.10, 8, 56), new TH.MeshBasicMaterial({ color: G.akt.kol, transparent: true, opacity: 0.9 })); o.rotation.x = Math.PI/2; o.position.y = 0.22; slup.add(o); slup.userData._zabOK = 1; ev("geoAttachRender")(slup); sc.add(slup); }
+  function przystanek(){ var m = G.akt, p = m.P[G.i]; mow(p.d); ev("beep(980,.2,'sine',.2)"); if(p.start) G.czas = m.limit; if(p.fin){ G.zrob[m.id] = 1; if(slup) slup.visible = false; el.grCel.classList.remove("on"); G.akt = null; if(p.fin === "polnoc") polnoc(m); else wygrana(m, "Jarmarki zaliczone"); return; }
+    G.i++; toast("Następny cel: " + m.P[G.i].t, "hajs"); postaw(); }
+  function wygrana(m, t){ window.__grN = m.nagr; ev("hajs+=window.__grN"); toast(t + "! +" + m.nagr + " zł", "hajs"); ev("typeof onHajsCheck==='function'&&hajs>=GOAL&&onHajsCheck(hajs)"); koniec(); }
+  // ---- polnoc w Zawoi: zegar swiata staje na 31.12.2026, 23:59:49 (prawdziwe Slonce jest wtedy pod horyzontem)
+  function polnoc(m){ var D = window.__doba, off0 = D ? D.off : 0, w0 = D ? D.warp : 1; G.pol = 1; setTimeout(function(){
+      if(D){ D.warp = 1; D.off = Date.UTC(2026, 11, 31, 22, 59, 49) - Date.now(); } var n = 10, L = el.grLicz; L.className = "on";
+      var t = setInterval(function(){ if(n > 0){ L.textContent = n--; ev("beep(520,.12,'square',.14)"); return; } clearInterval(t); L.className = "on m"; L.textContent = "SZCZĘŚLIWEGO NOWEGO ROKU 2027, MORDO!"; ev("beep(1040,.7,'sine',.3)"); fajerwerki(38); mow([["radek", "Sto lat, grupko! W tym roku kupujemy busa!"], ["seba", "Pierwszy tekst roku: ILLLEEE?! No ile tego busa?"], ["radek", "Drab siedzi sam w Brwinowie. A my mamy Zawoję."]]);
+        setTimeout(function(){ L.className = ""; }, 6500); setTimeout(function(){ wygrana(m, "Sylwester w Zawoi zaliczony"); }, 11000); setTimeout(function(){ if(D){ D.off = off0; D.warp = w0; } G.pol = 0; }, 46000); }, 1000); }, 7200); }
+  // ---- fajerwerki: rakieta, potem kula iskier z grawitacja i oporem; huk spozniony o droge dzwieku
+  var MAXI = 5200, _t0 = 0;
+  function fajerwerki(s){ if(G.fw) return; var sc = ev("scene"), PP = ev("missionPos()"), y = ev("groundY")(PP.x, PP.z), c0 = ev("camera"), W = ev("geoUnwrap")(c0.position.x, c0.position.y, c0.position.z, PP.x), kx = PP.x - W.x, kz = PP.z - W.z, kl = Math.hypot(kx, kz) || 1, Z = { x: PP.x + kx/kl*85, z: PP.z + kz/kl*85 }, g = new TH.BufferGeometry(), P = new Float32Array(MAXI*3), C = new Float32Array(MAXI*4), i; for(i=0;i<MAXI;i++) P[i*3+1] = -500;
+    g.setAttribute("position", new TH.BufferAttribute(P, 3)); g.setAttribute("kol", new TH.BufferAttribute(C, 4)); g.boundingSphere = new TH.Sphere(new TH.Vector3(0, 30, 0), 120);
+    var M = new TH.ShaderMaterial({ transparent: true, depthWrite: false, blending: TH.AdditiveBlending, vertexShader: "attribute vec4 kol; varying vec4 vK; void main(){ vK = kol; vec4 m = modelViewMatrix*vec4(position, 1.0); gl_PointSize = clamp(980.0/max(1.0, -m.z)*(0.35 + 0.65*kol.a), 1.5, 22.0); gl_Position = projectionMatrix*m; }", fragmentShader: "varying vec4 vK; void main(){ float d = length(gl_PointCoord - 0.5)*2.0, a = pow(max(0.0, 1.0 - d), 1.8)*vK.a; if(a < 0.004) discard; gl_FragColor = vec4(mix(vK.rgb, vec3(1.0), pow(max(0.0, 1.0 - d*2.2), 2.0))*2.2*a, a); }" });
+    var o = new TH.Points(g, M), gr = new TH.Group(); o.frustumCulled = false; gr.position.set(Z.x, y, Z.z); gr.add(o); gr.userData._zabOK = 1; ev("geoAttachRender")(gr); sc.add(gr);
+    var sw = new TH.PointLight(0xffffff, 0, 90, 1.6); sw.position.set(0, 24, 8); gr.add(sw); G.fw = { gr: gr, g: g, P: P, C: C, V: new Float32Array(MAXI*3), T: new Float32Array(MAXI), Z: new Float32Array(MAXI), K: new Float32Array(MAXI*3), n: 0, R: [], kon: performance.now() + s*1000, nast: 0, sw: sw }; _t0 = performance.now(); requestAnimationFrame(klatka); }
+  var KOL = [[1,.25,.45],[1,.75,.2],[.3,.75,1],[.35,1,.5],[.85,.45,1],[1,.95,.8]];
+  function iskra(F, x, y, z, vx, vy, vz, zy, k){ var i = F.n; F.n = (F.n + 1) % MAXI; F.P[i*3] = x; F.P[i*3+1] = y; F.P[i*3+2] = z; F.V[i*3] = vx; F.V[i*3+1] = vy; F.V[i*3+2] = vz; F.T[i] = F.Z[i] = zy; F.K[i*3] = k[0]; F.K[i*3+1] = k[1]; F.K[i*3+2] = k[2]; }
+  function wybuch(F, r){ var k = KOL[Math.random()*KOL.length|0], k2 = KOL[Math.random()*KOL.length|0], n = 260, v = 11 + Math.random()*6, ty = Math.random(); for(var i=0;i<n;i++){ var u = Math.random()*2 - 1, a = Math.random()*6.283, s = Math.sqrt(1 - u*u), w = ty < 0.25 ? v : v*(0.55 + 0.45*Math.random()); if(ty > 0.8) u *= 0.12; iskra(F, r.x, r.y, r.z, Math.cos(a)*s*w, u*w, Math.sin(a)*s*w, 1.5 + Math.random()*1.1, i % 3 ? k : k2); }
+    F.sw.color.setRGB(k[0], k[1], k[2]); F.sw.position.set(r.x, r.y, r.z); F.bl = 1; setTimeout(function(){ ev("typeof vcSzum==='function'&&vcSzum(0.5,150,1.0,0.6,0.35,0,'lowpass')"); }, 130); }
+  function klatka(){ var F = G.fw; if(!F) return; var t = performance.now(), dt = Math.min(0.05, (t - _t0)/1000); _t0 = t;
+    if(t < F.kon && t > F.nast){ F.nast = t + 260 + Math.random()*620; F.R.push({ x: (Math.random() - 0.5)*66, y: 0.5, z: (Math.random() - 0.5)*26, vx: (Math.random() - 0.5)*3, vy: 19 + Math.random()*7.5, t: 0.95 + Math.random()*0.35 }); }
+    for(var i=F.R.length-1;i>=0;i--){ var r = F.R[i]; r.t -= dt; r.vy -= 9.8*dt; r.x += r.vx*dt; r.y += r.vy*dt; iskra(F, r.x, r.y, r.z, 0, -2, 0, 0.35, [1, .8, .45]); if(r.t <= 0){ F.R.splice(i, 1); wybuch(F, r); } }
+    var op = Math.exp(-1.35*dt), zyje = 0; for(i=0;i<MAXI;i++){ if(F.T[i] <= 0){ F.C[i*4+3] = 0; continue; } zyje++; F.T[i] -= dt; var j = i*3; F.V[j] *= op; F.V[j+1] = F.V[j+1]*op - 3.6*dt; F.V[j+2] *= op; F.P[j] += F.V[j]*dt; F.P[j+1] += F.V[j+1]*dt; F.P[j+2] += F.V[j+2]*dt; var a = Math.max(0, F.T[i]/F.Z[i]); F.C[i*4] = F.K[j]; F.C[i*4+1] = F.K[j+1]; F.C[i*4+2] = F.K[j+2]; F.C[i*4+3] = a*(a < 0.45 ? 0.55 + 0.45*Math.random() : 1); if(F.T[i] <= 0) F.P[j+1] = -500; }
+    F.bl = (F.bl || 0)*Math.exp(-3.5*dt); F.sw.intensity = 5*F.bl; F.g.attributes.position.needsUpdate = true; F.g.attributes.kol.needsUpdate = true;
+    if(t > F.kon && !zyje && !F.R.length){ F.gr.parent.remove(F.gr); F.g.dispose(); G.fw = null; return; } requestAnimationFrame(klatka); }
+  G.fajerwerki = fajerwerki;
+  function takt(){ var t = performance.now(), dt = Math.min(0.5, (t - last)/1000); last = t; if(!el){ if(!window.THREE || !document.body) return; styl(); } if(!gra()){ el.grCel.classList.remove("on"); el.grKarta.classList.remove("on"); return; }
+    if(G.zapr > 0){ G.zapr -= dt; if(G.zapr <= 0) odrzuc(); } else if(!G.akt && !G.pol){ zapT -= dt; if(zapT <= 0) zapros(); }
+    if(!G.akt) return; var m = G.akt, p = m.P[G.i], P = ev("missionPos()"), v = ev("missionSpeed()"); if(!P) return; var dx = p.x - P.x, dz = p.z - P.z, d = Math.hypot(dx, dz);
+    if(m.limit && G.i > 0){ G.czas -= dt; if(G.czas <= 0){ toast("19:30 minęło. Radek wraca autobusem.", "bad"); mow([["radek", "Za późno, mordo. Ostatni autobus właśnie uciekł."]]); koniec(); return; } }
+    var cam = ev("camera"), kat = 0; if(cam){ var c = G._c || (G._c = new TH.Vector3()); var kom = ev("onFoot") ? ev("PZ.yaw") : null, hd = ev("carHead.heading"); kat = Math.atan2(dx, dz) - (kom != null && isFinite(kom) ? kom : hd); }
+    var k = el.grCel; k.style.setProperty("--k", m.kol); k.classList.toggle("on", !G.zapr); k.innerHTML = '<i style="transform:rotate(' + (-kat*57.3).toFixed(0) + 'deg)"></i><span>' + esc(p.t) + " · <b>" + (d > 14 ? (d*0.077*13).toFixed(0) + " km" : (v > 2.8 ? "zatrzymaj się" : "jesteś!")) + "</b>" + (m.limit && G.i > 0 ? " · ⏱ " + zeg(G.czas, m.limit) : "") + "</span>";
+    if(d < p.r && v < 2.8){ G.zegar += dt; if(G.zegar > 0.8){ G.zegar = 0; przystanek(); } } else G.zegar = 0; }
+  // czas misji pokazany jako godzina: koniec limitu = 19:30
+  function zeg(s, L){ var min = 19*60 + 30 - s/L*150; return Math.floor(min/60) + ":" + ("0" + Math.floor(min % 60)).slice(-2); }
+  window.addEventListener("keydown", function(e){ if(e.code !== "KeyY" || e.repeat || (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) || !el || !gra()) return; if(G.zapr > 0) start(MIS[ktore]); else if(!G.akt && !G.pol) zapros(); else if(G.akt){ toast(G.akt.n + " przerwana", "kebab"); koniec(); } });
+  setInterval(takt, 200);
+})();
+// ==== KONIEC GRUPY ====
 </script>
 </body>
 </html>
