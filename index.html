@@ -10925,48 +10925,6 @@ var ROADS_CROSS={"S1G":[[-3.0,125.2],[-6.0,143.9],[-7.8,144.2]],"S7G":[[30.5,137
     })();
     // KOLOSEUM - eliptyczny amfiteatr, 4 poziomy arkad
     /*ZAB2: kol*/
-    // LOTNISKO KATANIA-FONTANAROSSA - pas E-W u stop Etny
-    (function(){
-      var cx=AIRPORT_CT.x, cz=AIRPORT_CT.z, cy=AIRPORT_CT.y;
-      var apr=new THREE.Mesh(new THREE.PlaneGeometry(2*(AIRPORT_CT.hx+13), 2*(AIRPORT_CT.hz+13)),
-        new THREE.MeshStandardMaterial({color:0x4a6048, roughness:0.95, polygonOffset:true, polygonOffsetFactor:-1, polygonOffsetUnits:-1}));
-      apr.rotation.x=-Math.PI/2; apr.position.set(cx,cy+0.06,cz); scene.add(apr);
-      var run=new THREE.Mesh(new THREE.PlaneGeometry(2*AIRPORT_CT.hx,2*AIRPORT_CT.hz-2),
-        new THREE.MeshStandardMaterial({color:0x2e3138, roughness:0.92, polygonOffset:true, polygonOffsetFactor:-2, polygonOffsetUnits:-2}));
-      run.rotation.x=-Math.PI/2; run.position.set(cx,cy+0.22,cz); scene.add(run);
-      var dashMat=new THREE.MeshStandardMaterial({color:0xffffff, emissive:0x555555, emissiveIntensity:0.3, roughness:0.6});
-      var nD=17, imD=new THREE.InstancedMesh(new THREE.PlaneGeometry(2.6,0.6), dashMat, nD);
-      var dd=new THREE.Object3D();
-      for(var di4=0; di4<nD; di4++){ dd.rotation.set(-Math.PI/2,0,0); dd.position.set(cx-28+di4*3.5, cy+0.28, cz); dd.updateMatrix(); imD.setMatrixAt(di4, dd.matrix); }
-      scene.add(imD);
-      var thrMat=new THREE.MeshStandardMaterial({color:0xffffff, roughness:0.6});
-      [[cx-31,cz],[cx+31,cz]].forEach(function(p){
-        for(var tb2=-3;tb2<=3;tb2++){ var th4=new THREE.Mesh(new THREE.PlaneGeometry(3,0.8), thrMat);
-          th4.rotation.x=-Math.PI/2; th4.position.set(p[0],cy+0.30,p[1]+tb2*1.2); scene.add(th4); }
-      });
-      // wieza kontrolna
-      var tw2=new THREE.Mesh(new THREE.CylinderGeometry(1.1,1.4,11,12),
-        new THREE.MeshStandardMaterial({color:0xd8dce4, roughness:0.6}));
-      tw2.position.set(cx-11,cy+5.5,cz-9); scene.add(tw2);
-      buildings.push({x:cx-11,z:cz-9,r:1.7,_lot:1});
-      var tw2Top=new THREE.Mesh(new THREE.CylinderGeometry(2.3,2.3,2.2,12),
-        new THREE.MeshStandardMaterial({color:0x0a2a4a, roughness:0.15, metalness:0.6}));
-      tw2Top.position.set(cx-11,cy+12,cz-9); scene.add(tw2Top);
-      var tw2Roof=new THREE.Mesh(new THREE.ConeGeometry(2.5,1.3,12),
-        new THREE.MeshStandardMaterial({color:0x1a6a3a, roughness:0.7}));
-      tw2Roof.position.set(cx-11,cy+13.7,cz-9); scene.add(tw2Roof);
-      // terminal
-      var term2=new THREE.Mesh(new THREE.BoxGeometry(14,3.6,7),
-        new THREE.MeshStandardMaterial({color:0xe4e8ee, roughness:0.7}));
-      term2.position.set(cx-13,cy+1.8,cz+10); scene.add(term2);
-      buildings.push({x:cx-16.6,z:cz+10,r:3.7,_lot:1}); buildings.push({x:cx-9.4,z:cz+10,r:3.7,_lot:1});
-      // rekaw wiatrowy
-      var wsP2=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.07,4,6), new THREE.MeshStandardMaterial({color:0xcccccc}));
-      wsP2.position.set(cx+30,cy+2,cz+9); scene.add(wsP2);
-      var wsC2=new THREE.Mesh(new THREE.ConeGeometry(0.5,1.8,8), new THREE.MeshStandardMaterial({color:0xff5a2e, roughness:0.7}));
-      wsC2.rotation.z=Math.PI/2; wsC2.position.set(cx+31,cy+3.9,cz+9); scene.add(wsC2);
-      placeSign("CATANIA FONTANAROSSA", 0x0a1a3d, 0x9fd0ff, "lotnisko u stóp Etny", cx, cy+9, cz-11);
-    })();
     // ============ LOTNISKA GENERYCZNE (Azja Wsch. + USA/Alaska/Hawaje) - pas E-W ============
     // wspolny szablon budowy lotniska, zeby kazde nowe miasto mialo pas + wieze + terminal
     // bez powielania kilkudziesieciu linii kodu dla kazdego z osobna
@@ -10994,6 +10952,7 @@ var ROADS_CROSS={"S1G":[[-3.0,125.2],[-6.0,143.9],[-7.8,144.2]],"S7G":[[30.5,137
     }
     for(var wai2=0; wai2<WEST_AIRPORTS.length; wai2++){ var wap=WEST_AIRPORTS[wai2];
       buildAirport({x:wap.x,z:wap.z,y:wap.y||2,hx:wap.hx,hz:wap.hz}, wap.t, wap.s); }
+    buildAirport(AIRPORT_DON, "АЕРОПОРТ ДОНЕЦЬК", "ім. С. Прокоф'єва"); buildAirport(AIRPORT_CT, "CATANIA FONTANAROSSA", "lotnisko u stóp Etny");
     buildAirport(AIRPORT_GOH, "NUUK / GODTHÅB", "Grenlandia");
     if(typeof ID_AIRPORTS!=="undefined"){
       for(var ida=0; ida<ID_AIRPORTS.length; ida++){
@@ -13234,42 +13193,7 @@ var ROADS_CROSS={"S1G":[[-3.0,125.2],[-6.0,143.9],[-7.8,144.2]],"S7G":[[30.5,137
       placeSign("KORCZOWA - KRAKOVETS", 0x1a2a4d, 0x9fd0ff, "Rzeszów ⟷ Львів", bx, by+7, bz+8);
     })();
 
-    // ============ LOTNISKO DONIECK (im. S. Prokofiewa) - pas E-W ============
-    (function(){
-      var cx=AIRPORT_DON.x, cz=AIRPORT_DON.z, cy=AIRPORT_DON.y;
-      var apr=new THREE.Mesh(new THREE.PlaneGeometry(2*(AIRPORT_DON.hx+13), 2*(AIRPORT_DON.hz+13)),
-        new THREE.MeshStandardMaterial({color:0x4a5238, roughness:0.95, polygonOffset:true, polygonOffsetFactor:-1, polygonOffsetUnits:-1}));
-      apr.rotation.x=-Math.PI/2; apr.position.set(cx,cy+0.06,cz); scene.add(apr);
-      var run=new THREE.Mesh(new THREE.PlaneGeometry(60,11),
-        new THREE.MeshStandardMaterial({color:0x33343a, roughness:0.92, polygonOffset:true, polygonOffsetFactor:-2, polygonOffsetUnits:-2}));
-      run.rotation.x=-Math.PI/2; run.position.set(cx,cy+0.22,cz); scene.add(run);
-      var dashMat=new THREE.MeshStandardMaterial({color:0xffffff, emissive:0x555555, emissiveIntensity:0.3, roughness:0.6});
-      var nD=15, imD=new THREE.InstancedMesh(new THREE.PlaneGeometry(2.6,0.6), dashMat, nD);
-      var dd=new THREE.Object3D();
-      for(var di3=0; di3<nD; di3++){ dd.rotation.set(-Math.PI/2,0,0); dd.position.set(cx-28+di3*4, cy+0.28, cz); dd.updateMatrix(); imD.setMatrixAt(di3, dd.matrix); }
-      scene.add(imD);
-      var thrMat=new THREE.MeshStandardMaterial({color:0xffffff, roughness:0.6});
-      [[cx-29,cz],[cx+29,cz]].forEach(function(p){
-        for(var tb=-3;tb<=3;tb++){ var th3=new THREE.Mesh(new THREE.PlaneGeometry(3,0.8), thrMat);
-          th3.rotation.x=-Math.PI/2; th3.position.set(p[0],cy+0.30,p[1]+tb*1.2); scene.add(th3); }
-      });
-      // wieza (nadszarpnieta - bylo lotnisko) + terminal z ubytkami
-      var tw=new THREE.Mesh(new THREE.CylinderGeometry(1.0,1.3,9,12),
-        new THREE.MeshStandardMaterial({color:0xb8bcc4, roughness:0.85}));
-      tw.position.set(cx+8,cy+4.5,cz+11); tw.rotation.z=0.05; scene.add(tw);
-      buildings.push({x:cx+8,z:cz+11,r:1.6});
-      var twTop=new THREE.Mesh(new THREE.CylinderGeometry(2.0,2.0,1.8,12),
-        new THREE.MeshStandardMaterial({color:0x2a3040, roughness:0.4}));
-      twTop.position.set(cx+8,cy+9.9,cz+11); scene.add(twTop);
-      var term=new THREE.Mesh(new THREE.BoxGeometry(14,3.4,5),
-        new THREE.MeshStandardMaterial({color:0xc8ccd2, roughness:0.85}));
-      term.position.set(cx-6,cy+1.7,cz+12); scene.add(term);
-      buildings.push({x:cx-6,z:cz+12,r:6.0});
-      // ciemne "ubytki" na terminalu
-      for(var ub=0;ub<4;ub++){ var hole=new THREE.Mesh(new THREE.BoxGeometry(1.6,1.4,0.2), new THREE.MeshStandardMaterial({color:0x14161a}));
-        hole.position.set(cx-11+ub*3.4, cy+2.0, cz+9.4); scene.add(hole); }
-      placeSign("АЕРОПОРТ ДОНЕЦЬК", 0x1a1a2a, 0x9fd0ff, "ім. С. Прокоф'єва", cx, cy+8.5, cz-10);
-    })();
+    /*LOTNISKO-DON*/
 
     // BARIERKI DRIFTU na wegierskiej autostradzie M1 (misja Seby)
     (function(){
@@ -13569,7 +13493,7 @@ var ROADS_CROSS={"S1G":[[-3.0,125.2],[-6.0,143.9],[-7.8,144.2]],"S7G":[[30.5,137
         var pp = (typeof pjRadiowoz === "function") ? pjRadiowoz(PS.country, PS.color) : buildCar({ color:PS.color, police:true, driverHair:0x222, passHair:0x222 });
         addShadow(pp, 5.0); geoAttachRender(pp); scene.add(pp);
         var pcC=PS.at ? {x:PS.at[0], z:PS.at[1]} : (COUNTRY_CENTER[PS.country]||{x:0,z:0});   // USA: policja w konkretnych miastach
-        police.push({ obj:pp, x:pcC.x, z:pcC.z, heading:0, vel:new THREE.Vector3(), state:"patrol", target:new THREE.Vector2(), cd:0, hitcd:0, country:PS.country, home:(PS.at ? pcC : null) });
+        police.push({ obj:pp, x:pcC.x, z:pcC.z, heading:0, vel:new THREE.Vector3(), state:"patrol", target:new THREE.Vector2(), cd:0, hitcd:0, country:PS.country, kolor:PS.color, home:(PS.at ? pcC : null) });
       }
     }
 
@@ -23694,26 +23618,12 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
       prost(cx, cz, 2*a.hx, 2*a.hz - 2, cy + 0.22);                                     // pas
       /*MODELE: progi*/
     }
-    if(typeof AIRPORT_CT !== "undefined" && AIRPORT_CT){                                 // Katania (pas E-W)
-      var A = AIRPORT_CT;
-      prost(A.x, A.z, 2*(A.hx + 13), 2*(A.hz + 13), A.y + 0.06);
-      prost(A.x, A.z, 2*A.hx, 2*A.hz - 2, A.y + 0.22);
-      for(d=0; d<17; d++) prost(A.x - 28 + d*3.5, A.z, 2.6, 0.6, A.y + 0.28);
-      for(t=-3; t<=3; t++){ prost(A.x - 31, A.z + t*1.2, 3, 0.8, A.y + 0.30); prost(A.x + 31, A.z + t*1.2, 3, 0.8, A.y + 0.30); }
-    }
     if(typeof AIRPORT !== "undefined" && AIRPORT){                                       // Zylina (pas N-S)
       var B = AIRPORT;
       prost(B.x, B.z, 2*(B.hx + 13), 2*(B.hz + 13), B.y + 0.06);
       prost(B.x, B.z, 11, 68, B.y + 0.22);
       for(d=0; d<17; d++) prost(B.x, B.z - 32 + d*4, 0.6, 2.6, B.y + 0.28);
       for(t=-3; t<=3; t++){ prost(B.x + t*1.2, B.z - 33, 0.8, 3, B.y + 0.30); prost(B.x + t*1.2, B.z + 33, 0.8, 3, B.y + 0.30); }
-    }
-    if(typeof AIRPORT_DON !== "undefined" && AIRPORT_DON){                               // Donieck (pas E-W)
-      var Dn = AIRPORT_DON;
-      prost(Dn.x, Dn.z, 2*(Dn.hx + 13), 2*(Dn.hz + 13), Dn.y + 0.06);
-      prost(Dn.x, Dn.z, 60, 11, Dn.y + 0.22);
-      for(d=0; d<15; d++) prost(Dn.x - 28 + d*4, Dn.z, 2.6, 0.6, Dn.y + 0.28);
-      for(t=-3; t<=3; t++){ prost(Dn.x - 29, Dn.z + t*1.2, 3, 0.8, Dn.y + 0.30); prost(Dn.x + 29, Dn.z + t*1.2, 3, 0.8, Dn.y + 0.30); }
     }
     if(typeof AIRPORT_RU !== "undefined" && AIRPORT_RU){                                 // baza bombowcow: skrzynia 60 x 0,3 x 10
       var Ru = AIRPORT_RU;
@@ -25105,11 +25015,12 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
   function polDom(p){ /*POLICJA: dom*/ if(p._dom!==undefined) return p._dom; var c=p.home||COUNTRY_CENTER[p.country]; if(!c) return (p._dom=null); if(isSeaAt(c.x,c.z)){ var _n=null; for(var r=8;r<700&&!_n;r+=8) for(var a=0;a<28&&!_n;a++){ var x=c.x+Math.sin(a*0.2244)*r, z=c.z+Math.cos(a*0.2244)*r; if(tdOdleglosc(x,z)<-2 && !isSeaAt(x,z) && !tdNaLotnisku(x,z)) _n={x:x,z:z}; } if(_n) return (p._dom={x:_n.x, z:_n.z, r:60}); }
     if(!p.home && _inC(p.country,c.x,c.z) && insideOf(p.country,c.x,c.z)) return (p._dom=null); return (p._dom={x:c.x, z:c.z, r:60}); }
   function polWolno(d,x,z){ return Math.hypot(x-d.x,z-d.z)<d.r && !isSeaAt(x,z) && !insideGameLake(x,z) && !tdNaLotnisku(x,z); }
+  /*POLICJA-KRAJ*/ var POL_SPOKOJ = 8;   // [s] od startu gry policja w ogole nie reaguje
   function updatePolice(dt){
     /*POLICJA: start na ulicy*/ if(!police._ul && typeof TD!=="undefined" && TD && TD.lot){ police._ul=1; police.forEach(function(p,n){ function zle(x,z){ return isSeaAt(x,z) || insideGameLake(x,z) || tdNaLotnisku(x,z); } if(!zle(p.x,p.z)) return; var zap=null;
       for(var r=8;r<220;r+=4) for(var a=0;a<20;a++){ var t=a*0.314+n, x=p.x+Math.sin(t)*r, z=p.z+Math.cos(t)*r; if(zle(x,z)) continue; if(tdOdleglosc(x,z)<-2){ p.x=x; p.z=z; p.cd=0; return; } if(!zap) zap=[x,z]; } if(zap){ p.x=zap[0]; p.z=zap[1]; p.cd=0; } }); }
     var sirenNear=0;
-    var _dtKl = dt, _krajGracza = whichCountry(carHead.pos.x, carHead.pos.z);   // WYDAJNOSC
+    var _dtKl = dt, _krajGracza = whichCountry(carHead.pos.x, carHead.pos.z), _spokoj = timePlayed < POL_SPOKOJ;   // WYDAJNOSC
     for(var i=0;i<police.length;i++){
       var p=police[i];
       dt = WYD.dtNpc(p.obj, _dtKl, i); if(dt < 0) continue;
@@ -25123,8 +25034,8 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
       var playerCountry = _krajGracza;
       var sameCountry = (playerCountry === p.country);
       var ruAggro = (p.country==="RU");   // ruscy sa wrogo nastawieni: widza dalej i odpuszczaja pozniej
-      if(!invis && sameCountry && dist<(ruAggro?54:34) && spd>(ruAggro?6:16)) p.state="chase";
-      if(invis || !sameCountry) p.state="patrol";
+      if(!_spokoj && !invis && sameCountry && dist<(ruAggro?54:34) && spd>(ruAggro?6:16)) p.state="chase";
+      if(_spokoj || invis || !sameCountry) p.state="patrol";
       else if(dist>(ruAggro?95:60)) p.state="patrol";
       var dir;
       if(p.state==="chase" && sameCountry){ dir=toCar.clone().normalize(); }
@@ -25149,13 +25060,15 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
         dir=new THREE.Vector2(p.target.x-p.x, p.target.y-p.z).normalize();
       }
       var spdP = p.state==="chase"? (p.country==="RU"?24:20) : 12;
+      var _czeka = _spokoj && dist<320, _prz = toCar.x*Math.sin(p.heading)+toCar.y*Math.cos(p.heading);   // na patrolu hamuje przed graczem, zamiast w niego wjechac
+      if(_czeka || (p.state!=="chase" && !invis && dist<15 && _prz>dist*0.45)) spdP=0;
       // sterowanie heading w stronę dir
       var want=Math.atan2(dir.x, dir.y);
-      p.heading = angTo(p.heading, want, (p.state==="chase"?2.6:1.6)*dt);
+      if(!_czeka) p.heading = angTo(p.heading, want, (p.state==="chase"?2.6:1.6)*dt);
       var fv=new THREE.Vector3(Math.sin(p.heading),0,Math.cos(p.heading));
       p.vel.lerp(fv.multiplyScalar(spdP), 1-Math.pow(0.05,dt));
       p.x+=p.vel.x*dt; p.z+=p.vel.z*dt;
-      /*POLICJA: granica*/ var pdm=polDom(p); if(!pdm) keepInCountry(p, p.country); else { var pdl=Math.hypot(p.x-pdm.x,p.z-pdm.z); if(pdl>260){ p.x=pdm.x+Math.sin(i*2.4)*7; p.z=pdm.z+Math.cos(i*2.4)*7; p.vel.set(0,0,0); p.cd=0; } else if((p.state!=="chase" && pdl>pdm.r+6) || isSeaAt(p.x,p.z)){ p.x+=(pdm.x-p.x)/(pdl||1)*Math.min(pdl,1.5); p.z+=(pdm.z-p.z)/(pdl||1)*Math.min(pdl,1.5); p.vel.multiplyScalar(0.5); p.cd=0; } }
+      /*POLICJA: granica*/ var pdm=polDom(p); if(!pdm) keepInCountry(p, p.country); else { var pdl=Math.hypot(p.x-pdm.x,p.z-pdm.z); if(pdl>260){ p.x=pdm.x+Math.sin(i*2.4)*7; p.z=pdm.z+Math.cos(i*2.4)*7; p.vel.set(0,0,0); p.cd=0; } else if(isSeaAt(p.x,p.z)){ p.x+=(pdm.x-p.x)/(pdl||1)*Math.min(pdl,1.5); p.z+=(pdm.z-p.z)/(pdl||1)*Math.min(pdl,1.5); p.vel.multiplyScalar(0.5); p.cd=0; } }
       avoidBuildings(p);
       var polY = getTerrainHeight ? groundY(p.x, p.z) : 0;
       p.obj.position.set(p.x, polY, p.z); carTilt(p.obj, p.x, p.z, p.heading);
@@ -25167,7 +25080,7 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
 
       // kolizja z graczem = mandat
       p.hitcd-=dt;
-      if(!p._pj && dist<3.4 && p.hitcd<=0){   // z bryla (pojazdy.js) mandat za fizyczny kontakt, bez sztucznego odpychania
+      if(!_spokoj && !p._pj && dist<3.4 && p.hitcd<=0){   // z bryla (pojazdy.js) mandat za fizyczny kontakt, bez sztucznego odpychania
         p.hitcd=2.5;
         var fine=180+((Math.random()*3)|0)*40;
         hajs=Math.max(0,hajs-fine); nervy-=15; mandaty++;
@@ -26103,7 +26016,31 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
   }
 
   // ============================================================= STANY GRY
+  // Nowa gra zaczyna sie zawsze w Priusie na Ziemi, bez wzgledu na to, gdzie i czym skonczyla sie poprzednia
+  function nowaGraStan(){
+    function sprobuj(f){ try{ f(); }catch(e){ try{ console.warn("nowa gra", e); }catch(_e){} } }
+    var st = state; state = "play";
+    sprobuj(function(){ if(typeof ISSCrew !== "undefined" && ISSCrew.on) crewForceOff(); });
+    sprobuj(function(){ if(typeof STS !== "undefined" && STS.active){ STS.active = false; STS.free = false; STS.phase = "prelaunch"; plane.kind = "prop"; if(STS.obj) STS.obj.visible = false; if(STS.shadow) STS.shadow.visible = false; if(STS.stars) STS.stars.visible = false; stsSpace(false); plane.active = false; } });
+    sprobuj(function(){ if(plane.active){ plane.ground = true; plane.spd = 0; plane._issLanded = 0; plane.freeSpace = false; plane._trueSpace = 0; plane._kosmos = false; onFoot = false; flying = false; togglePlane(); } });
+    sprobuj(function(){ if(moonSceneOn || [typeof MARS!=="undefined"&&MARS, typeof JOW!=="undefined"&&JOW, typeof WEN!=="undefined"&&WEN, typeof STN!=="undefined"&&STN, typeof PLU!=="undefined"&&PLU, typeof URN!=="undefined"&&URN, typeof MRK!=="undefined"&&MRK, typeof HEL!=="undefined"&&HEL].some(function(s){ return s && s.on; })) moonSceneSet(false); });
+    sprobuj(function(){ if(window.__lodka) window.__lodka.koniec(actx); boatMode = false; if(boatObj) boatObj.visible = false; var b = $("boatBtn"); if(b) b.style.background = "rgba(255,255,255,.14)"; });
+    sprobuj(function(){ if(typeof coachActive !== "undefined" && coachActive) toggleCoachBus(); });
+    sprobuj(function(){ VC.koniec = null; VC.hp = 100; VC.pan = 0; VC.gw = 0; VC.zar = 0; VC.gwT = 0; VC.areszt = 0; VC.czer = 0; VC.nerv = null; VC.krP = null; VC.krT = 0; VB.forEach(function(w){ if(!w.wr) w.mag = w.MAG; }); PZ.reload = 0; for(var i=0;i<VC.cop.length;i++) vcCopZnikaj(VC.cop[i]); vcRadiowozyWroc(true); var el = $("vcNapis"); if(el) el.className = ""; });
+    sprobuj(function(){ footLockMouse(false); });
+    carHead._issMode = false; carHead._issFalling = false; carHead._moonSpd = 0; flying = false;
+    if(typeof taxiCarObj !== "undefined" && taxiCarObj) carObj = taxiCarObj;
+    if(carObj){ if(carObj.parent !== scene) scene.add(carObj); carObj.visible = true; carObj.matrixAutoUpdate = true; }
+    camera.near = 0.12; camera.far = 1600; camera.updateProjectionMatrix();
+    state = st;
+  }
+  // wolne miejsce na jezdni r0-r1 jednostek od (x, z), w tym samym kraju
+  function polMiejsce(x, z, r0, r1, n, kr){
+    for(var i=0;i<400;i++){ var a = n*2.1 + i*0.61, r = r0 + (i*7 % Math.max(1, r1 - r0)), px = x + Math.sin(a)*r, pz = z + Math.cos(a)*r; if(tdOdleglosc(px, pz) < -1.5 && !isSeaAt(px, pz) && !tdNaLotnisku(px, pz) && whichCountry(px, pz) === kr) return { x: px, z: pz }; }
+    return { x: x + Math.sin(n*2.1)*r1, z: z + Math.cos(n*2.1)*r1 };
+  }
   function resetGame(){
+    nowaGraStan();
     /*ZN: nowa gra*/ try{ rqNaprawa(); }catch(eN){}
     hajs=0; nervy=START_NERVY; fajki=30; distance=0; kebabsEaten=0; mandaty=0; drabHits=0; timePlayed=0;
     runOver=0; flying = false;
@@ -26149,9 +26086,9 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
     carObj.position.set(0,0,8); carObj.rotation.set(0,Math.PI,0);
     camPos.set(0,6,22);
     // npc start
-    police[0].x=44; police[0].z=22; police[1].x=-60; police[1].z=-8;
+    for(var pn=0, pk=0; pn<police.length; pn++) if(police[pn].country==="PL" || Math.hypot(police[pn].x, police[pn].z-8)<140){ var pm = police[pn].country==="PL" ? polMiejsce(0, 8, 150, 240, pk++, "PL") : { x:(COUNTRY_CENTER[police[pn].country]||police[pn]).x, z:(COUNTRY_CENTER[police[pn].country]||police[pn]).z }; police[pn].x=pm.x; police[pn].z=pm.z; }
     police.forEach(function(p){ p.vel.set(0,0,0); p.state="patrol"; p.cd=0; p.hitcd=0; p.heading=0; });
-    drab.x=60; drab.z=40; drab.vel.set(0,0,0); drab.heading=0; drab.hitcd=0; drab.taunt=0;
+    var dm = polMiejsce(0, 8, 130, 200, 1.2, "PL"); drab.x=dm.x; drab.z=dm.z; drab.vel.set(0,0,0); drab.heading=0; drab.hitcd=0; drab.taunt=0;
     // rozstaw 40 pieszych po mapie (bezpieczne miejsca)
     for(var i=0; i<dawids.length; i++){
       var p = freePos(4.5);
@@ -43429,6 +43366,7 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
     for(var k in ud){ if(k.indexOf("_geo") !== 0 && k !== "_earthTile") return false; }
     return true;
   }
+  function wydWola(o){ /*POWROT-PLANETY*/ return o._wydDz ? o._wydGra : typeof o._wydVis === "boolean" ? o._wydVis : typeof o._wydVisK === "boolean" ? o._wydVisK : o.visible; }   // widocznosc ustawiona przez gre, bez kadru i zasiegu kamery
   function wydZbudujDzialki(){
     var ruchome = new Set();
     function dodaj(x){ if(x) ruchome.add(x); }
@@ -43540,7 +43478,7 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
       // promien liczony od punktu odniesienia obiektu (polozenie po owinieciu albo macierz)
       var e = o.matrixWorld.elements, r = sf.radius + Math.hypot(sf.center.x - e[12], sf.center.y - e[13], sf.center.z - e[14]);
       o.__wydDal = 1; o._wydR = r; o._wydOwn = own; o._wydDalej = false;
-      o._wydVis = o.visible;
+      o._wydVis = wydWola(o);
       Object.defineProperty(o, "visible", { configurable:true, get:function(){ return this._wydVis && !this._wydDalej && (!WYD.warstwa || (this.layers.mask & WYD.warstwa) !== 0); }, set:function(v){ this._wydVis = v; } });
       if(own){
         // owijka geoidy (_geoUpdateMatrixWorldCB) liczyla co klatke geoWrap + baze i wymuszala
@@ -45382,7 +45320,7 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
   }
   var VC_PROG = [0, 0.15, 1.6, 4.2, 8, 14, 24];
   function vcPrzest(ile, min){
-    if(PZ.sw > 0 && onFoot || pzSwiat() !== 0) return; VC.zar = (VC.zar || 0) + ile; var g = VC.gw, n = 0; for(var i=1;i<7;i++) if(VC.zar >= VC_PROG[i]) n = i; n = Math.min(6, Math.max(n, min, g)); if(n > g){ VC.gw = n; VC.zar = Math.max(VC.zar, VC_PROG[n]); VC.gwM = 1.2; if(!g) toast("Policja cię szuka. Zgub ich albo uciekaj Priusem.", "bad"); } VC.gwT = 0;
+    if(PZ.sw > 0 && onFoot || pzSwiat() !== 0 || timePlayed < POL_SPOKOJ) return; VC.zar = (VC.zar || 0) + ile; var g = VC.gw, n = 0; for(var i=1;i<7;i++) if(VC.zar >= VC_PROG[i]) n = i; n = Math.min(6, Math.max(n, min, g)); if(n > g){ VC.gw = n; VC.zar = Math.max(VC.zar, VC_PROG[n]); VC.gwM = 1.2; if(!g) toast("Policja cię szuka. Zgub ich albo uciekaj Priusem.", "bad"); } VC.gwT = 0;
   }
 
   // ------------------------------------------------------------------ 11. POLICJA: radiowozy przyjezdzaja, policjanci wysiadaja, lapia (1 gwiazdka) albo strzelaja
@@ -45393,26 +45331,38 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
   function vcRadiowozyWroc(od){
     for(var i=0;i<VC.rad.length;i++){ var p = VC.rad[i], S = p._vc; if(!S) continue; p.x = S.x; p.z = S.z; p.vel.set(0, 0, 0); p.state = "patrol"; p.cd = 0; p._vc = null; } VC.rad.length = 0;
   }
+  // jeden poscig = jeden kraj: radiowozy tylko z kraju, w ktorym jest gracz; za granica poscig sie konczy
+  function vcGranica(dt){
+    VC.krT = (VC.krT || 0) - dt; if(VC.krT > 0) return; VC.krT = 0.4; var g = vcGracz(), k = whichCountry(g.x, g.z) || null; VC.krG = k;
+    if(VC.gw < 1){ VC.krP = k; VC.krN = 0; return; } if(!VC.krP) VC.krP = k;
+    if(k && k !== VC.krP){ if(++VC.krN < 3) return; VC.krN = 0; VC.krP = k; VC.gw = 0; VC.zar = 0; VC.gwT = 0; VC.areszt = 0; toast("Granica! Tamta policja dalej nie pojedzie.", "good"); } else VC.krN = 0;
+  }
+  function vcNowyRadiowoz(kr){                                          // kraj ma za malo wolnych radiowozow: dochodzi wlasny, w swoich barwach
+    var i, w = null, ile = 0, ct = COUNTRY_CENTER[kr]; for(i=0;i<police.length;i++) if(police[i].country === kr){ if(!w) w = police[i]; if(police[i]._rez) ile++; } if(ile >= 3) return null;
+    var o = pjRadiowoz(kr, w && w.kolor != null ? w.kolor : 0xf2f4f8); addShadow(o, 5.0); geoAttachRender(o); scene.add(o);
+    var g = vcGracz(), c = (w && w.home) || ct || { x: g.x, z: g.z }, p = { obj: o, x: c.x, z: c.z, heading: 0, vel: new THREE.Vector3(), state: "patrol", target: new THREE.Vector2(), cd: 0, hitcd: 0, country: kr, kolor: w ? w.kolor : 0xf2f4f8, home: w ? w.home : null, _rez: 1 }; if(polDom(p)){ p.x = p._dom.x; p.z = p._dom.z; } police.push(p); return p;
+  }
   function vcWezwij(){
-    var g = vcGracz(), n = [0, 1, 2, 2, 3, 3, 3][VC.gw], i, naj = null, nd = 1e18; if(VC.rad.length >= n) return; var m = vcDroga(g.x, g.z, 75, 125, true); if(!m) return;
-    var kr = whichCountry(g.x, g.z); for(i=0;i<police.length;i++){ var p = police[i]; if(p._vc || (p._pj && p._pj.wrak) || !p.obj) continue; var d = Math.hypot(p.x - g.x, p.z - g.z) + (p.country === kr ? 0 : 1e6); if(d < nd){ nd = d; naj = p; } } if(!naj) return;
+    var g = vcGracz(), n = [0, 1, 2, 2, 3, 3, 3][VC.gw], i, naj = null, nd = 1e18, kr = VC.krP, ile = 0; if(!kr || VC.krG !== kr) return; for(i=0;i<VC.rad.length;i++) if(VC.rad[i].country === kr) ile++; if(ile >= n) return;
+    var m = null; for(i=0;i<6 && !m;i++){ m = vcDroga(g.x, g.z, 75, 125, true); if(m && whichCountry(m.x, m.z) !== kr) m = null; } if(!m) return;
+    for(i=0;i<police.length;i++){ var p = police[i]; if(p.country !== kr || p._vc || (p._pj && p._pj.wrak) || !p.obj) continue; var d = Math.hypot(p.x - g.x, p.z - g.z); if(d < nd){ nd = d; naj = p; } } if(!naj) naj = vcNowyRadiowoz(kr); if(!naj) return;
     naj._vc = { x: naj.x, z: naj.z, w: 0, t: 0 }; naj.x = m.x; naj.z = m.z; naj.heading = Math.atan2(g.x - m.x, g.z - m.z); naj.vel.set(0, 0, 0); naj.obj.visible = true; VC.rad.push(naj);
   }
   function vcPolAuto(p, dt){                                            // zwraca odleglosc od gracza (syrena)
-    var S = p._vc, g = vcGracz(), s = vcSkala(p.z), dx = (g.x - p.x)/s, dz = g.z - p.z, d = Math.hypot(dx, dz), uc = VC.gw < 1 || S.pusty && d > 170, cel = Math.atan2(dx, dz) + (uc ? Math.PI : 0), stop = uc ? 0 : (onFoot ? 13 : 5), v = Math.hypot(p.vel.x, p.vel.z); S.t += dt;
+    var S = p._vc, g = vcGracz(), s = vcSkala(p.z), dx = (g.x - p.x)/s, dz = g.z - p.z, d = Math.hypot(dx, dz), uc = VC.gw < 1 || p.country !== VC.krP || S.pusty && d > 170, cel = Math.atan2(dx, dz) + (uc ? Math.PI : 0), stop = uc ? 0 : (onFoot ? 13 : 5), v = Math.hypot(p.vel.x, p.vel.z); S.t += dt;
     if(uc && d > 190){ var ix = VC.rad.indexOf(p); if(ix >= 0) VC.rad.splice(ix, 1); p.x = S.x; p.z = S.z; p.vel.set(0, 0, 0); p._vc = null; p.state = "patrol"; p.cd = 0; return 999; }
     var naj = cel, nb = 1e9, K = vcKolid(g.x, g.z); for(var i=-5;i<=5;i++){ var h = p.heading + i*0.17, ko = Math.abs(angTo(h, cel, 9) - h)*1.6 + Math.abs(i)*0.05; for(var q=6;q<=18;q+=6){ var x = p.x + Math.sin(h)*q*s, z = p.z + Math.cos(h)*q; if(tdOdleglosc(x, z) > 0) ko += 0.35; _vcQp.set(x, 0, z); vcSciany(_vcQp, 1.1, -1e9); if(_vcN.n) ko += 9/q*6; } if(ko < nb){ nb = ko; naj = h; } }
     var vc = d < stop ? 0 : Math.min(onFoot ? 17 : 26, 5 + d*0.28)*(nb > 6 ? 0.4 : 1); if(uc) vc = 15; p.heading = angTo(p.heading, naj, 2.4*dt*Math.min(1, v/4 + 0.15)); v += vcKl(vc - v, -16*dt, 9*dt); p.vel.set(Math.sin(p.heading)*v, 0, Math.cos(p.heading)*v); p.x += p.vel.x*dt*s; p.z += p.vel.z*dt;
     _vcQp.set(p.x, 0, p.z); vcSciany(_vcQp, 1.15, -1e9); if(_vcN.n){ p.x = _vcQp.x; p.z = _vcQp.z; p.vel.multiplyScalar(0.9); }
     p.state = "chase"; var y = typeof nawierzchniaY === "function" ? nawierzchniaY(p.x, p.z) : groundY(p.x, p.z); p.obj.position.set(p.x, y, p.z); carTilt(p.obj, p.x, p.z, p.heading); var lb = p.obj.userData.lightbar; if(lb){ var on = Math.floor(performance.now()/250) % 2; lb.b1.material.emissiveIntensity = on ? 1.4 : 0.2; lb.b2.material.emissiveIntensity = on ? 0.2 : 1.4; }
-    if(!uc && S.w < 2 && v < 3 && d < 32){ S.t2 = (S.t2 || 0) + dt; if(S.t2 > 0.45){ S.t2 = 0; var st = S.w ? -1 : 1; if(vcCopNowy(p.x + Math.cos(p.heading)*1.7*st*s, p.z - Math.sin(p.heading)*1.7*st)){ S.w++; vcSzum(0.08, 240, 0.8, 0.4*vcOdl(p.x, p.z), 0.03, 0, "lowpass"); } } }
+    if(!uc && S.w < 2 && v < 3 && d < 32){ S.t2 = (S.t2 || 0) + dt; if(S.t2 > 0.45){ S.t2 = 0; var st = S.w ? -1 : 1; if(vcCopNowy(p.x + Math.cos(p.heading)*1.7*st*s, p.z - Math.sin(p.heading)*1.7*st, p.country)){ S.w++; vcSzum(0.08, 240, 0.8, 0.4*vcOdl(p.x, p.z), 0.03, 0, "lowpass"); } } }
     return d;
   }
   var _vcQp = new THREE.Vector3();
-  function vcCopNowy(x, z){
+  function vcCopNowy(x, z, kr){
     var mx = [0, 2, 3, 4, 5, 6, 6][VC.gw] || 0, zy = 0, C = null, i; for(i=0;i<VC.cop.length;i++) if(VC.cop[i].on && !VC.cop[i].V.nie) zy++; if(zy >= mx) return false; for(i=0;i<VC.cop.length;i++) if(!VC.cop[i].on){ C = VC.cop[i]; break; }
     if(!C){ if(VC.cop.length >= 9) return false; var o = makePedestrian("policjant"); o.visible = false; geoAttachRender(o); scene.add(o); var gb = vcModel(2).clone(true); gb.visible = false; gb.position.set(0, 1.43, 0.60); gb.traverse(function(q){ q.userData = {}; }); o.add(gb); o.userData.bronPol = gb; C = { o: o }; VC.cop.push(C); }
-    C.on = 1; C.x = x; C.z = z; C.h = 0; C.cd = 0.8 + Math.random(); C.t = 0; C.v = 0; C.o.userData.vc = null; C.o.userData.pad = null; C.o.userData.celuje = 0; C.V = vcOsoba(C.o); C.V.glina = 1; C.V.o = C.o; C.V.x = x; C.V.z = z; C.V.y = nawierzchniaY(x, z); C.o.position.set(x, C.V.y, z); C.o.rotation.set(0, 0, 0); C.o.visible = true; return true;
+    C.on = 1; C.kr = kr || VC.krP; C.x = x; C.z = z; C.h = 0; C.cd = 0.8 + Math.random(); C.t = 0; C.v = 0; C.o.userData.vc = null; C.o.userData.pad = null; C.o.userData.celuje = 0; C.V = vcOsoba(C.o); C.V.glina = 1; C.V.o = C.o; C.V.x = x; C.V.z = z; C.V.y = nawierzchniaY(x, z); C.o.position.set(x, C.V.y, z); C.o.rotation.set(0, 0, 0); C.o.visible = true; return true;
   }
   function vcCopZnikaj(C){ C.on = 0; C.o.visible = false; C.o.userData.celuje = 0; if(C.o.userData.bronPol) C.o.userData.bronPol.visible = false; }
   var _vcA = new THREE.Vector3(), _vcB2 = new THREE.Vector3(), _vcD = new THREE.Vector3();
@@ -45421,7 +45371,7 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
     for(i=0;i<VC.cop.length;i++){ var C = VC.cop[i]; if(!C.on) continue; var V = C.V, o = C.o; C.t += dt;
       if(V.nie){ V.t += dt; if(V.t > 25) vcCopZnikaj(C); continue; }
       var s = vcSkala(C.z), dx = (g.x - C.x)/s, dz = g.z - C.z, d = Math.hypot(dx, dz), y = nawierzchniaY(C.x, C.z); if(d > 170){ vcCopZnikaj(C); continue; }
-      if(VC.gw < 1){ C.h = Math.atan2(-dx, -dz); C.v += (1.5 - C.v)*Math.min(1, dt*4); o.userData.celuje = 0; o.userData.bronPol.visible = false; if(d > 70 || C.t > 60) { vcCopZnikaj(C); continue; } vcCopKrok(C, V, o, dt, s, y); continue; }
+      if(VC.gw < 1 || C.kr !== VC.krP){ C.h = Math.atan2(-dx, -dz); C.v += (1.5 - C.v)*Math.min(1, dt*4); o.userData.celuje = 0; o.userData.bronPol.visible = false; if(d > 70 || C.t > 60) { vcCopZnikaj(C); continue; } vcCopKrok(C, V, o, dt, s, y); continue; }
       _vcA.set(C.x, y + 1.42, C.z); _vcB2.set(g.x, gy, g.z); _vcD.subVectors(_vcB2, _vcA); var D3 = _vcD.length(); _vcD.multiplyScalar(1/(D3 || 1)); C.lt = (C.lt || 0) - dt; if(C.lt <= 0){ C.lt = 0.18; C.los = d < 95 && vcPromien(_vcA, _vcD, D3, false).t > D3 - 1.2; } if(C.los && d < 75) widz = true;
       var lapie = VC.gw === 1, ce = Math.atan2(dx, dz), cv; V.chwiej = (V.chwiej || 0) - dt;
       if(lapie){ cv = d < (onFoot ? 1.0 : 2.7) ? 0 : 6.5; o.userData.celuje = 0; if(d < (onFoot ? 1.7 : 3.4) && pr < 2.4 && !VC.koniec) lap = true; }
@@ -45429,7 +45379,7 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
         C.cd -= dt; if(C.los && d < 48 && C.cd <= 0 && V.chwiej <= 0 && !VC.koniec){ var au = VC.gw >= 4; C.seria = (C.seria || 0) + 1; C.cd = au && C.seria % 5 ? 0.13 : 0.75 + Math.random()*0.65; var mz = _vcA.clone().addScaledVector(_vcD, 0.8), tr = Math.random() < vcKl(0.70 - d/70 - Math.min(0.42, pr*0.042) - 0.14*VC.kucK, 0.06, 0.8); _vcB2.set(g.x + (tr ? 0 : (Math.random() - 0.5)*2.6), gy + (tr ? 0 : (Math.random() - 0.3)*1.4), g.z + (tr ? 0 : (Math.random() - 0.5)*2.6)); var dd = _vcB2.sub(mz).normalize(); vcPocisk(mz, dd, { v: 260, dmg: 0, zas: Math.min(40, d/2 + 6) }, true); vcHuk("pistolet", 0.9*vcOdl(C.x, C.z)); if(typeof pjOgien === "function") pjOgien(mz.x, mz.y, mz.z, 0.16); if(tr){ if(onFoot) vcOberwal(6 + (VC.gw >= 5 ? 3 : 0), V, "kula"); else { vcOberwal(2.2, V, "kula"); pjIskry(g.x, gy, g.z, 3); pjTink(); } } } }
       if(V.chwiej > 0) cv *= 0.2; C.v += (cv - C.v)*Math.min(1, dt*7); C.h = angTo(C.h, C.v > 0.4 && C.ob > 0 ? C.hO : ce, dt*9); C.ob = (C.ob || 0) - dt; vcCopKrok(C, V, o, dt, s, y); o.userData.bronPol.visible = !!o.userData.celuje; }
     VC.areszt = lap ? VC.areszt + dt : Math.max(0, VC.areszt - dt*2); if(VC.areszt > 1.15) vcKoniec("BUSTED");
-    if(VC.gw > 0){ for(i=0;i<VC.rad.length;i++) if(Math.hypot(VC.rad[i].x - g.x, VC.rad[i].z - g.z) < 55 && !(VC.rad[i]._pj && VC.rad[i]._pj.wrak)) widz = true; VC.gwT = widz ? 0 : VC.gwT + dt; if(VC.gwT > 14 + VC.gw*3){ VC.gw--; VC.gwT = 4; VC.zar = VC_PROG[VC.gw]; if(!VC.gw){ VC.zar = 0; toast("Zgubiłeś policję.", "good"); } } } else VC.zar = Math.max(0, (VC.zar || 0) - dt*0.02);
+    if(VC.gw > 0){ for(i=0;i<VC.rad.length;i++) if(VC.rad[i].country === VC.krP && Math.hypot(VC.rad[i].x - g.x, VC.rad[i].z - g.z) < 55 && !(VC.rad[i]._pj && VC.rad[i]._pj.wrak)) widz = true; VC.gwT = widz ? 0 : VC.gwT + dt; if(VC.gwT > 14 + VC.gw*3){ VC.gw--; VC.gwT = 4; VC.zar = VC_PROG[VC.gw]; if(!VC.gw){ VC.zar = 0; toast("Zgubiłeś policję.", "good"); } } } else VC.zar = Math.max(0, (VC.zar || 0) - dt*0.02);
     VC.radCd -= dt; if(VC.radCd <= 0){ VC.radCd = 1.6; if(VC.gw > 0) vcWezwij(); for(i=VC.rad.length-1;i>=0;i--){ var p = VC.rad[i]; if(p._pj && p._pj.wrak && !p._vc.wr){ p._vc.wr = 1; vcPrzest(1.5, 3); } if(p._vc && p._vc.w >= 2){ p._vc.po = (p._vc.po || 0) + 1.6; if(p._vc.po > 22 && VC.gw > 0) p._vc.w = 0, p._vc.po = 0; } } }
   }
   function vcCopKrok(C, V, o, dt, s, y){
@@ -45546,7 +45496,7 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
     // bagaznik Priusa: amunicja, apteczka i kamizelka
     VC.lekT -= dt; if(onFoot && !VC.koniec && VC.lekT <= 0 && pzOdlegloscDoAuta() < 3.6){ var bra = VC.hp < 100 || VC.pan < 60; VB.forEach(function(w){ if(!w.wr && w.zap < w.ZAP) bra = true; }); if(bra){ VC.lekT = 30; VC.hp = 100; VC.pan = 100; VB.forEach(function(w){ if(!w.wr){ w.zap = w.ZAP; if(PZ.reload <= 0) w.mag = w.MAG; } }); toast("Bagażnik Priusa: amunicja, apteczka i kamizelka.", "good"); vcTon(520, 780, 0.12, 0.2, "triangle"); vcTon(780, 1040, 0.14, 0.2, "triangle", 0.1); } else VC.lekT = 1; }
     if(Z && !wL){
-      vcLudzie(dt); vcTlum(dt); vcUciekaja(dt); vcGliny(dt); vcPrzejechani(); vcZAuta(dt); if(onFoot) { vcKolid(seba.pos.x, seba.pos.z); vcWysokosci(6000); } else if(VH.kol) vcWysokosci(3000);
+      vcGranica(dt); vcLudzie(dt); vcTlum(dt); vcUciekaja(dt); vcGliny(dt); vcPrzejechani(); vcZAuta(dt); if(onFoot) { vcKolid(seba.pos.x, seba.pos.z); vcWysokosci(6000); } else if(VH.kol) vcWysokosci(3000);
       for(i=0;i<VC.kasa.length;i++){ K = VC.kasa[i]; if(!K.on) continue; K.t += dt; K.m.position.set(K.x, K.y + 0.30 + 0.07*Math.sin(K.t*3), K.z); K.m.rotation.y = K.t*2.2; if(onFoot && Math.hypot(K.x - seba.pos.x, K.z - seba.pos.z) < 1.2){ K.on = 0; K.m.visible = false; hajs += K.ile; toast("+" + K.ile + " zł", "hajs"); vcTon(900, 1500, 0.09, 0.22, "square"); if(typeof GOAL !== "undefined" && hajs >= GOAL && typeof onHajsCheck === "function") onHajsCheck(hajs); } else if(K.t > 60){ K.on = 0; K.m.visible = false; } }
       for(i=0;i<VC.krew.length;i++){ K = VC.krew[i]; if(!K.m.visible) continue; K.t += dt; K.m.scale.setScalar(K.r*(0.15 + 0.85*Math.min(1, K.t/5))); if(K.t > 45) K.m.visible = false; }
     } else { if(VC.gw && pzSwiat() !== 0){ VC.gw = 0; VC.zar = 0; for(i=0;i<VC.cop.length;i++) if(VC.cop[i].on) vcCopZnikaj(VC.cop[i]); vcRadiowozyWroc(true); } }
@@ -46280,6 +46230,7 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
     if(s.skutekCd > 0 || s.wrak) return;
     try{
       if(s.typ === "policja"){
+        if(timePlayed < POL_SPOKOJ) return;
         s.skutekCd = 2.5;
         var fine = 180 + ((Math.random()*3)|0)*40;
         hajs = Math.max(0, hajs - fine); nervy -= 15; mandaty++;
@@ -49723,8 +49674,8 @@ var MARS_DATA = {
       var ch = scene.children[i];
       if(own.indexOf(ch) >= 0) continue;
       if(ch.userData && ch.userData._pzKeep) continue;                                      // pociski i pyl pieszego
-      if(typeof sebaObj !== "undefined" && ch === sebaObj){ MARS.saved.push([ch, ch.visible]); continue; }
-      MARS.saved.push([ch, ch.visible]);
+      if(typeof sebaObj !== "undefined" && ch === sebaObj){ MARS.saved.push([ch, wydWola(ch)]); continue; }
+      MARS.saved.push([ch, wydWola(ch)]);
       if(typeof carObj !== "undefined" && ch === carObj) continue;
       ch.visible = false;
     }
@@ -52346,8 +52297,8 @@ var MARS_DATA = {
       var ch = scene.children[i];
       if(own.indexOf(ch) >= 0) continue;
       if(ch.userData && ch.userData._pzKeep) continue;
-      if(typeof sebaObj !== "undefined" && ch === sebaObj){ JOW.saved.push([ch, ch.visible]); continue; }
-      JOW.saved.push([ch, ch.visible]);
+      if(typeof sebaObj !== "undefined" && ch === sebaObj){ JOW.saved.push([ch, wydWola(ch)]); continue; }
+      JOW.saved.push([ch, wydWola(ch)]);
       if(typeof carObj !== "undefined" && ch === carObj) continue;
       ch.visible = false;
     }
@@ -53589,8 +53540,8 @@ var MARS_DATA = {
       var ch = scene.children[i];
       if(own.indexOf(ch) >= 0) continue;
       if(ch.userData && ch.userData._pzKeep) continue;
-      if(typeof sebaObj !== "undefined" && ch === sebaObj){ WEN.saved.push([ch, ch.visible]); continue; }
-      WEN.saved.push([ch, ch.visible]);
+      if(typeof sebaObj !== "undefined" && ch === sebaObj){ WEN.saved.push([ch, wydWola(ch)]); continue; }
+      WEN.saved.push([ch, wydWola(ch)]);
       if(typeof carObj !== "undefined" && ch === carObj) continue;
       ch.visible = false;
     }
@@ -54860,8 +54811,8 @@ var MARS_DATA = {
       var ch = scene.children[i];
       if(own.indexOf(ch) >= 0) continue;
       if(ch.userData && ch.userData._pzKeep) continue;
-      if(typeof sebaObj !== "undefined" && ch === sebaObj){ STN.saved.push([ch, ch.visible]); continue; }
-      STN.saved.push([ch, ch.visible]);
+      if(typeof sebaObj !== "undefined" && ch === sebaObj){ STN.saved.push([ch, wydWola(ch)]); continue; }
+      STN.saved.push([ch, wydWola(ch)]);
       if(typeof carObj !== "undefined" && ch === carObj) continue;
       ch.visible = false;
     }
@@ -56276,8 +56227,8 @@ var MARS_DATA = {
       var ch = scene.children[i];
       if(own.indexOf(ch) >= 0) continue;
       if(ch.userData && ch.userData._pzKeep) continue;
-      if(typeof sebaObj !== "undefined" && ch === sebaObj){ PLU.saved.push([ch, ch.visible]); continue; }
-      PLU.saved.push([ch, ch.visible]);
+      if(typeof sebaObj !== "undefined" && ch === sebaObj){ PLU.saved.push([ch, wydWola(ch)]); continue; }
+      PLU.saved.push([ch, wydWola(ch)]);
       if(typeof carObj !== "undefined" && ch === carObj) continue;
       ch.visible = false;
     }
@@ -57547,8 +57498,8 @@ var MARS_DATA = {
       var ch = scene.children[i];
       if(own.indexOf(ch) >= 0) continue;
       if(ch.userData && ch.userData._pzKeep) continue;
-      if(typeof sebaObj !== "undefined" && ch === sebaObj){ URN.saved.push([ch, ch.visible]); continue; }
-      URN.saved.push([ch, ch.visible]);
+      if(typeof sebaObj !== "undefined" && ch === sebaObj){ URN.saved.push([ch, wydWola(ch)]); continue; }
+      URN.saved.push([ch, wydWola(ch)]);
       if(typeof carObj !== "undefined" && ch === carObj) continue;
       ch.visible = false;
     }
@@ -58586,8 +58537,8 @@ var MARS_DATA = {
       var ch = scene.children[i];
       if(own.indexOf(ch) >= 0) continue;
       if(ch.userData && ch.userData._pzKeep) continue;
-      if(typeof sebaObj !== "undefined" && ch === sebaObj){ MRK.saved.push([ch, ch.visible]); continue; }
-      MRK.saved.push([ch, ch.visible]);
+      if(typeof sebaObj !== "undefined" && ch === sebaObj){ MRK.saved.push([ch, wydWola(ch)]); continue; }
+      MRK.saved.push([ch, wydWola(ch)]);
       if(typeof carObj !== "undefined" && ch === carObj) continue;
       ch.visible = false;
     }
@@ -59167,8 +59118,8 @@ var MARS_DATA = {
       var ch = scene.children[i];
       if(own.indexOf(ch) >= 0) continue;
       // dalekie ciala (przebieg 1) i obiekty _pzKeep (otoczka Ziemi, Slonce ukladu): widoczne tylko w przebiegu 1 w swoim stanie
-      if(keep.indexOf(ch) >= 0 || (ch.userData && ch.userData._pzKeep)){ HEL.saved.push([ch, ch.visible]); HEL.farKeep.push([ch, ch.visible]); continue; }
-      HEL.saved.push([ch, ch.visible]);
+      if(keep.indexOf(ch) >= 0 || (ch.userData && ch.userData._pzKeep)){ HEL.saved.push([ch, wydWola(ch)]); HEL.farKeep.push([ch, wydWola(ch)]); continue; }
+      HEL.saved.push([ch, wydWola(ch)]);
       if(typeof carObj !== "undefined" && ch === carObj) continue;
       if(typeof sebaObj !== "undefined" && ch === sebaObj) continue;
       ch.visible = false;
