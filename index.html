@@ -44648,7 +44648,7 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
     if(sw === 3 && typeof jowPzPozaPokladem === "function" && jowPzPozaPokladem(p)) PZ.podpora = -1e12;   // poza pokladem stacji: chmury, nie grunt                                               // nad studnia nie ma gruntu
     if(keys["Space"] && !air && !VC.koniec && !VC.spc && !PL.on){ if(VC.kuca) VC.kuca = false; else if(!VC.wsp && !VC.rol){ PZ.vJ = PZ_JUMP; chSkok(); vcSzum(0.10, 500, 0.7, 0.10, 0.03); } } VC.spc = !!keys["Space"];
     // wejscie na auto albo mur: rece na krawedz, kolano, w gore (zamiast przeskoku o metr w jednej klatce)
-    /*DOM: schody w dol bez podskoku, sufit*/ if(typeof DM !== "undefined" && DM.wew && sw === 0){ if(PZ.vJ === 0 && !VC.wsp && PZ.hJ > PZ.podpora && PZ.hJ - PZ.podpora < 0.5) PZ.hJ = PZ.podpora; else if(PZ.vJ > 0 && PZ.hJ - PZ.podpora > 0.72) PZ.vJ = 0; }
+    /*DOM: schody w dol bez podskoku, sufit*/ if(typeof DM !== "undefined" && DM.wew && sw === 0){ if(PZ.vJ === 0 && !VC.wsp && PZ.hJ > PZ.podpora && PZ.hJ - PZ.podpora < 0.5) PZ.hJ = PZ.podpora; }
     if(!VC.wsp && PZ.podpora > PZ.hJ + 0.28 && PZ.podpora < 1e6 && PZ.podpora - PZ.hJ < 2.6){ VC.wsp = { t: 0, T: 0.34 + 0.26*Math.min(1.6, PZ.podpora - PZ.hJ), h: PZ.hJ }; chSkok(); }
     if(VC.wsp){ var W = VC.wsp; W.t += dt; if(PZ.podpora < W.h + 0.2 || W.t >= W.T){ VC.wsp = null; PZ.vJ = 0; if(PZ.podpora >= PZ.hJ - 0.3) PZ.hJ = Math.max(PZ.hJ, PZ.podpora > -1e6 ? PZ.podpora : PZ.hJ); chLadowanie(3); } else { PZ.vJ = 0; PZ.hJ = W.h + (PZ.podpora - W.h)*chS(0.12, 0.92, W.t/W.T); } }
     else if(PZ.vJ !== 0 || PZ.hJ > PZ.podpora + 0.01){
@@ -44657,6 +44657,7 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
     } else if(PZ.hJ < PZ.podpora){ PZ.hJ = PZ.podpora; }
     if(VC.lad > 0) VC.lad -= dt; if(VC.wyj > 0) VC.wyj -= dt; if(VC.pompa > 0) VC.pompa -= dt;
     pzGrunt(sw, p.x, p.y, p.z, _pzG);
+    /*DOM: glowa o sufit*/ if(sw === 0 && PZ.hJ > PZ.podpora + 0.01 && typeof domGlowa === "function"){ var sf = domGlowa(p, _pzG.y + PZ.hJ) - (VC.kuca ? 1.24 : 1.82) - _pzG.y; if(PZ.hJ > sf){ PZ.hJ = Math.max(PZ.podpora, sf); if(PZ.vJ > 0){ if(PZ.vJ > 2) vcSzum(0.07, 210, 0.8, 0.35, 0.03, 0, "lowpass"); PZ.vJ = -0.4; } } }
     up.set(_pzG.ux, _pzG.uy, _pzG.uz);
     p.set(_pzG.x + up.x*PZ.hJ, _pzG.y + up.y*PZ.hJ, _pzG.z + up.z*PZ.hJ);
     if(wDz && typeof mdPieszoPo === "function"){ mdPieszoPo(p); pzGrunt(sw, p.x, p.y, p.z, _pzG); up.set(_pzG.ux, _pzG.uy, _pzG.uz); }   // przez srodek planety
@@ -45402,26 +45403,49 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
       t = Math.max(0, t - 0.2/Math.sqrt(A)); if(t < T.t){ T.t = t; T.V = V; T.g = g ? 1 : 0; } }
     return T.V ? T : null;
   }
-  function vcKrewPlama(x, z, r){
-    if(!VC.krM){ var cv = document.createElement("canvas"); cv.width = cv.height = 128; var c = cv.getContext("2d"); c.fillStyle = "#fff"; for(var i=0;i<46;i++){ var a = Math.random()*6.28, q = Math.pow(Math.random(), 1.6)*46; c.beginPath(); c.arc(64 + Math.cos(a)*q, 64 + Math.sin(a)*q, 3 + (1 - q/46)*17*(0.5 + Math.random()*0.6), 0, 7); c.fill(); }
-      VC.krM = new THREE.MeshStandardMaterial({ color: 0x3a0303, roughness: 0.18, metalness: 0, transparent: true, alphaMap: new THREE.CanvasTexture(cv), depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }); VC.krG = new THREE.PlaneGeometry(1, 1); VC.krG.rotateX(-Math.PI/2); }
-    var K = VC.krew.length < 18 ? null : VC.krew.shift(); if(!K){ var m = new THREE.Mesh(VC.krG, VC.krM); m.rotation.order = "YXZ"; geoAttachRender(m); scene.add(m); K = { m: m }; }
-    var y = nawierzchniaY(x, z); K.m.position.set(x, y + 0.025, z); K.m.rotation.set(Math.atan2(-(nawierzchniaY(x, z + 0.5) - nawierzchniaY(x, z - 0.5)), 1), Math.random()*6.28, 0); K.m.rotation.y = 0; K.t = 0; K.r = r; K.m.scale.setScalar(0.05); K.m.visible = true; VC.krew.push(K);
+  function vcPodloga(x, z, y){ var h = nawierzchniaY(x, z); return typeof dmPodloga === "function" ? dmPodloga(x, z, y, h) : h; }       // podloga pietra, na ktorym to sie dzieje, a nie grunt pod domem
+  // rozbryzg na scianie za trafionym i krople w locie
+  function vcKrewSciana(x, y, z, dx, dz, r){
+    if(PZ.sw !== 0) return; vcKrewMat(); var o = _vcKo || (_vcKo = new THREE.Vector3()), d = _vcKd || (_vcKd = new THREE.Vector3()), l = Math.hypot(dx, dz) || 1; o.set(x, y, z); d.set(dx/l + (Math.random() - 0.5)*0.25, -0.10 + Math.random()*0.15, dz/l + (Math.random() - 0.5)*0.25).normalize();
+    if(typeof DM !== "undefined") DM.dokl = 1; var R = vcPromien(o, d, 2.6, false); if(typeof DM !== "undefined") DM.dokl = 0;
+    if(!R.co && typeof DK !== "undefined" && DK.prz.length){ DK.prz.forEach(function(q){ if(q.t > R.t) return; var a = q.q.A, b = q.q.B, nx = a[1]*b[2] - a[2]*b[1], nz = a[0]*b[1] - a[1]*b[0], n = Math.hypot(nx, nz); if(n < 1e-6) return; if(nx*d.x + nz*d.z > 0) n = -n; R.t = q.t; R.co = "dom"; R.nx = nx/n; R.ny = 0; R.nz = nz/n; }); DK.prz = []; }       // krew na szybie
+    if(!R.co || Math.abs(R.ny) > 0.6) return;
+    var L = VC.krewS || (VC.krewS = []), K = L.length < 14 ? null : L.shift(); if(!K){ var m = new THREE.Mesh(VC.krewGs, VC.krewM); m.rotation.order = "YXZ"; m.layers.enable(7); geoAttachRender(m); scene.add(m); K = { m: m }; }
+    K.m.position.set(x + d.x*R.t + R.nx*0.014, y + d.y*R.t, z + d.z*R.t + R.nz*0.014); K.m.rotation.set(0, Math.atan2(R.nx, R.nz), 0); K.s = r*(0.8 + Math.random()*0.5); K.m.scale.set(K.s*(0.8 + Math.random()*0.4), K.s, 1); K.t = 0; K.dom = R.co === "dom"; K.m.visible = true; L.push(K);
+  }
+  function vcKrople(x, y, z, dx, dz, n){
+    if(PZ.sw !== 0) return; vcKrewMat(); var L = VC.krewP || (VC.krewP = []), l = Math.hypot(dx, dz) || 1, fl = vcPodloga(x, z, y - 1); if(!VC.krewPg) VC.krewPg = new THREE.SphereGeometry(1, 6, 5);
+    for(var i=0;i<n;i++){ var K = null; for(var j=0;j<L.length;j++) if(!L[j].on){ K = L[j]; break; } if(!K){ if(L.length >= 26) return; var m = new THREE.Mesh(VC.krewPg, VC.krewMp); m.layers.enable(7); geoAttachRender(m); scene.add(m); K = { m: m }; L.push(K); }
+      var v = 1.2 + Math.random()*3.2; K.on = 1; K.t = 0; K.x = x; K.y = y; K.z = z; K.fl = fl; K.vx = dx/l*v + (Math.random() - 0.5)*1.7; K.vz = dz/l*v + (Math.random() - 0.5)*1.7; K.vy = 0.4 + Math.random()*2.2; K.m.scale.setScalar(0.010 + Math.random()*0.017); K.m.position.set(x, y, z); K.m.visible = true; }
+  }
+  var _vcKo = null, _vcKd = null;
+  function vcKrewMat(){
+    if(!VC.krewM){ var cv = document.createElement("canvas"); cv.width = cv.height = 128; var c = cv.getContext("2d"); c.fillStyle = "#fff"; for(var i=0;i<46;i++){ var a = Math.random()*6.28, q = Math.pow(Math.random(), 1.6)*46; c.beginPath(); c.arc(64 + Math.cos(a)*q, 64 + Math.sin(a)*q, 3 + (1 - q/46)*17*(0.5 + Math.random()*0.6), 0, 7); c.fill(); }
+      VC.krewM = new THREE.MeshStandardMaterial({ color: 0x260101, roughness: 0.34, metalness: 0, transparent: true, alphaMap: new THREE.CanvasTexture(cv), depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }); VC.krewG = new THREE.PlaneGeometry(1, 1); VC.krewG.rotateX(-Math.PI/2); VC.krewGs = new THREE.PlaneGeometry(1, 1); VC.krewMp = new THREE.MeshStandardMaterial({ color: 0x380202, roughness: 0.4, metalness: 0 }); }
+  }
+  function vcKrewPlama(x, z, r, y0){
+    vcKrewMat();
+    var K = VC.krew.length < 18 ? null : VC.krew.shift(); if(!K){ var m = new THREE.Mesh(VC.krewG, VC.krewM); m.rotation.order = "YXZ"; geoAttachRender(m); scene.add(m); K = { m: m }; }
+    var g = nawierzchniaY(x, z), y = y0 === undefined ? g : vcPodloga(x, z, y0 + 0.2); K.dom = y > g + 0.05 ? 1 : 0; K.m.layers.enable(7); K.m.position.set(x, y + (K.dom ? 0.012 : 0.025), z); if(K.dom) K.m.rotation.set(0, 0, 0); else K.m.rotation.set(Math.atan2(-(nawierzchniaY(x, z + 0.5) - nawierzchniaY(x, z - 0.5)), 1), Math.random()*6.28, 0); K.m.rotation.y = 0; K.t = 0; K.r = r; K.m.scale.setScalar(0.05); K.m.visible = true; VC.krew.push(K);
   }
   function vcKrew(x, y, z, dx, dz, n){ for(var i=0;i<n;i++) pzPyl(x + dx*0.12*i + (Math.random() - 0.5)*0.12, y + (Math.random() - 0.5)*0.12, z + dz*0.12*i + (Math.random() - 0.5)*0.12, 0x6a0505, 0.10 + Math.random()*0.12); }
   function vcUpadek(V, dx, dz){
-    var o = V.o, h = o.rotation.y, e = Array.prototype.slice.call(o.matrixWorld.elements); o.userData.pad = { t: 0, e: e, przod: (dx*Math.sin(h) + dz*Math.cos(h)) > 0.1 }; o.userData.celuje = 0; if(o.userData.bronPol) o.userData.bronPol.visible = false; vcSzum(0.12, 140, 0.8, 0.35*vcOdl(V.x, V.z), 0.05, 0.42, "lowpass");
+    var o = V.o, h = o.rotation.y, e = Array.prototype.slice.call(o.matrixWorld.elements), pr = (dx*Math.sin(h) + dz*Math.cos(h)) > 0.1, z = pr ? 1 : -1;
+    // miejsce na lezace cialo: pada w druga strone albo odsuwa sie od sciany, zeby nie wpasc w mur
+    if(PZ.sw === 0){ var od = _vcKo || (_vcKo = new THREE.Vector3()), kd = _vcKd || (_vcKd = new THREE.Vector3()), wol = function(q){ var m = 2.4; for(var j=0;j<3;j++){ od.set(V.x + (j - 1)*0.22*Math.cos(h), V.y + 0.40, V.z - (j - 1)*0.22*Math.sin(h)); kd.set(q*Math.sin(h), 0, q*Math.cos(h)); var R = vcPromien(od, kd, 2.4, false); if(R.co) m = Math.min(m, R.t); } return m; }, a = wol(z), b = wol(-z), L = 1.95;
+      if(a < L && b >= L){ z = -z; pr = !pr; } else if(a < L){ if(b > a + 0.3){ z = -z; pr = !pr; var ab = a; a = b; b = ab; } var s = Math.max(0, Math.min(L - a, b - 0.15)), l = Math.hypot(e[8], e[9], e[10]) || 1; for(var i=0;i<3;i++) e[12 + i] -= z*s*e[8 + i]/l; V.x -= z*s*Math.sin(h); V.z -= z*s*Math.cos(h); } }
+    V.lx = z*Math.sin(h); V.lz = z*Math.cos(h); o.userData.pad = { t: 0, e: e, przod: pr }; o.userData.celuje = 0; if(o.userData.bronPol) o.userData.bronPol.visible = false; vcSzum(0.12, 140, 0.8, 0.35*vcOdl(V.x, V.z), 0.05, 0.42, "lowpass");
   }
   function vcZabij(V, dx, dz, jak){
-    if(V.nie) return; V.nie = 1; V.hp = 0; V.t = 0; vcUpadek(V, dx, dz); vcKrewPlama(V.x, V.z, 1.1 + Math.random()*0.7);
+    if(V.nie) return; V.nie = 1; V.hp = 0; V.t = 0; vcUpadek(V, dx, dz); vcKrewPlama(V.x + (V.lx || 0)*1.15, V.z + (V.lz || 0)*1.15, 1.2 + Math.random()*0.6, V.y);
     var o = V.o, a = o.userData._daw, i;
     if(a){ a.dead = true; a.shot = true; a.respawn = 26 + Math.random()*12; }
     else if(typeof sasTargets !== "undefined"){ for(i=0;i<sasTargets.length;i++) if(sasTargets[i].mesh === o && sasTargets[i].alive){ sasKillFighter(sasTargets[i], false); toast("Trafiony!", "good"); V.misja = 1; break; } }
-    if(jak !== "auto" && !V.misja){ vcKasa(V.x + (Math.random() - 0.5)*0.8, V.z + (Math.random() - 0.5)*0.8, V.glina ? 60 : 10 + (Math.random()*50|0)); }
+    if(jak !== "auto" && !V.misja){ vcKasa(V.x + (Math.random() - 0.5)*0.8, V.z + (Math.random() - 0.5)*0.8, V.glina ? 60 : 10 + (Math.random()*50|0), V.y); }
     if(V.glina) vcPrzest(1.0, 2); else if(!V.misja) vcPrzest(0.6, 1);
   }
   function vcRan(V, ile, glowa, dx, dz, y, jak){
-    if(V.nie) return; if(glowa) ile *= 4; V.hp -= ile; vcKrew(V.x, y, V.z, dx, dz, glowa ? 5 : 3); vcSzum(0.07, glowa ? 900 : 420, 0.8, 0.40*vcOdl(V.x, V.z), 0.022, 0, "lowpass"); VC.traf = 0.16; VC.trafG = V.hp <= 0 ? 2 : (glowa ? 1 : 0);
+    if(V.nie) return; if(glowa) ile *= 4; V.hp -= ile; vcKrew(V.x, y, V.z, dx, dz, glowa ? 5 : 3); if(jak !== "auto"){ vcKrople(V.x, y, V.z, dx, dz, glowa ? 12 : 7); if(jak === "kula") vcKrewSciana(V.x, y, V.z, dx, dz, glowa ? 0.75 : 0.5); } vcSzum(0.07, glowa ? 900 : 420, 0.8, 0.40*vcOdl(V.x, V.z), 0.022, 0, "lowpass"); VC.traf = 0.16; VC.trafG = V.hp <= 0 ? 2 : (glowa ? 1 : 0);
     if(V.hp <= 0){ vcZabij(V, dx, dz, jak); return; }
     V.chwiej = 0.35; if(V.glina) vcPrzest(0.3, 2); else vcPrzest(0.15, jak === "piesc" ? 0 : 1); vcSpanikuj(V, V.x - dx*6, V.z - dz*6);
   }
@@ -45429,10 +45453,10 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
     if(V.nie || V.glina) return; V.pan = 7 + Math.random()*5; V.kat = Math.atan2(V.x - sx, V.z - sz) + (Math.random() - 0.5)*0.9; var a = V.o.userData._daw; if(a){ if(a._sp0 === undefined) a._sp0 = a.speed; a.dir = V.kat; a.speed = 5.2 + Math.random(); a.dirTimer = 3 + Math.random()*2; }
   }
   function vcHalas(x, z, R){ if(typeof ruPanika === "function") ruPanika(x, z, R, 6); /*RUCH*/ for(var i=0;i<VC.L.length;i++){ var V = VC.L[i]; if(!V.nie && V.pan < 4 && Math.abs(V.x - x) < R && Math.abs(V.z - z) < R) vcSpanikuj(V, x, z); } /*SZAHY: bez gwiazdki*/ if(VC.gw < 1 && !(performance.now()-(SZ.mierzy || -1e9) < 700)) for(i=0;i<VC.cop.length;i++) if(!VC.cop[i].V.nie && Math.hypot(VC.cop[i].V.x - x, VC.cop[i].V.z - z) < 45) vcPrzest(0, 1); }
-  function vcKasa(x, z, ile){
+  function vcKasa(x, z, ile, y0){
     if(!VC.kaG){ var cv = document.createElement("canvas"); cv.width = 128; cv.height = 64; var c = cv.getContext("2d"); c.fillStyle = "#3f7d4a"; c.fillRect(0, 0, 128, 64); c.strokeStyle = "#cfe8c4"; c.lineWidth = 4; c.strokeRect(6, 6, 116, 52); c.fillStyle = "#cfe8c4"; c.font = "bold 34px Arial"; c.textAlign = "center"; c.fillText("100 zł", 64, 44); VC.kaG = new THREE.BoxGeometry(0.34, 0.07, 0.17); VC.kaM = new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(cv), roughness: 0.7, emissive: 0x1f6a2a, emissiveIntensity: 0.5 }); }
     var K = VC.kasa.filter(function(k){ return !k.on; })[0]; if(!K){ if(VC.kasa.length > 14) K = VC.kasa.shift(); else { var m = new THREE.Mesh(VC.kaG, VC.kaM); m.castShadow = true; geoAttachRender(m); scene.add(m); K = { m: m }; } VC.kasa.push(K); }
-    K.on = 1; K.x = x; K.z = z; K.y = nawierzchniaY(x, z); K.ile = ile; K.t = 0; K.m.visible = true;
+    K.on = 1; K.x = x; K.z = z; K.y = y0 === undefined ? nawierzchniaY(x, z) : vcPodloga(x, z, y0 + 0.2); K.ile = ile; K.t = 0; K.m.visible = true;
   }
 
   // ------------------------------------------------------------------ 5. POCISKI: przestrzeliny, luski, odlamki
@@ -45931,9 +45955,9 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
     if(Z && !wL){
       vcGranica(dt); vcLudzie(dt); vcTlum(dt); vcUciekaja(dt); vcGliny(dt); vcPrzejechani(); vcZAuta(dt); /*POSCIG*/ try{ poKrok(dt); }catch(eP){ if(!PO.blad){ PO.blad = String(eP && eP.stack || eP); console.warn("poscig", eP); } } if(onFoot) { vcKolid(seba.pos.x, seba.pos.z); vcWysokosci(6000); } else if(VH.kol) vcWysokosci(3000);
       for(i=0;i<VC.kasa.length;i++){ K = VC.kasa[i]; if(!K.on) continue; K.t += dt; K.m.position.set(K.x, K.y + 0.30 + 0.07*Math.sin(K.t*3), K.z); K.m.rotation.y = K.t*2.2; if(onFoot && Math.hypot(K.x - seba.pos.x, K.z - seba.pos.z) < 1.2){ K.on = 0; K.m.visible = false; hajs += K.ile; toast("+" + K.ile + " zł", "hajs"); vcTon(900, 1500, 0.09, 0.22, "square"); if(typeof GOAL !== "undefined" && hajs >= GOAL && typeof onHajsCheck === "function") onHajsCheck(hajs); } else if(K.t > 60){ K.on = 0; K.m.visible = false; } }
-      for(i=0;i<VC.krew.length;i++){ K = VC.krew[i]; if(!K.m.visible) continue; K.t += dt; K.m.scale.setScalar(K.r*(0.15 + 0.85*Math.min(1, K.t/5))); if(K.t > 45) K.m.visible = false; }
+      for(i=0;i<VC.krew.length;i++){ K = VC.krew[i]; if(!K.m.visible) continue; K.t += dt; K.m.scale.setScalar(K.r*(0.15 + 0.85*Math.min(1, K.t/5))); if(K.t > (K.dom ? 240 : 45)) K.m.visible = false; } if(VC.krewS) for(i=0;i<VC.krewS.length;i++){ K = VC.krewS[i]; if(K.m.visible){ K.t += dt; if(K.t < 3) K.m.scale.y = K.s*(1 + 0.35*Math.min(1, K.t/2.4)); if(K.t > (K.dom ? 240 : 45)) K.m.visible = false; } } if(VC.krewP) for(i=0;i<VC.krewP.length;i++){ K = VC.krewP[i]; if(!K.on) continue; K.vy -= 9.81*dt; K.x += K.vx*dt; K.y += K.vy*dt; K.z += K.vz*dt; K.t += dt; if(K.t > 1.2 || K.y < K.fl){ K.on = 0; K.m.visible = false; continue; } K.m.position.set(K.x, K.y, K.z); }
     } else { if(PO.hel && PO.hel.on || PO.blok) poSprzatnij(); if(VC.gw && pzSwiat() !== 0){ VC.gw = 0; VC.zar = 0; for(i=0;i<VC.cop.length;i++) if(VC.cop[i].on) vcCopZnikaj(VC.cop[i]); vcRadiowozyWroc(true); } }
-    for(i=0;i<VC.luski.length;i++){ K = VC.luski[i]; if(!K.m.visible) continue; K.t += dt; if(K.t > 9){ K.m.visible = false; continue; } if(K.lezy) continue; K.vy -= 9.81*dt; K.x += K.vx*dt; K.y += K.vy*dt; K.z += K.vz*dt; var gy = nawierzchniaY(K.x, K.z) + 0.008; if(K.y < gy){ K.y = gy; if(K.odb++ < 3){ K.vy = -K.vy*0.38; K.vx *= 0.6; K.vz *= 0.6; if(K.odb === 1 && Math.random() < 0.6) vcTon(4200 + Math.random()*1800, 3600, 0.05, 0.03, "sine"); } else { K.lezy = 1; K.m.rotation.set(Math.PI/2, 0, Math.random()*6); } } K.m.position.set(K.x, K.y, K.z); if(!K.lezy) { K.m.rotation.x += dt*22; K.m.rotation.z += dt*13; } }
+    for(i=0;i<VC.luski.length;i++){ K = VC.luski[i]; if(!K.m.visible) continue; K.t += dt; if(K.t > 9){ K.m.visible = false; continue; } if(K.lezy) continue; K.vy -= 9.81*dt; K.x += K.vx*dt; K.y += K.vy*dt; K.z += K.vz*dt; var gy = vcPodloga(K.x, K.z, K.y) + 0.008; if(K.y < gy){ K.y = gy; if(K.odb++ < 3){ K.vy = -K.vy*0.38; K.vx *= 0.6; K.vz *= 0.6; if(K.odb === 1 && Math.random() < 0.6) vcTon(4200 + Math.random()*1800, 3600, 0.05, 0.03, "sine"); } else { K.lezy = 1; K.m.rotation.set(Math.PI/2, 0, Math.random()*6); } } K.m.position.set(K.x, K.y, K.z); if(!K.lezy) { K.m.rotation.x += dt*22; K.m.rotation.z += dt*13; } }
     /*KURSY*/ try{ kuKrok(dt); }catch(eK){ if(!KU.blad){ KU.blad = String(eK && eK.stack || eK); console.warn("kursy", eK); } }
     vcHud(dt);
   }
@@ -46094,24 +46118,35 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
     // woda z kranow
     DM.strug = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.011, 1, 10, 1, true), new THREE.MeshStandardMaterial({ color: 0xcfeeff, roughness: 0.02, transparent: true, opacity: 0.6, envMap: Ms.envMap })); DM.strug.visible = false; DM.strug.name = "0strug"; DM.wn.add(DM.strug);
     // czerwony Juke z wypozyczalni pod wiata, budynki dla aut, tablica miejscowosci
-    var j = buildCar({ typ: "juke", flaga: true, tabl: "WPR DRAB", color: 0xc62828, suv: true, driverHair: 0xf7e9a8 }); j.position.set(DM.x + D.juke[0], DM.y + 0.05, DM.z + D.juke[1]); j.rotation.y = -Math.PI/2; scene.add(j); DM.juke = j;
+    var j = buildCar({ typ: "juke", flaga: true, tabl: "WPR DRAB", color: 0xc62828, suv: true, pusty: true }); j.position.set(DM.x + D.juke[0], DM.y + 0.05, DM.z + D.juke[1]); j.rotation.y = -Math.PI/2; scene.add(j); DM.juke = j;
     function rz(x0, z0, x1, z1, r){ var L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.ceil(L/(r*1.6))); for(var i=0;i<=n;i++) buildings.push({ x: DM.x + x0 + (x1 - x0)*i/n, z: DM.z + z0 + (z1 - z0)*i/n, r: r, _g: "domdraba" }); }
-    rz(-5.5, -4.2, 5.5, -4.2, 2.3); rz(-5.5, 0.2, 5.5, 0.2, 2.3); rz(6.9, -5.7, 6.9, 1.7, 0.8); rz(-6.9, -5.7, -6.9, 1.7, 0.8); rz(13, -13.9, 13, 6.4, 0.4); rz(-8.75, 6.4, 13, 6.4, 0.4); rz(-8.75, -13.9, -8.75, 6.4, 0.4); rz(7.75, -13.9, 13, -13.9, 0.4); rz(5.95, -13.9, 5.95, -13.9, 0.3); rz(-7.75, -13.9, -8.75, -13.9, 0.4); rz(-5.95, -13.9, -5.95, -13.9, 0.3); rz(-5.2, -13.9, -0.15, -13.9, 0.4); rz(11.35, -12, 11.35, -10, 1.4); rz(D.juke[0] - 1.3, D.juke[1], D.juke[0] + 1.3, D.juke[1], 0.9);
+    rz(-5.5, -4.2, 5.5, -4.2, 2.3); rz(-5.5, 0.2, 5.5, 0.2, 2.3); rz(6.9, -5.7, 6.9, 1.7, 0.8); rz(-6.9, -5.7, -6.9, 1.7, 0.8); rz(13, -13.9, 13, 6.4, 0.4); rz(-8.75, 6.4, 13, 6.4, 0.4); rz(-8.75, -13.9, -8.75, 6.4, 0.4); rz(7.75, -13.9, 13, -13.9, 0.4); rz(5.95, -13.9, 5.95, -13.9, 0.3); rz(-7.75, -13.9, -8.75, -13.9, 0.4); rz(-5.95, -13.9, -5.95, -13.9, 0.3); rz(-5.2, -13.9, -0.15, -13.9, 0.4); rz(11.35, -12, 11.35, -10, 1.4); var nJ = buildings.length; rz(D.juke[0] - 1.3, D.juke[1], D.juke[0] + 1.3, D.juke[1], 0.9); DM.jB = buildings.slice(nJ); DM.D.kol.forEach(function(q){ if(q[4] === 0 && Math.abs(q[5] - 1.45) < 0.01 && Math.abs(q[0] - 8.65) < 0.01) q[6] = 6; });
     placeSign("BRWINÓW", 0x1a1a2a, 0xffd23f, "willa Draba - wyzwij go", DM.x + 17, DM.y + 6.4, DM.z + 2.5);
   }
   // --- kolizje: prostopadlosciany w ukladzie domu
-  function dmPom(b){ var t = b[6]; return t === 9 || t === 4 && DM.brO > 0.3 || t === 5 && KW.drz > 0.3; }                 // co juz nie zagradza: zbita szyba, otwarta brama, wylamane drzwi
+  function dmPom(b){ var t = b[6]; return t === 9 || t === 4 && DM.brO > 0.3 || t === 5 && KW.drz > 0.3 || t === 6 && !DM.drDom; }                 // co juz nie zagradza: zbita szyba, otwarta brama, wylamane drzwi
   function dmPod(x, z, h, y2){                                          // podparcie pod (x,z) w ukladzie domu, nie wyzej niz h+0.45; rampa zamiast schodkow
-    var K = DM.K, o = -1e9, i, b, S = DM_SCH; for(i=0;i<K.length;i++){ b = K[i]; if(b[6] === 3 || b[6] && dmPom(b) || x < b[0] || x > b[1] || z < b[2] || z > b[3] || b[5] > h + 0.45 || b[5] < o) continue; o = b[5]; }
+    var K = DM.K, o = -1e9, i, b, S = DM_SCH; for(i=0;i<K.length;i++){ b = K[i]; if(b[6] === 3 || b[6] && dmPom(b) || x < b[0] || x > b[1] || z < b[2] || z > b[3] || b[5] > h + 0.45 || b[5] < o || y2 && b[5] > h + 0.05 && dmSufit(x, z, b[5], 0.05) < b[5] + y2) continue; o = b[5]; }
     if(x > 0){ var Q = DM_SU; if(x > Q.x0 && x < Q.x1 + 0.12 && z > Q.z0 - 0.06 && z < Q.z1 + 0.06) for(i=0;i<2;i++){ var v = z < -2.2 ? 1.388*Math.min(1, (3.13 - x)/1.88) : 1.388 + 1.562*Math.max(0, (x - 1.12)/2.13); if(v < 0.02) continue; v = DM_F[i] + Math.min(2.95, v); if(v < h + 0.45 && v > h - 1.2 && (Math.abs(v - o) < 0.3 || v > o)) o = v; } return o; }
     if(KW.stan === 3 && x < 0) x = -x; if(x > S.x0 - 0.05 && x < S.x1 + 0.05 && z > S.z0 - 0.15 && z < S.z1 + 0.2) for(i=0;i<2;i++){ var y = DM_F[i] + (S.z1 + 0.13 - z)/(S.z1 + 0.13 - S.z0)*2.95; y = Math.max(DM_F[i], Math.min(DM_F[i + 1], y)); if(y > DM_F[i] + 0.02 && y < h + 0.45 && y > h - 1.2){ if(Math.abs(y - o) < 0.3 || y > o) o = y; } }
     return o;
   }
+  // sufit nad (x,z): najnizszy spod czegos, co zaczyna sie wyzej niz h+od (strop, szafka, skos dachu); poddasze ma skosy z trzech stron
+  function dmSkos(ax, z){ return DM_F[2] + Math.min(2.75, 1.1 + 0.625*Math.min(2.2 - z, z + 5.2, 6.9 - ax)); }
+  function dmSufit(x, z, h, od){
+    var K = DM.K, o = 1e9, i, b, ax = Math.abs(x); if(x < 0 && KW.stan !== 3) return o; for(i=0;i<K.length;i++){ b = K[i]; if(b[4] >= o || b[4] < h + od || b[6] === 3 || b[6] && dmPom(b) || x < b[0] - 0.10 || x > b[1] + 0.10 || z < b[2] - 0.10 || z > b[3] + 0.10) continue; if(x < 0 && ax > DM_SCH.x0 && ax < DM_SCH.x1 && z > DM_SCH.z0 && z < DM_SCH.z1 && b[1] - b[0] > 1 && b[3] - b[2] < 0.3) continue; o = b[4]; }
+    if(h > DM_F[2] - 0.1 && ax < 7.2 && z > -5.5 && z < 2.5) o = Math.min(o, dmSkos(ax, z)); return o;
+  }
+  function domGlowa(p, y){ if(DM.stan < 3 || PZ.sw !== 0 || !dmBlisko(p.x, p.z, 0)) return 1e9; return DM.y + dmSufit(p.x - DM.x, p.z - DM.z, y - DM.y, 1.0); }          // wysokosc sufitu na mapie
+  function dmPodloga(x, z, y, h){ if(DM.stan < 3 || PZ.sw !== 0 || !dmBlisko(x, z, 0)) return h; var s = dmPod(x - DM.x, z - DM.z, y - DM.y - 0.30); return s > -1e8 ? Math.max(h, DM.y + s) : h; }     // na czym lezy krew, pieniadze i luski
   function domSciany(p, R, hs, pod){
+    var ST = VC.kuca ? 1.22 : 1.80;
     if(DM.stan < 3 || PZ.sw !== 0 || !dmBlisko(p.x, p.z, 1)) return pod; var K = DM.K, x = p.x - DM.x, z = p.z - DM.z, h = hs - DM.y, ax, i, k, b, zm = 0;
-    for(k=0;k<2;k++) for(i=0;i<K.length;i++){ b = K[i]; if(b[6] && dmPom(b)) continue; if(b[0] > x + R || b[1] < x - R || b[2] > z + R || b[3] < z - R) continue; if(b[5] < h + 0.42 || b[4] > h + 1.75) continue; ax = KW.stan === 3 ? Math.abs(x) : x; if(b[4] > h + 0.2 && x < 0 && ax > DM_SCH.x0 && ax < DM_SCH.x1 && z > DM_SCH.z0 && z < DM_SCH.z1 && b[1] - b[0] > 1 && b[3] - b[2] < 0.3) continue;
+    for(k=0;k<2;k++) for(i=0;i<K.length;i++){ b = K[i]; if(b[6] && dmPom(b)) continue; if(b[0] > x + R || b[1] < x - R || b[2] > z + R || b[3] < z - R) continue; if(b[4] > h + ST - 0.05 || b[5] < h + 0.42 && (b[5] <= h + 0.05 || dmSufit(Math.max(b[0], Math.min(b[1], x)), Math.max(b[2], Math.min(b[3], z)), b[5], 0.05) >= b[5] + ST - 0.02)) continue; ax = KW.stan === 3 ? Math.abs(x) : x; if(b[4] > h + 0.2 && x < 0 && ax > DM_SCH.x0 && ax < DM_SCH.x1 && z > DM_SCH.z0 && z < DM_SCH.z1 && b[1] - b[0] > 1 && b[3] - b[2] < 0.3) continue;
       var qx = Math.max(b[0], Math.min(b[1], x)), qz = Math.max(b[2], Math.min(b[3], z)), nx = x - qx, nz = z - qz, d = Math.hypot(nx, nz); if(d >= R) continue; if(d > 1e-5){ nx /= d; nz /= d; x = qx + nx*R; z = qz + nz*R; } else { var a = [x - b[0], b[1] - x, z - b[2], b[3] - z], m = Math.min(a[0], a[1], a[2], a[3]), w = a.indexOf(m); nx = w === 0 ? -1 : w === 1 ? 1 : 0; nz = w === 2 ? -1 : w === 3 ? 1 : 0; if(w === 0) x = b[0] - R; else if(w === 1) x = b[1] + R; else if(w === 2) z = b[2] - R; else z = b[3] + R; } _vcN.x = nx; _vcN.z = nz; _vcN.n++; zm = 1; }
-    if(zm){ p.x = DM.x + x; p.z = DM.z + z; } var s = dmPod(x, z, h); return s > -1e8 ? Math.max(pod, DM.y + s) : pod;
+    if(h > DM_F[2] - 0.12 && h < DM_F[2] + 2 && (x > 0 || KW.stan === 3) && Math.abs(x) < 7 && z > -5.4 && z < 2.4){                                     // skosy poddasza: glowa nie wchodzi w dach
+      var m0 = (Math.max(h, DM_F[2]) + ST - DM_F[2] - 1.1)/0.625, zz = Math.max(m0 - 5.2, Math.min(2.2 - m0, z)), xx = Math.min(Math.abs(x), 6.9 - m0)*(x < 0 ? -1 : 1); if(zz !== z || xx !== x){ _vcN.x = Math.sign(xx - x); _vcN.z = zz !== z ? Math.sign(zz - z) : 0; if(_vcN.x && _vcN.z){ _vcN.x *= 0.707; _vcN.z *= 0.707; } _vcN.n++; x = xx; z = zz; zm = 1; } }
+    if(zm){ p.x = DM.x + x; p.z = DM.z + z; } var s = dmPod(x, z, h, ST - 0.02); return s > -1e8 ? Math.max(pod, DM.y + s) : pod;
   }
   function domPromien(o, d, R){
     if(DM.stan < 3 || PZ.sw !== 0 || !dmBlisko(o.x, o.z, 40)) return; if(DM.dokl && dkPromien(o, d, R)) return; var K = DM.K, x = o.x - DM.x, y = o.y - DM.y, z = o.z - DM.z, ix = 1/(d.x || 1e-9), iy = 1/(d.y || 1e-9), iz = 1/(d.z || 1e-9);
@@ -46136,7 +46171,7 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
   function dmGada(L, k){ var W = DM.dr; if(!W || W.V && W.V.nie) return; var t = pick(L); if(t === W.ost) t = pick(L); W.ost = t; say("drab", t, !!k); W.gada = 1.6 + t.length*0.045; }
   function dmDrab(dt){
     var W = DM.dr, bl = onFoot && dmBlisko(seba.pos.x, seba.pos.z, 25) || SKOK.on; if(!W){ if(!bl) return; W = DM.dr = { o: makePedestrian("drabfoot"), x: 4.2, z: -0.6, l: 0, y: DM_F[0], h: 1.6, v: 0, D: null, cz: 4, tp: 0, gada: 0, mow: 2, zly: 0, wid: 0 }; geoAttachRender(W.o); scene.add(W.o); W.o.traverse(function(q){ q.layers.enable(7); }); }
-    var o = W.o; if(!bl || drabWalk.active){ o.visible = false; return; } var V = vcOsoba(o); W.V = V; if(V.nie){ V.x = DM.x + W.x; V.z = DM.z + W.z; V.y = DM.y + W.y; W.trup = (W.trup || 0) + dt; if(W.trup > 25 && !DM.wD){ W.trup = 0; o.userData.vc = null; o.userData.pad = null; W.x = 4.2; W.z = -0.6; W.wp = null; W.sch = undefined; W.l = 0; W.y = DM_F[0]; W.zly = 0; } return; }
+    var o = W.o; if(DM.drTr !== undefined){ o.visible = dmBlisko(seba.pos.x, seba.pos.z, 90) || !onFoot; var U = vcOsoba(o); U.nie = 1; U.x = DM.x + W.x; U.y = DM.y + W.y; U.z = DM.z + W.z; return; } if(!bl || drabWalk.active || !DM.drDom){ o.visible = false; return; } var V = vcOsoba(o); W.V = V; if(V.nie){ DM.drTr = DM.t; W.x = V.x - DM.x; W.z = V.z - DM.z; W.zly = 0; W.v = 0; if(SKOK.on && !SKOK.lup) toast("Drab leży. Sejf na piętrze jest twój", "good"); setTimeout(function(){ say("radek", pick(["Mordo... to kto nam teraz da hajs na busa?", "Seba, coś ty zrobił. On mi jeszcze nie pożyczył.", "Zapisuję w zeszycie: Drab zachmurzony całkowicie."]), true); }, 1600); return; }
     o.visible = true; var sx = seba.pos.x - DM.x, sz = seba.pos.z - DM.z, sl = DM.poz, wew = DM.wD, dx = sx - W.x, dz = sz - W.z, dy = seba.pos.y - DM.y - W.y, d = Math.hypot(dx, dz), P = VC.koniec ? 0 : 1; if(V.hp < (W.hp || 100)){ W.zly = 30; if(W.mow < 0.5 || Math.random() < 0.5){ dmGada(DM_T.bije, true); W.mow = 5; } } W.hp = V.hp;
     var wid = 0; if(wew && P && Math.abs(dy) < 1.2 && d < 9){ var kat = Math.abs(angTo(W.h, Math.atan2(dx, dz), 9) - W.h); if(d < 1.3 || PZ.spd > 3.2 && d < 7 || kat < 1.15 && VC.kucK < 0.5 || kat < 0.8 && d < 4){ _vcG0.set(DM.x + W.x, DM.y + W.y + 1.6, DM.z + W.z); V9.set(dx, dy, dz).multiplyScalar(1/Math.max(0.01, Math.hypot(d, dy))); var R = vcPromien(_vcG0, V9, d, false); if(!R.co || R.t > d - 0.4) wid = 1; } }
     W.wid = wid ? Math.min(1, W.wid + dt*(d < 3 ? 3 : 1.3)) : Math.max(0, W.wid - dt*0.4); if(W.wid >= 1 && W.zly <= 0){ W.zly = 16; if(SKOK.on && !SKOK.lup){ SKOK.wid = 1; dmGada(DM_T.sejf, true); vcPrzest(1.0, 1); toast("Drab cię zobaczył i dzwoni po policję!", "bad"); } else dmGada(DM_T.wej, true); W.mow = 7; }
@@ -46146,6 +46181,19 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
       if(q < 0.12){ W.l = p[2]; W.sch = undefined; W.D.shift(); } else { hc = Math.atan2(qx, qz); W.v += (vm - W.v)*Math.min(1, dt*5); var kr = Math.min(q, W.v*dt); W.x += qx/q*kr; W.z += qz/q*kr; } } else { W.v += (0 - W.v)*Math.min(1, dt*8); if(W.zly > 0 || W.wid > 0.2 && wew) hc = Math.atan2(dx, dz); }
     var np = dmPod(W.x, W.z, W.y + 0.25); if(np > -1e8) W.y += (np - W.y)*Math.min(1, dt*14); W.h = angTo(W.h, hc, dt*6); o.position.set(DM.x + W.x, DM.y + W.y, DM.z + W.z); o.rotation.set(0, W.h, 0); V.x = o.position.x; V.y = o.position.y; V.z = o.position.z;
   }
+  // --- jeden Drab: albo jest w domu i Juke stoi pusty pod wiata, albo jedzie Juke i nie ma go w domu. Zabity lezy, az gracz odjedzie na dobre
+  function dmGdzieDrab(d){
+    if(typeof drab === "undefined" || !drab) return; var R = onFoot ? seba.pos : carHead.pos, W = DM.dr, dj = Math.hypot(drab.x - R.x, drab.z - R.z);
+    if(DM.drTr !== undefined && d > 300 && DM.t - DM.drTr > 300){ DM.drTr = undefined; DM.drWr = 1; if(W){ W.o.userData.vc = null; W.o.userData.pad = null; W.hp = 100; W.x = 4.2; W.z = -0.6; W.wp = null; W.sch = undefined; W.D = null; W.l = 0; W.y = DM_F[0]; W.zly = 0; W.wid = 0; } }
+    var tr = DM.drTr !== undefined; if(tr){ if(typeof RACE !== "undefined"){ RACE.cd = Math.max(RACE.cd || 0, 2); if(RACE.on) RACE.on = false; } if(!SKOK.on) SKOK.cd = Math.max(SKOK.cd, 2); drabWalk.cd = Math.max(drabWalk.cd, 5); if(typeof titanDrab !== "undefined" && !titanDrab.active) titanDrab.cd = Math.max(titanDrab.cd, 5); }
+    var wrak = drab._pj && (drab._pj.wrak || drab._pj.plonie), dom = DM.drDom; if(tr) dom = true; else if(RACE.on || drabWalk.active) dom = false; else if(SKOK.on) dom = true; else if(d > 320) dom = false; else if(d < 260 && !dom && !wrak && dj > 70) dom = true;
+    if(dom && !DM.drDom && W && !tr && DM.wD){ W.x = 1.9; W.z = -5.3; W.l = 0; W.y = DM_F[0]; W.sch = undefined; W.wp = null; W.D = null; }                                        // wraca do domu przez drzwi, a nie z powietrza
+    dom = !!dom; if(dom !== DM.drDom){ DM.drDom = dom; if(DM.juke) DM.juke.visible = !!dom; if(DM.jB) DM.jB.forEach(function(q){ q.r = dom ? 0.9 : 0.01; }); if(!dom) drab.obj.visible = true; }
+    if(dom){ drab.obj.visible = false; drab.x = DM.x + 10.75; drab.z = DM.z - 6.4; drab.vel.set(0, 0, 0); drab.taunt = 0; drab.heading = -Math.PI/2; }
+  }
+  (function(){ var ud = updateDrab, sy = say; updateDrab = function(dt){ if(DM.drDom && !RACE.on) return; ud.apply(this, arguments); var d = drab, s = d && d._pj; if(!d || !(dt > 0) || drabWalk.active || s && (s.wrak || s.B || s.uderzT > 0)) return;
+      var K = d._klin || (d._klin = { x: d.x, z: d.z, t: 0, o: 0, k: 1 }); K.t += dt; if(K.t > 1.5){ if(K.o <= 0 && Math.hypot(d.x - K.x, d.z - K.z) < 4){ K.o = 2.2; K.k = -K.k; } K.x = d.x; K.z = d.z; K.t = 0; }       // oparl sie o budynek: objezdza go bokiem
+      if(K.o > 0){ K.o -= dt; var n = null, nd = 1e9; for(var i=0;i<buildings.length;i++){ var b = buildings[i], e = Math.hypot(d.x - b.x, d.z - b.z) - b.r; if(e < nd){ nd = e; n = b; } } if(n && nd < 6){ var l = Math.hypot(d.x - n.x, d.z - n.z) || 1, tx = -(d.z - n.z)/l*K.k, tz = (d.x - n.x)/l*K.k; d.x += tx*11*dt; d.z += tz*11*dt; d.heading = angTo(d.heading, Math.atan2(tx, tz), 5*dt); d.obj.position.x = d.x; d.obj.position.z = d.z; } } }; say = function(k){ if(k === "drab" && DM.drTr !== undefined) return; return sy.apply(this, arguments); }; })();
   // --- misja: skok na sejf
   var SKOK = { n: "SKOK NA BLIŹNIAK DRABA", cel: "Wejdź cicho do domu i otwórz sejf na piętrze", x: WILLA_D.x - 8.5, z: WILLA_D.z - 18.2, _powt: 1, cd: 0, on: false, lup: 0, wid: 0, start: function(){ SKOK.on = true; SKOK.lup = 0; SKOK.wid = 0; DM.sejfOtw = 0; if(DM.dr){ DM.dr.zly = 0; DM.dr.wid = 0; } say("seba", "Dobra, wchodzę. Kucam na Z, żeby mnie nie usłyszał.", true); }, przerwij: function(){ SKOK.on = false; SKOK.cd = 12; } };
   function dmMisja(dt){
@@ -46212,7 +46260,7 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
   }
   // --- co klatke
   function domKrok(dt){
-    if(PZ.sw > 0 || typeof WILLA_D === "undefined") return; var R = (typeof plane !== "undefined" && plane.active) ? plane : onFoot ? seba.pos : carHead.pos, dx = R.x - DM.x, dz = R.z - DM.z, d = Math.hypot(dx, dz); DM.t += dt;
+    if(PZ.sw > 0 || typeof WILLA_D === "undefined") return; var R = (typeof plane !== "undefined" && plane.active) ? plane : onFoot ? seba.pos : carHead.pos, dx = R.x - DM.x, dz = R.z - DM.z, d = Math.hypot(dx, dz); DM.t += dt; if(DM.stan === 3) dmGdzieDrab(d);
     if(DM.stan === 0){ if(d < 900) dmBuduj(); return; } if(DM.stan === 2){ dmSkladaj(); return; } if(DM.stan < 3) return; if(KW.stan < 3) kwBuduj(d);
     var bl = d < 260, i; DM.g.visible = d < 1400; if(!bl){ DM.wew = DM.wD = KW.wew = false; DM.poz = -1; kwDaleko(d); if(DM.dr) DM.dr.o.visible = false; DM.lv.forEach(function(q){ q.visible = d < 420; }); DM.wn.visible = false; if(DM.akt){ DM.akt = null; dmNapis(""); } dmMisja(dt); return; }
     var lx = dx, lz = dz, hy = (onFoot ? seba.pos.y : DM.y) - DM.y, kw = KW.stan === 3 && lx < 0, al = kw ? -lx : lx, wew = onFoot && !VC.we && al > 0 && lz > (hy < 2.6 ? -6.5 : -6.85) && (hy < 2.6 ? al < 7.7 && lz < 2.5 : al < 8.2 && lz < 3.5) && hy > 0.1 && hy < 8.6; DM.wew = wew; DM.wD = wew && !kw; KW.wew = wew && kw; DM.poz = wew ? (hy > 5.6 ? 2 : hy > 2.6 ? 1 : 0) : -1;
@@ -46308,10 +46356,11 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
     if(KW.ko < D.cz.length) return; KW.raw = null; var P = [], I = [], N = [], U = [];
     D.meta.okna.forEach(function(o){ var e = 0.06, x = o.os === "x", K = P.length/3; [[o.a0+e, o.y0+e], [o.a1-e, o.y0+e], [o.a1-e, o.y1-e], [o.a0+e, o.y1-e]].forEach(function(v){ x ? P.push(v[0], v[1], o.g) : P.push(o.g, v[1], v[0]); x ? N.push(0, 0, o.n) : N.push(o.n, 0, 0); U.push(0, 0); }); I.push(K, K+1, K+2, K, K+2, K+3); });
     var gz = new THREE.BufferGeometry(); gz.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); gz.setAttribute("normal", new THREE.Float32BufferAttribute(N, 3)); gz.setAttribute("uv", new THREE.Float32BufferAttribute(U, 2)); gz.setIndex(I); var mz = new THREE.Mesh(gz, DM.szyba); mz.renderOrder = 4; mz.name = "9szyby"; mz.onBeforeRender = dmNieSklejaj; KW.g.add(mz);
-    KW.kol = D.kol.map(function(b){ return [-b[1], -b[0], b[2], b[3], b[4], b[5], b[6]]; }); KW.kol.push([-2.41, -1.34, -6.50, -6.33, 0, 2.5, 5]); DM.K = DM.D.kol.concat(KW.kol); KW.G = dmSiatka(D.kol); dmSzybyRejestr(KW, gz, 1, KW.g);
+    KW.kol = D.kol.map(function(b){ return [-b[1], -b[0], b[2], b[3], b[4], b[5], b[6]]; }); KW.kol.push([-2.41, -1.34, -6.50, -6.33, 0, 2.5, 5]); KW.kol.push([-3.42, -2.82, -2.02, -1.52, 3.2, 4.1, 0]); DM.K = DM.D.kol.concat(KW.kol); KW.G = dmSiatka(D.kol); dmSzybyRejestr(KW, gz, 1, KW.g);
     KW.g.traverse(function(o){ o.layers.enable(7); }); DM.g.add(KW.g); DM.g.updateMatrixWorld(true); KW.stan = 3;
   }
-  function kwDaleko(d){ if(KW.stan === 3) KW.lv.forEach(function(q){ q.visible = d < 420; }); KW.os.forEach(function(W){ W.o.visible = false; }); }
+  function kwWroc(d){ if(d > 300) KW.os.forEach(function(W){ if(W.trT !== undefined && DM.t - W.trT > 300){ var o = W.o, d0 = W.d; W.trT = undefined; o.userData.vc = null; o.userData.pad = null; W.hp = 100; W.x = d0.x; W.z = d0.z; W.l = d0.l; W.y = DM_F[W.l]; W.sch = undefined; W.D = null; } }); }
+  function kwDaleko(d){ kwWroc(d); if(KW.stan === 3) KW.lv.forEach(function(q){ q.visible = d < 420; }); KW.os.forEach(function(W){ W.o.visible = false; }); }
   function kwOdbicia(noc){ for(var i=0;i<3;i++) if(KW.on[i] === undefined || Math.abs(KW.on[i] - noc) > 0.12){ KW.on[i] = noc; dmOdbicia(KW, i); return true; } return false; }
   // --- drzwi: zamkniete, puszczaja dopiero po strzale w zamek (albo wybuchu tuz obok)
   function kwPrzyDrzwiach(lx, lz, hy){ if(KW.stan === 3 && KW.zam && onFoot && hy < 2 && Math.abs(lx + 1.875) < 0.95 && lz > -8.0 && lz < -6.4) return KW.kd || (KW.kd = { t: "kdrzwi" }); return null; }
@@ -46329,7 +46378,7 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
   function kwLudzie(){ var C = window.__ludzieCz; if(!C || KW.os.length) return; KW_OS.forEach(function(d){ C.T[d.id] = [d.ub]; var o = makePedestrian(d.id); if(o.userData.postac) o.userData.postac.v = d.id; o.scale.setScalar(d.h); geoAttachRender(o); scene.add(o); o.traverse(function(q){ q.layers.enable(7); }); KW.os.push({ d: d, o: o, x: d.x, z: d.z, l: d.l, y: DM_F[d.l], h: 0, v: 0, D: null, cz: 3 + Math.random()*8, tp: 0, mow: 2 }); }); }
   function kwOsoba(W, dt, lx, lz){
     var o = W.o, V = vcOsoba(o), d0 = W.d, c = o.userData.postac && o.userData.postac.c; W.V = V; if(c && !W.kol){ W.kol = 1; c.G = kwKolor(d0.k[0]); c.D = kwKolor(d0.k[1]); c.W = kwKolor(d0.k[2]); c.sk = 1; }
-    if(V.nie){ V.x = DM.x - W.x; V.z = DM.z + W.z; V.y = DM.y + W.y; W.trup = (W.trup || 0) + dt; if(W.trup > 40 && !KW.wew){ W.trup = 0; o.userData.vc = null; o.userData.pad = null; W.x = d0.x; W.z = d0.z; W.l = d0.l; W.y = DM_F[W.l]; W.D = null; } return; }
+    if(V.nie){ if(W.trT === undefined){ W.trT = DM.t; W.x = DM.x - V.x; W.z = V.z - DM.z; } V.x = DM.x - W.x; V.z = DM.z + W.z; V.y = DM.y + W.y; o.visible = true; return; }
     o.visible = true; var dx = -lx - W.x, dz = lz - W.z, dy = seba.pos.y - DM.y - W.y, d = Math.hypot(dx, dz), wew = KW.wew, bab = d0.id === "babcia", uc = KW.strach > 0 && !bab, cel, vm; if(V.hp < (W.hp || 100)){ KW.strach = 14; kwGada(W, KW_T.bol, true); } W.hp = V.hp;
     W.mow -= dt; W.cz -= dt; if(wew && d < 8 && Math.abs(dy) < 1.6 && W.mow < 0) kwGada(W, KW.strach > 0 ? KW_T.strz[d0.id] : KW.alarm > 45 ? KW_T.wlam[d0.id] : KW_T.gad[d0.id], false);
     if(uc){ cel = d0.u; vm = 3.6; } else if(wew && (bab || KW.alarm > 30) && (Math.abs(dy) < 1.2 || !bab)){ cel = [-lx, lz, Math.max(0, DM.poz)]; vm = bab ? 0.8 : 1.6; } else { if(W.cz < 0 || !W.m){ W.cz = 10 + Math.random()*16; W.m = pick(d0.m); } cel = W.m; vm = bab ? 0.7 : 1.05; }
@@ -47347,16 +47396,18 @@ PG:{t:"KAWA Z HIGHLANDS",e:"☕",d:0.0,n:26,c:0x3e2723,s:"Aromatyczna kawa Arabi
       var D = P.desk, yd = P.lus[1] + .035, zd = D[0] - .16; S.kula(.5, wn, 0x17181a, 0, yd - .10, zd + .08, 1.46, .26, .50, 30); S.box(1.40, .34, .30, wn, 0x17181a, 0, yd - .26, zd + .10); S.box(1.30, .012, .03, met, 0xa7acb0, 0, yd - .085, zd - .150); S.kula(.5, wn, 0x121315, f[0], yd + .005, zd - .03, .40, .11, .26, 20); S.box(.30, .085, .008, m.zegar || (m.zegar = new SM({ color:0x0a0d12, emissive:0x3f7fb8, emissiveIntensity:.35, roughness:.2 })), null, f[0], yd - .030, zd - .162, .25); S.box(.27, .16, .014, poly, 0x060708, 0, yd + .02, zd - .13, .2); S.box(.245, .135, .004, m.zegar, null, 0, yd + .02, zd - .139, .2); [-.60,.62,-.16,.16].forEach(function(x){ S.box(.09, .05, .02, matt, 0x070808, x, yd - .11, zd - .145); });
       var kx = [f[0], yd - .075, zd - .31], kM = new THREE.Matrix4().makeBasis(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, .934, .358), new THREE.Vector3(0, .358, -.934)).setPosition(kx[0], kx[1], kx[2]); S.czesc(Fi.kierownica0, wn, 0x101012, { m:kM, strony:[1] }); S.czesc(Fi.kierownica1, wn, 0x1c1d20, { m:kM, strony:[1] }); S.pret([kx[0], kx[1] - .05, zd - .12], kx, .026, wn, 0x141518); S.box(.24, .07, .026, wn, 0x101113, 0, P.R + .0 + (typ === "juke" ? 1.055 : typ === "suv" ? 1.275 : 1.185), D[0] - .50, .15);
       var TYP = { juke:{ skora:0xe0b497, ubr:0x1d2230, kosz:0xe9e9e6, wlos:0xc9a253, okul:true }, suv:{ skora:0xd9b08c, ubr:0x101114, kosz:0xe8e8e8, wlos:0x0c0b0b, okul:true }, pickup:{ skora:0x9a6f52, ubr:0x40442c, wlos:0x111111, maska:0x15161a } }[typ];
+      var zal0 = new Map(); S.KUB.forEach(function(k, m){ zal0.set(m, k.i.length); });
       P.zal.forEach(function(z, i){ var o = {}; for(var k in TYP) o[k] = TYP[k]; if(z[2]) o.kier = kx; if(i === 1 && typ === "pickup") o.ubr = 0x5a4e38; if(i > 1) o.kosz = 0x8d1b1b; osoba(S, z[0], py + .13, z[1] - .10 - (i > 1 ? .06 : 0), o); });
+      var zal1 = new Map(); S.KUB.forEach(function(k, m){ zal1.set(m, [zal0.get(m) || 0, k.i.length]); });   // ktore trojkaty to ludzie
       if(typ === "juke") P.maszt = [.50, 1.50, -.62];
-      var g = new THREE.Group(), out = S.siatki(g).map(function(s){ return { geo:s.geometry, mat:s.material === lakM ? "lakier" : s.material, ro:s.renderOrder }; }); lakM.dispose();
+      var g = new THREE.Group(), out = S.siatki(g).map(function(s){ return { geo:s.geometry, mat:s.material === lakM ? "lakier" : s.material, ro:s.renderOrder, zal:zal1.get(s.material) }; }); lakM.dispose();
       return { P:P, cz:out, atlas:atlas(C, L, typ === "pickup"), kolo:kolo(P), zacisk:zacisk(P), tabl:P.tabl.map(function(t){ var z = 0; [C.lakier, C.chrom, C.czarne].forEach(function(c){ if(c) for(var i=0;i<c.n;i++) if(c.P[i*3] < .30 && Math.abs(c.P[i*3+1] - t[0]) < .085) z = Math.max(z, c.P[i*3+2]*t[1]); }); if(typ === "pickup") z = t[1] < 0 ? 2.792 : 2.782; return [t[0], t[1], z + .006]; }) };
     }
     function lakier(K, typ, kol){ var k = typ + kol; if(LAK[k]) return LAK[k]; var a = { color:kol, map:K.atlas, clearcoat:1, clearcoatRoughness:.04, clearcoatMap:K.atlas, envMap:M.env, envMapIntensity:1.0 }, l = K.P.lak; for(var i in l) a[i] = l[i]; LAK[k] = new PM(a); LAK[k].color.convertSRGBToLinear().multiplyScalar(K.P.prz || 1); if(K.P.sza){ var q = LAK[k].color, s = q.r*.3 + q.g*.6 + q.b*.1; q.lerp(new THREE.Color(s, s, s), K.P.sza); } return LAK[k]; }
     function tablica(n){ return TAB[n] || (TAB[n] = (function(){ var cv = document.createElement("canvas"); cv.width = 512; cv.height = 112; var c = cv.getContext("2d"), eu = !/^京/.test(n); c.fillStyle = eu ? "#f4f4f0" : "#0f3fa8"; c.fillRect(0, 0, 512, 112); c.strokeStyle = eu ? "#15171a" : "#fff"; c.lineWidth = 5; c.strokeRect(4, 4, 504, 104); if(eu){ c.fillStyle = "#1a48a8"; c.fillRect(7, 7, 42, 98); c.fillStyle = "#ffd83a"; for(var i=0;i<12;i++){ var a = i*.5236; c.beginPath(); c.arc(28 + Math.cos(a)*13, 38 + Math.sin(a)*13, 2.2, 0, 7); c.fill(); } } c.fillStyle = eu ? "#111" : "#fff"; c.font = "bold 86px 'Arial Narrow', Arial, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(n, eu ? 280 : 256, 60, eu ? 430 : 480); var t = new THREE.CanvasTexture(cv); t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; return new SM({ map:t, roughness:.4 }); })()); }
     var G = {};
     return function(typ, o){ o = o || {}; materialy(); var K = KSZ[typ] || (KSZ[typ] = zbuduj(typ)), P = K.P, g = new THREE.Group(), lm = lakier(K, typ, o.color != null ? o.color : 0x888888), kola = []; g.name = "AUTO_" + typ;
-      K.cz.forEach(function(c){ var s = new THREE.Mesh(c.geo, c.mat === "lakier" ? lm : c.mat); s.renderOrder = c.ro; if(!s.material.transparent) s.castShadow = s.receiveShadow = true; if(c.mat === "lakier") s.userData.isBody = true; g.add(s); });
+      K.cz.forEach(function(c){ var ge = c.geo; if(o.pusty && c.zal && c.zal[1] > c.zal[0]){ if(!c.geo0){ c.geo0 = new THREE.BufferGeometry(); for(var at in ge.attributes) c.geo0.setAttribute(at, ge.attributes[at]); var ix = ge.index.array, iy = new ix.constructor(ix.length - c.zal[1] + c.zal[0]); iy.set(ix.subarray(0, c.zal[0])); iy.set(ix.subarray(c.zal[1]), c.zal[0]); c.geo0.setIndex(new THREE.BufferAttribute(iy, 1)); } ge = c.geo0; } var s = new THREE.Mesh(ge, c.mat === "lakier" ? lm : c.mat); s.renderOrder = c.ro; if(!s.material.transparent) s.castShadow = s.receiveShadow = true; if(c.mat === "lakier") s.userData.isBody = true; g.add(s); });
       [P.zp, P.zt].forEach(function(z){ [1,-1].forEach(function(s){ var h = new THREE.Group(), k = K.kolo.clone(), b = K.zacisk.clone(); if(s < 0) k.rotation.y = b.rotation.y = Math.PI; h.add(k, b); h.position.set(s*P.k, P.R - .004, z); g.add(h); kola.push(h); }); });
       if(!G.t){ G.t = new THREE.PlaneGeometry(.505, .110); G.r = new THREE.BoxGeometry(.532, .126, .010); G.c = new SM({ color:0x0c0d0f, roughness:.6 }); }
       if(o.tabl) K.tabl.forEach(function(t){ var r = new THREE.Mesh(G.r, G.c), m = new THREE.Mesh(G.t, tablica(o.tabl)); r.position.set(0, t[0], t[1]*t[2]); m.position.set(0, t[0], t[1]*(t[2] + .0056)); if(t[1] < 0) m.rotation.y = Math.PI; m.userData._pjBezBryly = r.userData._pjBezBryly = 1; g.add(r, m); });
